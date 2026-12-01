@@ -109,6 +109,7 @@ class UserPrivacyService {
     Navigator.push<void>(
       context,
       MaterialPageRoute<void>(
+        settings: const RouteSettings(name: HomePage.routeName),
         builder: (BuildContext context) =>
             HomePage(userEmail: targetUserEmail),
       ),

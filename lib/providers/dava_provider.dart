@@ -77,7 +77,10 @@ class DavaProvider extends BaseProvider {
     );
 
     if (_currentUserEmail == userEmail && _incomingDavalar.isNotEmpty) {
-      return; // Zaten yüklenmiş
+      // Ağır yüklemeyi tekrarlama. Akış yine de Hive ile tazelensin;
+      // aksi halde yeni ana sayfa boş önbelleği gösterir.
+      await refreshHomeFeedSilent(userEmail);
+      return;
     }
 
     _currentUserEmail = userEmail;
@@ -317,7 +320,12 @@ class DavaProvider extends BaseProvider {
       () async {
         // ✅ Düzeltme: authorEmail'den userEmail'i al
         final userEmail = updatedPost['authorEmail'] ?? _currentUserEmail;
-        HiveDatabaseService.updateHomeFeedPost(postId, updatedPost, userEmail: userEmail);
+        final bool saved = HiveDatabaseService.updateHomeFeedPost(
+          postId,
+          updatedPost,
+          userEmail: userEmail,
+        );
+        if (!saved) return false;
         if (_currentUserEmail != null) {
           await _loadHomeFeedPosts(_currentUserEmail!);
         }

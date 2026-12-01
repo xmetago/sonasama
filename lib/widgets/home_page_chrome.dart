@@ -4,9 +4,9 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 
 import '../screens/chat_page.dart';
 import '../screens/dava_ac_page.dart' as dava_ac;
-import '../screens/home_page.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/dialog_utils.dart';
+import '../utils/home_navigation.dart';
 import 'common_header_widgets.dart';
 import 'seyir_defteri_menu_items.dart';
 import 'shared/app_expandable_icon_menu.dart';
@@ -19,12 +19,16 @@ class HomePageChrome extends StatefulWidget {
     required this.profileEmail,
     required this.targetUserEmail,
     required this.feed,
+    this.onActionsReturned,
+    this.refreshTick = 0,
   });
 
   final String? userEmail;
   final String? profileEmail;
   final String? targetUserEmail;
   final Widget feed;
+  final VoidCallback? onActionsReturned;
+  final int refreshTick;
 
   @override
   State<HomePageChrome> createState() => _HomePageChromeState();
@@ -63,14 +67,7 @@ class _HomePageChromeState extends State<HomePageChrome> {
   Widget _brandMark(SeyirPalette palette) {
     final Color ink = palette.onSolid(SeyirTokens.brand);
     return InkWell(
-      onTap: () {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => HomePage(userEmail: widget.userEmail),
-          ),
-        );
-      },
+      onTap: () => focusExistingHome(context),
       borderRadius: SeyirTokens.radiusMdAll,
       child: SizedBox(
         width: SeyirTokens.tapTarget,
@@ -99,11 +96,6 @@ class _HomePageChromeState extends State<HomePageChrome> {
     return Row(
       children: [
         _brandMark(palette),
-        IconButton(
-          icon: const Icon(Icons.search, size: 22),
-          onPressed: () {},
-          style: iconStyle,
-        ),
         IconButton(
           icon: Icon(MdiIcons.chatOutline, size: 22),
           style: iconStyle,
@@ -145,13 +137,18 @@ class _HomePageChromeState extends State<HomePageChrome> {
         ZeroWhoboomSearchMessage(userEmail: widget.userEmail),
         Padding(
           padding: kSeyirFriendRowPadding,
-          child: OneFriendPhoneBellMenu(userEmail: widget.userEmail),
+          child: OneFriendPhoneBellMenu(
+            userEmail: widget.userEmail,
+            refreshTick: widget.refreshTick,
+          ),
         ),
         Padding(
           padding: kSeyirProfilePadding,
           child: SecondProfileJudgenameIconknifeEnergyPicturePokeSueChant(
             userEmail: widget.profileEmail,
             targetUserEmail: widget.targetUserEmail,
+            onActionsReturned: widget.onActionsReturned,
+            refreshTick: widget.refreshTick,
             onShowSavedDavalar: () {
               if (widget.userEmail != null) {
                 showSavedDavalarDialog(context, widget.userEmail!);

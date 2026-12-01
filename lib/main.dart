@@ -813,6 +813,7 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
 
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
+              settings: const RouteSettings(name: HomePage.routeName),
               builder: (context) => HomePage(
                 userEmail: sessionEmail,
                 openHaykirOnStart: openHaykirAfterLogin,
@@ -852,6 +853,7 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
 
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
+              settings: const RouteSettings(name: HomePage.routeName),
               builder: (context) => HomePage(
                 userEmail: sessionEmail,
                 openHaykirOnStart: openHaykirAfterRegister,

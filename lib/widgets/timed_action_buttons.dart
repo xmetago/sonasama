@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:its19/utils/feather_icons.dart';
 import '../services/hive_database_service.dart';
+import '../theme/seyir_tokens.dart';
 import '../utils/app_local_date_format.dart';
 import '../screens/category_page.dart';
 import '../screens/haykir_page.dart';
@@ -15,16 +16,20 @@ class TimedActionButtons extends StatefulWidget {
   final VoidCallback? onHaykirPressed;
   final VoidCallback? onShowSavedDavalar; // Kaydedilen davalar dialog'u için callback
   final Function(String)? onDateUpdate;
+  final VoidCallback? onReturned;
+  final int refreshTick;
 
   const TimedActionButtons({
     super.key,
     required this.userEmail,
-    this.iconSize = 38,
-    this.buttonSize = 40,
+    this.iconSize = 28,
+    this.buttonSize = SeyirTokens.tapTarget,
     this.onDavaAcPressed,
     this.onHaykirPressed,
     this.onShowSavedDavalar, // Kaydedilen davalar dialog'u için callback
     this.onDateUpdate,
+    this.onReturned,
+    this.refreshTick = 0,
   });
 
   @override
@@ -38,28 +43,31 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
   @override
   void initState() {
     super.initState();
-    _checkTimers();
+    _readTimers();
   }
 
   @override
   void didUpdateWidget(TimedActionButtons oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.userEmail != widget.userEmail) {
-      _checkTimers();
+    if (oldWidget.userEmail != widget.userEmail ||
+        oldWidget.refreshTick != widget.refreshTick) {
+      _readTimers();
+    }
+  }
+
+  void _readTimers() {
+    if (widget.userEmail == null) return;
+    _canOpenDava = HiveDatabaseService.canUserOpenDava(widget.userEmail!);
+    if (!_canOpenDava) {
+      _remainingDavaQuota =
+          HiveDatabaseService.getRemainingDavaAcHours(widget.userEmail!);
     }
   }
 
   /// Zamanlayıcıları kontrol et
   void _checkTimers() {
-    if (widget.userEmail == null) return;
-
-    setState(() {
-      _canOpenDava = HiveDatabaseService.canUserOpenDava(widget.userEmail!);
-
-      if (!_canOpenDava) {
-        _remainingDavaQuota = HiveDatabaseService.getRemainingDavaAcHours(widget.userEmail!);
-      }
-    });
+    if (!mounted) return;
+    setState(_readTimers);
   }
 
   /// Modern uyarı gösterme fonksiyonu
@@ -69,91 +77,71 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
     required IconData icon,
     required Color color,
   }) {
+    final SeyirPalette palette = SeyirPalette.of(context);
+    final Color ink = palette.onSolid(color);
     showDialog(
       context: context,
       barrierDismissible: false,
       builder: (BuildContext context) {
         return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+          shape: const RoundedRectangleBorder(
+            borderRadius: SeyirTokens.radiusXlAll,
           ),
           elevation: 0,
           backgroundColor: Colors.transparent,
           child: Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(SeyirTokens.space4),
             decoration: BoxDecoration(
-              shape: BoxShape.rectangle,
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+              color: palette.surface,
+              borderRadius: SeyirTokens.radiusXlAll,
+              boxShadow: palette.cardShadow,
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // İkon ve başlık
                 Container(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(SeyirTokens.space4),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
+                    color: palette.tint(color),
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     icon,
                     size: 40,
-                    color: color,
+                    color: palette.foreground(color),
                   ),
                 ),
-                const SizedBox(height: 20),
-                
-                // Başlık
+                const SizedBox(height: SeyirTokens.space4),
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
+                  style: palette.headline(color: palette.foreground(color)),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 10),
-                
-                // Mesaj
+                const SizedBox(height: SeyirTokens.space2),
                 Text(
                   message,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                  ),
+                  style: palette.body(color: palette.textSecondary),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 25),
-                
-                // Buton
+                const SizedBox(height: SeyirTokens.space6),
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: color,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
+                      foregroundColor: ink,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: SeyirTokens.space3,
+                      ),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: SeyirTokens.radiusMdAll,
                       ),
                       elevation: 0,
                     ),
-                    child: const Text(
+                    child: Text(
                       'Tamam',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: palette.title(color: ink),
                     ),
                   ),
                 ),
@@ -165,8 +153,9 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
     );
   }
 
-  /// Dava aç butonuna tıklandığında
-  void _onDavaAcPressed() {
+  /// Dava aç butonuna tıklandığında.
+  /// Kota burada düşmez; dava gerçekten açılınca düşer.
+  Future<void> _onDavaAcPressed() async {
     if (widget.onDavaAcPressed != null) {
       widget.onDavaAcPressed!();
       return;
@@ -178,10 +167,10 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
         widget.onShowSavedDavalar!();
       } else {
         _showModernAlert(
-          title: 'Günlük Dava Kotası ⏰',
+          title: 'Günlük dava kotası',
           message: 'Bugün için dava açma hakkınızı doldurdunuz (maksimum 19).\n\nYeni dava açmak için yarını bekleyin.\nKaydedilen davalarınızı görüntülemek için save ikonuna tıklayın.',
           icon: FeatherIcons.clock,
-          color: const Color(0xFFF59E0B),
+          color: SeyirTokens.warning,
         );
       }
       return;
@@ -192,27 +181,25 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
         AppLocalDateFormat.formatShortDate(context, DateTime.now());
     widget.onDateUpdate?.call(formattedDate);
 
-    // Dava açma zamanını güncelle
-    if (widget.userEmail != null) {
-      HiveDatabaseService.updateUserDavaAcTime(widget.userEmail!);
-    }
-
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => CategoryPage(userEmail: widget.userEmail),
       ),
     );
+    if (!mounted) return;
+    _checkTimers();
+    widget.onReturned?.call();
   }
 
   /// Haykır butonuna tıklandığında
-  void _onHaykirPressed() {
+  Future<void> _onHaykirPressed() async {
     if (widget.onHaykirPressed != null) {
       widget.onHaykirPressed!();
       return;
     }
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => HaykirPage(
@@ -221,24 +208,32 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
         ),
       ),
     );
+    if (!mounted) return;
+    widget.onReturned?.call();
   }
 
   @override
   Widget build(BuildContext context) {
+    final SeyirPalette palette = SeyirPalette.of(context);
+    final double size = widget.buttonSize < SeyirTokens.tapTarget
+        ? SeyirTokens.tapTarget
+        : widget.buttonSize;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        // Dava Aç Butonu
         GestureDetector(
-          onTap: _onDavaAcPressed,
+          onTap: () {
+            _onDavaAcPressed();
+          },
+          behavior: HitTestBehavior.opaque,
           child: Container(
-            width: widget.buttonSize,
-            height: widget.buttonSize,
+            width: size,
+            height: size,
             decoration: BoxDecoration(
-              color: _canOpenDava ? Colors.green.shade100 : Colors.grey.shade200,
+              color: _canOpenDava ? palette.brandSoft : palette.surfaceMuted,
               shape: BoxShape.circle,
               border: Border.all(
-                color: _canOpenDava ? Colors.green : Colors.grey,
+                color: _canOpenDava ? SeyirTokens.brand : palette.border,
                 width: 2,
               ),
             ),
@@ -249,7 +244,7 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
                   'lib/icons/03_davala_ana_icon.png',
                   width: widget.iconSize,
                   height: widget.iconSize,
-                  color: _canOpenDava ? null : Colors.grey.shade400,
+                  color: _canOpenDava ? null : palette.textMuted,
                 ),
                 if (!_canOpenDava)
                   Positioned(
@@ -257,15 +252,15 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
                     right: 2,
                     child: Container(
                       padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        color: Colors.orange,
-                        borderRadius: BorderRadius.circular(8),
+                      decoration: const BoxDecoration(
+                        color: SeyirTokens.warning,
+                        borderRadius: SeyirTokens.radiusSmAll,
                       ),
                       child: Text(
                         '$_remainingDavaQuota',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
+                        style: TextStyle(
+                          color: palette.onSolid(SeyirTokens.warning),
+                          fontSize: SeyirTokens.typeCaption,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -275,19 +270,20 @@ class _TimedActionButtonsState extends State<TimedActionButtons> {
             ),
           ),
         ),
-        const SizedBox(width: 16),
-        
-        // Haykır Butonu
+        const SizedBox(width: SeyirTokens.space4),
         GestureDetector(
-          onTap: _onHaykirPressed,
+          onTap: () {
+            _onHaykirPressed();
+          },
+          behavior: HitTestBehavior.opaque,
           child: Container(
-            width: widget.buttonSize,
-            height: widget.buttonSize,
+            width: size,
+            height: size,
             decoration: BoxDecoration(
-              color: Colors.blue.shade100,
+              color: palette.brandSoft,
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.blue,
+                color: SeyirTokens.brand,
                 width: 2,
               ),
             ),

@@ -5,10 +5,9 @@ import '../services/statistics_analytics_service.dart';
 import '../services/dava_hukum_service.dart';
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
+import '../utils/home_navigation.dart';
 import '../widgets/delil_surface.dart';
-import 'home_page.dart';
 import 'chat_page.dart';
-import '../widgets/verified_users_management_dialog.dart';
 import '../widgets/shared/shared.dart';
 
 /// Dava istatistiklerini gösteren modern dashboard.
@@ -153,63 +152,7 @@ class _StatisticsDashboardPageState extends State<StatisticsDashboardPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Row(
         children: [
-          GestureDetector(
-            onTap: () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => HomePage(userEmail: widget.userEmail),
-                ),
-              );
-            },
-            onLongPress: () {
-              // Geliştiriciye özel gizli buton: WhoBoom logosuna uzun basınca verified users yönetimi açılır
-              showDialog(
-                context: context,
-                builder: (context) => const VerifiedUsersManagementDialog(),
-              );
-            },
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: const BoxDecoration(
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(8),
-                      bottomLeft: Radius.circular(8),
-                    ),
-                    color: Color(0xFF059669),
-                  ),
-                  child: const Text(
-                    'Who',
-                    style: TextStyle(
-                      fontSize: SeyirTokens.typeTitle,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: const BoxDecoration(
-                    color: Colors.green,
-                    borderRadius: BorderRadius.only(
-                      topRight: Radius.circular(8),
-                      bottomRight: Radius.circular(8),
-                    ),
-                  ),
-                  child: const Text(
-                    'Boom',
-                    style: TextStyle(
-                      fontSize: SeyirTokens.typeTitle,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const WhoBoomMark(),
           const Spacer(),
           IconButton(
             icon: Icon(Icons.search, size: 22, color: palette.textPrimary),
