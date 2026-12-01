@@ -132,6 +132,8 @@ class _TrendInsightsPageState extends State<TrendInsightsPage>
                     Expanded(
                       child: Text(
                         'Trend Davalar & Haykırışlar',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: palette.headline(),
                       ),
                     ),
@@ -613,29 +615,37 @@ class _TrendCaseCardState extends State<_TrendCaseCard> {
               children: [
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SeyirTokens.space3,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: palette.tint(SeyirTokens.brand),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: palette.tintBorder(SeyirTokens.brand),
-                        ),
-                      ),
-                      child: Text(
-                        hashtag,
-                        style: palette.body(
-                          weight: FontWeight.w700,
-                          color: palette.foreground(SeyirTokens.brandDeep),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SeyirTokens.space3,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: palette.tint(SeyirTokens.brand),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: palette.tintBorder(SeyirTokens.brand),
+                            ),
+                          ),
+                          child: Text(
+                            hashtag,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: palette.body(
+                              weight: FontWeight.w700,
+                              color: palette.foreground(SeyirTokens.brandDeep),
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: SeyirTokens.space2),
                     Text(
                       '#${widget.rank}',
+                      maxLines: 1,
                       style: palette.body(
                         weight: FontWeight.w700,
                         color: palette.textMuted,
@@ -685,6 +695,8 @@ class _TrendCaseCardState extends State<_TrendCaseCard> {
                     Expanded(
                       child: Text(
                         widget.insight.category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: palette.body(
                           weight: FontWeight.w500,
                           color: palette.textSecondary,
@@ -1128,11 +1140,15 @@ class _StatChip extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: ink),
           const SizedBox(width: 6),
-          Text(
-            '$label: $value',
-            style: palette.caption(
-              weight: FontWeight.w600,
-              color: ink,
+          Flexible(
+            child: Text(
+              '$label: $value',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: palette.caption(
+                weight: FontWeight.w600,
+                color: ink,
+              ),
             ),
           ),
         ],
