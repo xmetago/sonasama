@@ -132,29 +132,24 @@ class AuthProvider extends BaseProvider {
     }
   }
 
-  /// Kullanıcı girişi
+  /// Kullanıcı girişi. E-posta aramadan önce kırpılır ve küçük harfe çevrilir.
   Future<bool> login(String email, String password) async {
     return await executeAsync(
       () async {
-        final isValid = HiveDatabaseService.validateLogin(email, password);
-        
-        if (!isValid) {
-          throw Exception('E-posta veya şifre hatalı');
-        }
-
-        final user = HiveDatabaseService.getRegistrationByEmail(email);
+        final normalized = HiveDatabaseService.normalizeEmail(email);
+        final user = HiveDatabaseService.getRegistrationByEmail(normalized);
         if (user == null) {
-          throw Exception('Kullanıcı bulunamadı');
+          throw Exception('Bu e-posta ile kayıtlı bir hesap bulunamadı.');
         }
-
+        if (user.password != password) {
+          throw Exception('Şifre hatalı.');
+        }
         if (!user.canLogin) {
-          throw Exception('Hesabınız aktif değil veya giriş yapamaz durumda');
+          throw Exception('Hesabınız aktif değil veya giriş yapamaz durumda.');
         }
 
-        // Kullanıcı oturumunu ayarla
         _currentUser = user;
         UserSessionService.setCurrentUser(user);
-        
         notifyListeners();
         return true;
       },
@@ -163,12 +158,16 @@ class AuthProvider extends BaseProvider {
     ) ?? false;
   }
 
-  /// Kullanıcı kaydı
+  /// Kullanıcı kaydı. E-posta kayıttan önce kırpılır ve küçük harfe çevrilir.
   Future<bool> register(RegistrationModel registration) async {
     return await executeAsync(
       () async {
-        // E-posta benzersizlik kontrolü
-        final existingUser = HiveDatabaseService.getRegistrationByEmail(registration.email);
+        final normalizedEmail = HiveDatabaseService.normalizeEmail(registration.email);
+        final toSave = registration.email == normalizedEmail
+            ? registration
+            : registration.copyWith(email: normalizedEmail);
+
+        final existingUser = HiveDatabaseService.getRegistrationByEmail(normalizedEmail);
         if (existingUser != null) {
           throw Exception('Bu e-posta adresi zaten kayıtlı');
         }
@@ -180,12 +179,10 @@ class AuthProvider extends BaseProvider {
           throw Exception('Bu Yargıç Adı zaten kullanımda');
         }
 
-        // Kullanıcıyı kaydet
-        await HiveDatabaseService.addRegistration(registration);
+        await HiveDatabaseService.addRegistration(toSave);
 
-        // Otomatik giriş yap
-        _currentUser = registration;
-        UserSessionService.setCurrentUser(registration);
+        _currentUser = toSave;
+        UserSessionService.setCurrentUser(toSave);
         
         notifyListeners();
         return true;
@@ -283,12 +280,35 @@ class AuthProvider extends BaseProvider {
     return _currentUser!.password == password;
   }
 
-  /// Firebase Auth üzerinden şifre sıfırlama e-postası gönderir.
+  /// Firebase Auth geçilene kadar kapalı. Açıldığında
+  /// [sendFirebasePasswordResetEmail] çağrılır.
+  static bool passwordResetAvailable = false;
+
+  static const String passwordResetUnavailableMessage =
+      'Şifre sıfırlama henüz kullanılamıyor. Giriş yerel hesapla yapıldığı için e-posta bağlantısı gönderilmiyor. Firebase kimlik doğrulamasına geçildiğinde bu ekrandan sıfırlayabileceksiniz.';
+
+  /// Şifre sıfırlama. Firebase geçişine kadar bağlantı gönderildi denmez.
   ///
-  /// Başarıda null, aksi halde Türkçe hata döner.
+  /// Başarıda null, aksi halde Türkçe ileti döner.
   Future<String?> sendPasswordResetEmail(String email) async {
-    final trimmed = email.trim();
-    if (!isValidEmail(trimmed)) {
+    final normalized = HiveDatabaseService.normalizeEmail(email);
+    if (!isValidEmail(normalized)) {
+      const message = 'Geçerli bir e-posta adresi giriniz.';
+      setError(message);
+      return message;
+    }
+    if (!passwordResetAvailable) {
+      setError(passwordResetUnavailableMessage);
+      return passwordResetUnavailableMessage;
+    }
+    return sendFirebasePasswordResetEmail(normalized);
+  }
+
+  /// Firebase Auth sıfırlama bağlantısı. Giriş hâlâ Hive kaydına baktığı için
+  /// sayfa bunu çağırmaz; geçişte [sendPasswordResetEmail] buraya bağlanır.
+  Future<String?> sendFirebasePasswordResetEmail(String email) async {
+    final normalized = HiveDatabaseService.normalizeEmail(email);
+    if (!isValidEmail(normalized)) {
       const message = 'Geçerli bir e-posta adresi giriniz.';
       setError(message);
       return message;
@@ -299,9 +319,9 @@ class AuthProvider extends BaseProvider {
       clearMessages();
       final override = _passwordAuthClient.sendResetEmail;
       if (override != null) {
-        await override(trimmed);
+        await override(normalized);
       } else {
-        await FirebasePasswordGateway.sendPasswordResetEmail(trimmed);
+        await FirebasePasswordGateway.sendPasswordResetEmail(normalized);
       }
       setSuccess('Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.');
       return null;

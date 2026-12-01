@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -9,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:its19/models/registration_model.dart';
 import 'package:its19/providers/auth_provider.dart';
-import 'package:its19/services/firebase_password_gateway.dart';
 import 'package:its19/providers/dava_provider.dart';
 import 'package:its19/screens/forgot_password_page.dart';
 import 'package:its19/screens/hesap_gizlilik_ayarlari_page.dart';
@@ -370,11 +368,11 @@ void main() {
       size: const Size(420, 760),
     );
     await waitForText(tester, 'Şifre Sıfırlama');
-    expect(find.text('Sıfırlama Linki Gönder'), findsOneWidget);
+    expect(find.text('Şifre sıfırla'), findsOneWidget);
     final description = tester.widget<Text>(
-      find.textContaining('Kayıtlı e-posta adresinizi girin'),
+      find.textContaining('henüz kullanılamıyor'),
     );
-    final button = find.widgetWithText(ElevatedButton, 'Sıfırlama Linki Gönder');
+    final button = find.widgetWithText(ElevatedButton, 'Şifre sıfırla');
     if (_after) {
       expect(description.style?.fontSize, SeyirTokens.typeBody);
       expect(description.style?.color, isNot(Colors.black87));
@@ -691,21 +689,19 @@ void main() {
     await tester.runAsync(() => auth.changePassword('YeniSifre2!', 'EskiSifre1!'));
   });
 
-  testWidgets('forgot password sends and reports errors', (tester) async {
-    final completer = Completer<void>();
+  testWidgets('forgot password explains reset is unavailable', (tester) async {
     final emails = <String>[];
     final auth = AuthProvider(
       passwordAuthClient: PasswordAuthClient(
-        sendResetEmail: (email) {
+        sendResetEmail: (email) async {
           emails.add(email);
-          return completer.future;
         },
       ),
     );
     await pumpAuthPage(
       tester,
       auth,
-      const ForgotPasswordPage(),
+      const ForgotPasswordPage(initialEmail: '  $_email  '),
       size: const Size(420, 760),
     );
     await waitForText(tester, 'Şifre Sıfırlama');
@@ -713,10 +709,11 @@ void main() {
       tester.getSize(find.byType(ElevatedButton)).height,
       greaterThanOrEqualTo(SeyirTokens.tapTarget),
     );
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, contains(_email));
 
     tester.widget<TextField>(find.byType(TextField)).controller!.text = 'gecersiz';
     tester
-        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Sıfırlama Linki Gönder'))
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Şifre sıfırla'))
         .onPressed!
         .call();
     await tester.pump();
@@ -725,37 +722,15 @@ void main() {
 
     tester.widget<TextField>(find.byType(TextField)).controller!.text = _email;
     tester
-        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Sıfırlama Linki Gönder'))
+        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Şifre sıfırla'))
         .onPressed!
         .call();
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    completer.complete();
-    await tester.pump();
-    expect(emails, [_email]);
+    expect(emails, isEmpty);
+    expect(find.text(AuthProvider.passwordResetUnavailableMessage), findsOneWidget);
     expect(
       find.text('Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.'),
-      findsOneWidget,
+      findsNothing,
     );
-
-    final failing = AuthProvider(
-      passwordAuthClient: PasswordAuthClient(
-        sendResetEmail: (_) async => throw PasswordAuthException('user-not-found'),
-      ),
-    );
-    await pumpAuthPage(
-      tester,
-      failing,
-      const ForgotPasswordPage(),
-      size: const Size(420, 760),
-    );
-    await waitForText(tester, 'Şifre Sıfırlama');
-    tester.widget<TextField>(find.byType(TextField)).controller!.text = _email;
-    tester
-        .widget<ElevatedButton>(find.widgetWithText(ElevatedButton, 'Sıfırlama Linki Gönder'))
-        .onPressed!
-        .call();
-    await tester.pump();
-    expect(find.text('Bu e-posta ile kayıtlı bir hesap bulunamadı.'), findsOneWidget);
   });
 }
