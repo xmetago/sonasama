@@ -40,13 +40,37 @@ class TutorialCasePage extends StatefulWidget {
   }
 
   static String _completedKey(String email) => 'tutorial_${caseId}_completed_$email';
+  static String _handledKey(String email) => 'tutorial_${caseId}_handled_$email';
   static String _verdictKey(String email) => 'tutorial_${caseId}_verdict_$email';
   static String _attorneyRoleKey(String email) =>
       'tutorial_${caseId}_attorney_role_$email';
 
+  static final Set<String> _handledThisProcess = <String>{};
+
   static Future<bool> isCompletedForUser(String email) async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_completedKey(email)) ?? false;
+  }
+
+  /// Gösterildiyse veya hüküm verildiyse bir daha otomatik açılmaz.
+  static Future<bool> wasHandledForUser(String email) async {
+    final String key = email.trim().toLowerCase();
+    if (_handledThisProcess.contains(key)) return true;
+    final prefs = await SharedPreferences.getInstance();
+    final bool completed = prefs.getBool(_completedKey(email.trim())) ?? false;
+    final bool handled = prefs.getBool(_handledKey(email.trim())) ?? false;
+    if (completed || handled) {
+      _handledThisProcess.add(key);
+      return true;
+    }
+    return false;
+  }
+
+  static Future<void> markHandledForUser(String email) async {
+    final String trimmed = email.trim();
+    _handledThisProcess.add(trimmed.toLowerCase());
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_handledKey(trimmed), true);
   }
 
   static Future<void> saveVerdict({

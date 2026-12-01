@@ -7,6 +7,8 @@ import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 import 'package:provider/provider.dart';
 import '../theme/seyir_tokens.dart';
+import '../utils/feed_engagement.dart';
+import '../utils/home_navigation.dart';
 import '../widgets/home_feed_card_shell.dart';
 import '../widgets/home_page_chrome.dart';
 import 'database_debug_page.dart';
@@ -84,63 +86,106 @@ String _categoryKey(String? raw) {
   return s.isEmpty ? '' : s.toLowerCase();
 }
 
+/// Kategori ikonları kart başına tüm kutuyu taramasın.
+/// [HiveDatabaseService.categoryCatalogStamp] değişince yeniden kurulur.
+class _CategoryIconIndex {
+  static int _stamp = -1;
+  static final Map<int, String> byId = <int, String>{};
+  static final Map<String, String> byKey = <String, String>{};
+  static final List<MapEntry<String, String>> fuzzy =
+      <MapEntry<String, String>>[];
+
+  static final Map<int, String> fallbackById = <int, String>{};
+  static final Map<String, String> fallbackByKey = <String, String>{};
+  static final List<MapEntry<String, String>> fallbackFuzzy =
+      <MapEntry<String, String>>[];
+  static bool _fallbackReady = false;
+
+  static void ensure() {
+    _ensureFallback();
+    final int stamp = HiveDatabaseService.categoryCatalogStamp;
+    if (_stamp == stamp) return;
+    _stamp = stamp;
+    byId.clear();
+    byKey.clear();
+    fuzzy.clear();
+    for (final category in HiveDatabaseService.getAllCategories()) {
+      final String? icon = category.iconPath;
+      if (icon == null || icon.isEmpty) continue;
+      final int? id = int.tryParse(category.id);
+      if (id != null) byId[id] = icon;
+      final String key = _categoryKey(category.name);
+      if (key.isEmpty) continue;
+      byKey[key] = icon;
+      fuzzy.add(MapEntry<String, String>(key, icon));
+    }
+  }
+
+  static void _ensureFallback() {
+    if (_fallbackReady) return;
+    _fallbackReady = true;
+    for (final Map<String, dynamic> raw in initialCategories) {
+      final String? icon = raw['icon']?.toString();
+      if (icon == null || icon.isEmpty) continue;
+      final int? id = int.tryParse(raw['id']?.toString() ?? '');
+      if (id != null) fallbackById[id] = icon;
+      final String key = _categoryKey(raw['name']?.toString());
+      if (key.isEmpty) continue;
+      fallbackByKey[key] = icon;
+      fallbackFuzzy.add(MapEntry<String, String>(key, icon));
+    }
+  }
+
+  static String? _path({
+    required int? numericId,
+    required String needle,
+    required Map<int, String> ids,
+    required Map<String, String> keys,
+    required List<MapEntry<String, String>> loose,
+  }) {
+    final String? exact = numericId != null ? ids[numericId] : null;
+    if (exact != null) return exact;
+    final String? named = keys[needle];
+    if (named != null) return named;
+    for (final MapEntry<String, String> entry in loose) {
+      if (needle.contains(entry.key) || entry.key.contains(needle)) {
+        return entry.value;
+      }
+    }
+    return null;
+  }
+}
+
 IconData _caseCategoryIconFromName(String? categoryName) {
-  final needle = _categoryKey(categoryName);
+  final String needle = _categoryKey(categoryName);
   if (needle.isEmpty) return Icons.category;
 
-  final rawNormalized = _normalizeCategoryName(categoryName);
-  final numericId = int.tryParse(rawNormalized);
-
-  // Önce Hive'daki kategorilerden bul (ikonlar sonradan değiştirilebilir).
-  final categories = HiveDatabaseService.getAllCategories();
-  dynamic hiveMatch;
-  if (numericId != null) {
-    hiveMatch = categories.cast<dynamic>().firstWhere(
-          (c) => int.tryParse(c?.id?.toString() ?? '') == numericId,
-          orElse: () => null,
-        );
+  _CategoryIconIndex.ensure();
+  final int? numericId = int.tryParse(_normalizeCategoryName(categoryName));
+  final String? hivePath = _CategoryIconIndex._path(
+    numericId: numericId,
+    needle: needle,
+    ids: _CategoryIconIndex.byId,
+    keys: _CategoryIconIndex.byKey,
+    loose: _CategoryIconIndex.fuzzy,
+  );
+  if (hivePath != null && hivePath.isNotEmpty) {
+    return categoryIconFromPath(hivePath);
   }
-  hiveMatch ??= categories.cast<dynamic>().firstWhere(
-        (c) => _categoryKey(c?.name?.toString()) == needle,
-        orElse: () => null,
-      );
-  hiveMatch ??= categories.cast<dynamic>().firstWhere(
-        (c) {
-          final k = _categoryKey(c?.name?.toString());
-          if (k.isEmpty) return false;
-          return needle.contains(k) || k.contains(needle);
-        },
-        orElse: () => null,
-      );
-  final hiveIconPath = hiveMatch?.iconPath?.toString();
-  if (hiveIconPath != null && hiveIconPath.isNotEmpty) {
-    return categoryIconFromPath(hiveIconPath);
-  }
-
-  // Fallback: sabit initialCategories listesi
-  Map<String, dynamic>? match;
-  if (numericId != null) {
-    match = initialCategories.cast<Map<String, dynamic>?>().firstWhere(
-          (c) => int.tryParse(c?['id']?.toString() ?? '') == numericId,
-          orElse: () => null,
-        );
-  }
-  match ??= initialCategories.cast<Map<String, dynamic>?>().firstWhere(
-        (c) => _categoryKey(c?['name']?.toString()) == needle,
-        orElse: () => null,
-      );
-  match ??= initialCategories.cast<Map<String, dynamic>?>().firstWhere(
-        (c) {
-          final k = _categoryKey(c?['name']?.toString());
-          if (k.isEmpty) return false;
-          return needle.contains(k) || k.contains(needle);
-        },
-        orElse: () => null,
-      );
-  return categoryIconFromPath(match?['icon']?.toString());
+  return categoryIconFromPath(
+    _CategoryIconIndex._path(
+      numericId: numericId,
+      needle: needle,
+      ids: _CategoryIconIndex.fallbackById,
+      keys: _CategoryIconIndex.fallbackByKey,
+      loose: _CategoryIconIndex.fallbackFuzzy,
+    ),
+  );
 }
 
 class HomePage extends StatefulWidget {
+  static const String routeName = kHomeRouteName;
+
   final String? userEmail; // Kullanıcı e-posta adresi
   final bool openHaykirOnStart; // Giriş sonrası haykır formunu aç
   final String? initialSeyirDefteriDavaId;
@@ -182,10 +227,14 @@ class _HomePageState extends State<HomePage> {
       PagingController<int, Map<String, dynamic>>(firstPageKey: 0);
   final RefreshController _homeFeedRefreshController =
       RefreshController(initialRefresh: false);
+  final ScrollController _feedScrollController = ScrollController();
+  final FeedEngagement _engagement = FeedEngagement();
+  int _chromeTick = 0;
 
   @override
   void initState() {
     super.initState();
+    HomeFeedAnchor.attach(_feedScrollController);
     // Provider initialize -> post-frame'e al, build sirasinda notifyListeners tetiklenmesin
     _homeFeedPagingController.addPageRequestListener(_fetchHomeFeedPage);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -242,14 +291,15 @@ class _HomePageState extends State<HomePage> {
     final email = (widget.userEmail ?? '').trim();
     if (email.isEmpty) return;
 
-    // Aynı session içinde tekrar göstermeyi engelle
+    // Aynı örnek içinde tekrar göstermeyi engelle
     _tutorialPromptShown = true;
 
     try {
-      final completed = await TutorialCasePage.isCompletedForUser(email);
-      if (completed) return;
+      // İşlenmiş veya tamamlanmışsa yeni ana sayfa da açmaz.
+      if (await TutorialCasePage.wasHandledForUser(email)) return;
+      await TutorialCasePage.markHandledForUser(email);
+      if (!mounted) return;
 
-      // Ekran hazır olduktan sonra aç
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         Navigator.of(context).push(
@@ -324,6 +374,7 @@ class _HomePageState extends State<HomePage> {
       onRefresh: _onHomeFeedRefresh,
       child: PagedListView<int, Map<String, dynamic>>(
         pagingController: _homeFeedPagingController,
+        scrollController: _feedScrollController,
         padding: EdgeInsets.zero,
         builderDelegate: PagedChildBuilderDelegate<Map<String, dynamic>>(
           itemBuilder: (context, item, index) {
@@ -343,7 +394,7 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.symmetric(vertical: SeyirTokens.space4),
             child: Center(
               child: Text(
-                'Hepsi bu kadar 🎉',
+                'Hepsi bu kadar',
                 style: SeyirPalette.of(context).body(),
               ),
             ),
@@ -416,9 +467,98 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    HomeFeedAnchor.detach(_feedScrollController);
+    _feedScrollController.dispose();
     _homeFeedPagingController.dispose();
     _homeFeedRefreshController.dispose();
     super.dispose();
+  }
+
+  Future<void> _refreshFeedAndBadges() async {
+    if (!mounted) return;
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    final davaProvider = Provider.of<DavaProvider>(context, listen: false);
+    final String userEmail =
+        (widget.userEmail ?? authProvider.currentUser?.email ?? '').trim();
+    if (userEmail.isNotEmpty) {
+      await davaProvider.refreshHomeFeedSilent(userEmail);
+    }
+    if (!mounted) return;
+    _syncFeedItems(davaProvider.homeFeedPosts);
+    setState(() => _chromeTick++);
+  }
+
+  /// Sayfalı listeyi baştan kurmadan günceller; kaydırma yerinde kalır.
+  void _syncFeedItems(List<Map<String, dynamic>> allPosts) {
+    final List<Map<String, dynamic>>? current =
+        _homeFeedPagingController.itemList;
+    if (allPosts.isEmpty) {
+      _homeFeedPagingController.value = PagingState<int, Map<String, dynamic>>(
+        itemList: <Map<String, dynamic>>[],
+        nextPageKey: null,
+      );
+      return;
+    }
+
+    final Set<String> previousIds = <String>{
+      for (final Map<String, dynamic> item
+          in current ?? const <Map<String, dynamic>>[])
+        if ((item['id']?.toString() ?? '').isNotEmpty) item['id'].toString(),
+    };
+    final int loaded = current?.length ?? 0;
+    final int added = allPosts
+        .where(
+          (Map<String, dynamic> post) =>
+              !previousIds.contains(post['id']?.toString() ?? ''),
+        )
+        .length;
+    var take = loaded == 0 ? _homeFeedPageSize : loaded + added;
+    if (take < 1) take = _homeFeedPageSize;
+    if (take > allPosts.length) take = allPosts.length;
+    final List<Map<String, dynamic>> next = allPosts.take(take).toList();
+    final bool isLast = next.length >= allPosts.length;
+    _homeFeedPagingController.value = PagingState<int, Map<String, dynamic>>(
+      itemList: next,
+      nextPageKey: isLast ? null : next.length,
+    );
+  }
+
+  void _replaceHomeFeedItem(String postId, Map<String, dynamic> next) {
+    final List<Map<String, dynamic>>? items =
+        _homeFeedPagingController.itemList;
+    if (items == null) return;
+    final int index =
+        items.indexWhere((Map<String, dynamic> item) => item['id']?.toString() == postId);
+    if (index < 0) return;
+    final List<Map<String, dynamic>> updated =
+        List<Map<String, dynamic>>.from(items);
+    updated[index] = next;
+    _homeFeedPagingController.itemList = updated;
+  }
+
+  Future<void> _toggleUserPostEngagement({
+    required Map<String, dynamic> post,
+    required DavaProvider davaProvider,
+    required String action,
+  }) async {
+    final String postId = post['id']?.toString() ?? '';
+    final Map<String, dynamic>? next = _engagement.beginToggle(post, action);
+    if (next == null) return;
+
+    final Map<String, dynamic> previous = cloneFeedPost(post);
+    _replaceHomeFeedItem(postId, next);
+
+    var persisted = false;
+    try {
+      persisted = await davaProvider.updateHomeFeedPost(postId, next);
+    } catch (_) {
+      persisted = false;
+    } finally {
+      _engagement.end(postId);
+    }
+    if (!persisted && mounted) {
+      _replaceHomeFeedItem(postId, previous);
+    }
   }
 
 
@@ -441,44 +581,19 @@ class _HomePageState extends State<HomePage> {
             _homeFeedPagingController.refresh();
           }
         },
-        onLike: () async {
-          final updatedPost = Map<String, dynamic>.from(post);
-          final currentLiked = updatedPost['payload']['userLiked'] ?? false;
-
-          if (currentLiked) {
-            updatedPost['payload']['likes'] =
-                (updatedPost['payload']['likes'] ?? 1) - 1;
-            updatedPost['payload']['userLiked'] = false;
-          } else {
-            updatedPost['payload']['likes'] =
-                (updatedPost['payload']['likes'] ?? 0) + 1;
-            updatedPost['payload']['userLiked'] = true;
-          }
-
-          await davaProvider.updateHomeFeedPost(post['id'], updatedPost);
-          if (mounted) {
-            _homeFeedPagingController.refresh();
-          }
+        onLike: () {
+          _toggleUserPostEngagement(
+            post: post,
+            davaProvider: davaProvider,
+            action: 'like',
+          );
         },
-        onRetweet: () async {
-          final updatedPost = Map<String, dynamic>.from(post);
-          final currentRetweeted =
-              updatedPost['payload']['userRetweeted'] ?? false;
-
-          if (currentRetweeted) {
-            updatedPost['payload']['retweets'] =
-                (updatedPost['payload']['retweets'] ?? 1) - 1;
-            updatedPost['payload']['userRetweeted'] = false;
-          } else {
-            updatedPost['payload']['retweets'] =
-                (updatedPost['payload']['retweets'] ?? 0) + 1;
-            updatedPost['payload']['userRetweeted'] = true;
-          }
-
-          await davaProvider.updateHomeFeedPost(post['id'], updatedPost);
-          if (mounted) {
-            _homeFeedPagingController.refresh();
-          }
+        onRetweet: () {
+          _toggleUserPostEngagement(
+            post: post,
+            davaProvider: davaProvider,
+            action: 'repost',
+          );
         },
         onComment: () {
           showAppSnack(context, '💬 Yorum özelliği yakında!', duration: Duration(seconds: 2));
@@ -1682,16 +1797,18 @@ class _HomePageState extends State<HomePage> {
     }
 
     if (selectedAction == _PostSheetAction.dava) {
-      Navigator.of(context).push(
+      await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) => CategoryPage(userEmail: widget.userEmail),
         ),
       );
+      if (!mounted) return;
+      await _refreshFeedAndBadges();
       return;
     }
 
     if (selectedAction == _PostSheetAction.haykir) {
-      Navigator.of(context).push(
+      await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) => HaykirPage(
             userEmail: widget.userEmail,
@@ -1699,6 +1816,8 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
       );
+      if (!mounted) return;
+      await _refreshFeedAndBadges();
       return;
     }
 
@@ -1727,16 +1846,13 @@ class _HomePageState extends State<HomePage> {
               children: [
                 Row(
                   children: [
-                    const SizedBox(width: 12),
-                    const Expanded(
+                    const SizedBox(width: SeyirTokens.space3),
+                    Expanded(
                       child: Padding(
-                        padding: EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.only(top: SeyirTokens.space3),
                         child: Text(
                           'Yeni Paylaşım',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: SeyirPalette.of(context).headline(),
                         ),
                       ),
                     ),
@@ -1756,6 +1872,8 @@ class _HomePageState extends State<HomePage> {
         );
       },
     );
+    if (!mounted) return;
+    await _refreshFeedAndBadges();
   }
 
   Widget _buildPostTypeOption({
@@ -1764,46 +1882,39 @@ class _HomePageState extends State<HomePage> {
     required String subtitle,
     required VoidCallback onTap,
   }) {
+    final SeyirPalette palette = SeyirPalette.of(context);
+    final Color accent = palette.foreground(SeyirTokens.brand);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: SeyirTokens.radiusMdAll,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        padding: const EdgeInsets.symmetric(
+          vertical: SeyirTokens.space2,
+          horizontal: SeyirTokens.space1,
+        ),
         child: Row(
           children: [
             Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFF059669).withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
+                color: palette.brandSoft,
+                borderRadius: SeyirTokens.radiusSmAll,
               ),
-              child: Icon(icon, color: const Color(0xFF059669)),
+              child: Icon(icon, color: accent),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: SeyirTokens.space3),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
+                  Text(title, style: palette.title()),
+                  const SizedBox(height: SeyirTokens.space1),
+                  Text(subtitle, style: palette.caption()),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.grey),
+            Icon(Icons.chevron_right, color: palette.textMuted),
           ],
         ),
       ),
@@ -1843,6 +1954,10 @@ class _HomePageState extends State<HomePage> {
             userEmail: widget.userEmail,
             profileEmail: authProvider.userEmail ?? widget.userEmail,
             targetUserEmail: _profileTargetEmail(authProvider),
+            onActionsReturned: () {
+              _refreshFeedAndBadges();
+            },
+            refreshTick: _chromeTick,
             feed: _buildHomeFeed(davaProvider.homeFeedPosts),
           ),
         );

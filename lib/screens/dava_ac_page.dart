@@ -15,7 +15,7 @@ import '../widgets/dava_gonderilecek_grup_dialog.dart';
 import '../widgets/dava_opened_success_dialog.dart';
 import '../widgets/modern_success_alert_dialog.dart';
 import 'actigim_davalar_page.dart' hide Dava, FiveCardCaseInformation, TreeMenuPageheadlines;
-import 'home_page.dart' hide Dava;
+import '../utils/home_navigation.dart';
 import 'delilleri_incele_page.dart' hide Dava, FiveCardCaseInformation;
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
@@ -857,16 +857,8 @@ class _DavaAcPageState extends State<DavaAcPage> {
   }
 
   void _navigateToSeyirDefteri() {
-    final email = widget.userEmail;
-    if (email == null || email.isEmpty) return;
     if (!mounted) return;
-
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (context) => HomePage(userEmail: email),
-      ),
-    );
+    focusExistingHome(context);
   }
 
   String? _resolveDavaliEmailFromOpenedDava(String davaId) {
@@ -1418,6 +1410,14 @@ class _DavaAcPageState extends State<DavaAcPage> {
         'isArchived': false,
         'isAppealable': false,
       }, openedDava.davaKategorisi));
+
+      final String? openerEmail = widget.userEmail?.trim();
+      if (openerEmail != null && openerEmail.isNotEmpty) {
+        await HiveDatabaseService.consumeDavaQuotaIfCreated(
+          email: openerEmail,
+          created: true,
+        );
+      }
 
       // ✅ Veritabanına kaydediliyor uygula
       // ✅ Kalıcı olarak saklanıyor uygula

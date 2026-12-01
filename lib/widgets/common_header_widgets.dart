@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'dart:convert';
-import '../screens/home_page.dart';
 import '../screens/chat_page.dart';
 import '../screens/chat_detail_page.dart';
 import '../screens/user_gamified_score_page.dart';
@@ -11,11 +10,10 @@ import '../screens/davetler_page.dart';
 import '../screens/uyarilar_page.dart';
 import '../services/durtme_service.dart';
 import '../services/hive_database_service.dart';
-import '../services/local_notification_service.dart';
 import '../theme/seyir_tokens.dart';
+import '../utils/home_navigation.dart';
 import '../widgets/durt_wheel_sheet.dart';
 import '../widgets/timed_action_buttons.dart';
-import '../widgets/verified_users_management_dialog.dart';
 import 'package:its19/utils/app_logger.dart';
 
 // WhoBoom, Arama Iconu, Chat Iconu
@@ -30,70 +28,13 @@ class ZeroWhoboomSearchMessage extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0), // Adım 1: Vertical padding azaltıldı (8.0 -> 4.0)
       child: Row(
         children: [
-          Flexible(
+          const Flexible(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: GestureDetector(
-                onTap: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => HomePage(userEmail: userEmail), // userEmail geçirildi
-                    ),
-                  );
-                },
-                onLongPress: () {
-                  // Geliştiriciye özel gizli buton: WhoBoom logosuna uzun basınca verified users yönetimi açılır
-                  showDialog(
-                    context: context,
-                    builder: (context) => const VerifiedUsersManagementDialog(),
-                  );
-                },
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: const BoxDecoration(
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(8),
-                            bottomLeft: Radius.circular(8),
-                          ),
-                          color: Color(0xFF059669),
-                        ),
-                        child: const Text(
-                          'Who',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: const BoxDecoration(
-                          color: Colors.green,
-                          borderRadius: BorderRadius.only(
-                            topRight: Radius.circular(8),
-                            bottomRight: Radius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'Boom',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: WhoBoomMark(),
               ),
             ),
           ),
@@ -122,8 +63,14 @@ class ZeroWhoboomSearchMessage extends StatelessWidget {
 class OneFriendPhoneBellMenu extends StatefulWidget {
   final String? userEmail; // Kullanıcı e-posta adresi
   final bool isBildirimlerPage; // Adım 1: Bildirimler sayfasında mı? (bildirim ikonu turuncu ve büyük olacak)
+  final int refreshTick;
 
-  const OneFriendPhoneBellMenu({super.key, this.userEmail, this.isBildirimlerPage = false});
+  const OneFriendPhoneBellMenu({
+    super.key,
+    this.userEmail,
+    this.isBildirimlerPage = false,
+    this.refreshTick = 0,
+  });
 
   @override
   State<OneFriendPhoneBellMenu> createState() => _OneFriendPhoneBellMenuState();
@@ -131,62 +78,47 @@ class OneFriendPhoneBellMenu extends StatefulWidget {
 
 class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
   int _bildirimSayisi = 0;
-  int _yerelBildirimSayisi = 0;
+  int _bekleyenDavetSayisi = 0;
   bool _menuAcik = false; // Adım 1: Menü açık/kapalı durumu
 
   @override
   void initState() {
     super.initState();
-    _bildirimSayisiniYukle();
+    _assignBadges();
+  }
+
+  @override
+  void didUpdateWidget(covariant OneFriendPhoneBellMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userEmail != widget.userEmail ||
+        oldWidget.refreshTick != widget.refreshTick) {
+      _assignBadges();
+    }
+  }
+
+  void _assignBadges() {
+    final String? email = widget.userEmail?.trim();
+    if (email == null || email.isEmpty) {
+      _bildirimSayisi = 0;
+      _bekleyenDavetSayisi = 0;
+      return;
+    }
+    _bildirimSayisi = HiveDatabaseService.countUnreadBildirimler(email);
+    _bekleyenDavetSayisi = HiveDatabaseService.countPendingInvitations(email);
   }
 
   void _bildirimSayisiniYukle() {
-    if (widget.userEmail != null && widget.userEmail!.isNotEmpty) {
-      // Hive'dan gelen bildirimler
-      final bildirimler = HiveDatabaseService.getBildirimler(widget.userEmail!);
-      
-      // LocalNotificationService'den gelen bildirimler (okunmamış)
-      final yerelBildirimler = LocalNotificationService.getAllNotifications();
-      final okunmamisYerelBildirimler = yerelBildirimler.where((n) => n['isRead'] != true).toList();
-      
-      if (mounted) {
-        setState(() {
-          _bildirimSayisi = bildirimler.length;
-          _yerelBildirimSayisi = okunmamisYerelBildirimler.length;
-        });
-      }
-    }
+    if (!mounted) return;
+    setState(_assignBadges);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Bildirim sayısını güncelle (her build'de kontrol et)
-    if (widget.userEmail != null && widget.userEmail!.isNotEmpty) {
-      final bildirimler = HiveDatabaseService.getBildirimler(widget.userEmail!);
-      final yerelBildirimler = LocalNotificationService.getAllNotifications();
-      final okunmamisYerelBildirimler = yerelBildirimler.where((n) => n['isRead'] != true).toList();
-      
-      final toplamBildirimSayisi = bildirimler.length + okunmamisYerelBildirimler.length;
-      final mevcutToplam = _bildirimSayisi + _yerelBildirimSayisi;
-      
-      if (toplamBildirimSayisi != mevcutToplam) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            setState(() {
-              _bildirimSayisi = bildirimler.length;
-              _yerelBildirimSayisi = okunmamisYerelBildirimler.length;
-            });
-          }
-        });
-      }
-    }
-
+    final SeyirPalette palette = SeyirPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0), // Adım 2: Vertical padding azaltıldı (8.0 -> 4.0)
       child: Row(
         children: [
-          // Solda biraz boşluk bırak
-          const SizedBox(width: 90),
           // Adım 2: Solundaki ikonları aç-kapa için - menü kapalıyken yer kaplamaz, açıkken eski konumlarında görünür
           ClipRect(
             child: AnimatedSize(
@@ -226,7 +158,7 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
                       // Telefon ikonu
                       _buildIconButton(
                         icon: MdiIcons.phoneClassic,
-                        badgeCount: _yerelBildirimSayisi > 0 ? _yerelBildirimSayisi : null,
+                        badgeCount: _bekleyenDavetSayisi > 0 ? _bekleyenDavetSayisi : null,
                         badgeColor: Colors.blue,
                         onTap: () {
                           Navigator.push(
@@ -239,34 +171,6 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
                           });
                         },
                       ),
-                      const SizedBox(width: 8), // İkonlar arası mesafe
-                      // Bildirim ikonu - Adım 2: Bildirimler sayfasındaysa turuncu ve büyük
-                      widget.isBildirimlerPage
-                          ? GestureDetector(
-                              onTap: () {
-                                // Bildirimler sayfasındayken tıklama işlemi yok (zaten bu sayfadayız)
-                              },
-                              child: Icon(
-                                MdiIcons.bell,
-                                size: 28,
-                                color: Colors.orange.shade700,
-                              ),
-                            )
-                          : _buildIconButton(
-                              icon: MdiIcons.bell,
-                              badgeCount: _bildirimSayisi > 0 ? _bildirimSayisi : null,
-                              badgeColor: Colors.red,
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => UyarilarPage(userEmail: widget.userEmail),
-                                  ),
-                                ).then((_) {
-                                  _bildirimSayisiniYukle();
-                                });
-                              },
-                            ),
                     ],
                   ) : const SizedBox.shrink(),
                 ),
@@ -274,17 +178,43 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
             ),
           ),
           const Spacer(),
-          // Adım 1 & 3: Menü ikonu - tıklanınca aç-kapa yapar (ikon her zaman aynı kalır)
-          GestureDetector(
+          _buildIconButton(
+            icon: MdiIcons.bell,
+            badgeCount: _bildirimSayisi > 0 ? _bildirimSayisi : null,
+            badgeColor: SeyirTokens.reject,
+            iconColor: widget.isBildirimlerPage
+                ? palette.foreground(SeyirTokens.brand)
+                : null,
             onTap: () {
-              setState(() {
-                _menuAcik = !_menuAcik;
+              if (widget.isBildirimlerPage) return;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => UyarilarPage(userEmail: widget.userEmail),
+                ),
+              ).then((_) {
+                _bildirimSayisiniYukle();
               });
             },
-            child: Icon(
-              MdiIcons.menuOpen, // Menü ikonu her zaman aynı kalır
-              size: 24,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: SeyirTokens.space2),
+          SizedBox(
+            width: SeyirTokens.tapTarget,
+            height: SeyirTokens.tapTarget,
+            child: IconButton(
+              onPressed: () {
+                setState(() {
+                  _menuAcik = !_menuAcik;
+                });
+              },
+              icon: Icon(MdiIcons.menuOpen, size: 22, color: palette.textSecondary),
+              style: IconButton.styleFrom(
+                foregroundColor: palette.textSecondary,
+                minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
+                fixedSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: EdgeInsets.zero,
+              ),
             ),
           ),
         ],
@@ -296,53 +226,54 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
   Widget _buildIconButton({
     required IconData icon,
     required int? badgeCount,
-    Color badgeColor = Colors.red,
+    Color badgeColor = SeyirTokens.reject,
+    Color? iconColor,
     required VoidCallback onTap,
   }) {
     final SeyirPalette palette = SeyirPalette.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(19, 0, 24.0, 0),
-            decoration: BoxDecoration(
-              color: palette.surfaceMuted,
-              shape: BoxShape.circle,
+    return SizedBox(
+      width: SeyirTokens.tapTarget,
+      height: SeyirTokens.tapTarget,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: SeyirTokens.tapTarget,
+              height: SeyirTokens.tapTarget,
+              decoration: BoxDecoration(
+                color: palette.surfaceMuted,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 22, color: iconColor ?? palette.textPrimary),
             ),
-            child: Icon(icon, size: 19, color: palette.textPrimary),
-          ),
-          if (badgeCount != null && badgeCount > 0)
-            Positioned(
-              right: -2,
-              top: -2,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: 4,
-                      offset: Offset(0, 2),
-                    ),
-                  ],
-                ),
-                constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
-                child: Text(
-                  badgeCount > 99 ? '99+' : '$badgeCount',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
+            if (badgeCount != null && badgeCount > 0)
+              Positioned(
+                right: 0,
+                top: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(SeyirTokens.space1),
+                  decoration: BoxDecoration(
+                    color: badgeColor,
+                    shape: BoxShape.circle,
                   ),
-                  textAlign: TextAlign.center,
+                  constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                  child: Text(
+                    badgeCount > 99 ? '99+' : '$badgeCount',
+                    style: TextStyle(
+                      color: palette.onSolid(badgeColor),
+                      fontSize: SeyirTokens.typeCaption,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -356,6 +287,8 @@ class SecondProfileJudgenameIconknifeEnergyPicturePokeSueChant extends StatefulW
   final String? targetUserEmail; // Adım 1: Başka bir kullanıcının profilini göstermek için (opsiyonel)
   final Function(String)? onDateUpdate;
   final VoidCallback? onShowSavedDavalar; // Kaydedilen davalar dialog'u için callback
+  final VoidCallback? onActionsReturned;
+  final int refreshTick;
 
   const SecondProfileJudgenameIconknifeEnergyPicturePokeSueChant({
     super.key,
@@ -365,6 +298,8 @@ class SecondProfileJudgenameIconknifeEnergyPicturePokeSueChant extends StatefulW
     this.targetUserEmail, // Adım 1: Başka bir kullanıcının profilini göstermek için
     this.onDateUpdate,
     this.onShowSavedDavalar, // Kaydedilen davalar dialog'u için callback
+    this.onActionsReturned,
+    this.refreshTick = 0,
   });
 
   @override
@@ -911,10 +846,12 @@ class _SecondProfileJudgenameIconknifeEnergyPicturePokeSueChantState extends Sta
           if (!isTargetUser)
             TimedActionButtons(
               userEmail: widget.userEmail,
-              iconSize: 32,
-              buttonSize: 40,
+              iconSize: 28,
+              buttonSize: SeyirTokens.tapTarget,
               onDateUpdate: widget.onDateUpdate,
               onShowSavedDavalar: widget.onShowSavedDavalar, // Kaydedilen davalar dialog'u için callback
+              onReturned: widget.onActionsReturned,
+              refreshTick: widget.refreshTick,
             ),
         ],
       ),

@@ -326,12 +326,12 @@ class HiveDatabaseService {
     appLog('✅ Home feed postu silindi: $postId');
   }
 
-  static void updateHomeFeedPost(String postId, Map<String, dynamic> updatedPost, {String? userEmail}) {
+  static bool updateHomeFeedPost(String postId, Map<String, dynamic> updatedPost, {String? userEmail}) {
     // ✅ Düzeltme: Kullanıcı bazlı key kullan
     final authorEmail = updatedPost['authorEmail'] ?? userEmail;
     if (authorEmail == null || authorEmail.toString().isEmpty) {
       appLog('⚠️ updateHomeFeedPost: authorEmail bulunamadı');
-      return;
+      return false;
     }
     
     final key = authorEmail.toString();
@@ -342,7 +342,7 @@ class HiveDatabaseService {
 
     final idx = list.indexWhere((p) => p['id']?.toString() == postId);
     if (idx == -1) {
-      return;
+      return false;
     }
 
     list[idx] = updatedPost;
@@ -362,6 +362,7 @@ class HiveDatabaseService {
     });
 
     _homeFeedBox?.put(key, list);
+    return true;
   }
 
   /// Belirli bir postu id ile getir (bulunamazsa null)
@@ -450,6 +451,7 @@ class HiveDatabaseService {
     await _userBox?.clear();
     await _commentBox?.clear();
     await _categoryBox?.clear();
+    _touchCategoryCatalog();
     await _registrationBox?.clear();
     _clearRegistrationEmailCache();
     await _evidenceBox?.clear();
@@ -1399,7 +1401,15 @@ class HiveDatabaseService {
         );
         await _categoryBox?.put(id, model);
       }
+      _touchCategoryCatalog();
     }
+  }
+
+  /// Kategori kutusu değişince artar. Akış ikon önbelleği bunu izler.
+  static int categoryCatalogStamp = 0;
+
+  static void _touchCategoryCatalog() {
+    categoryCatalogStamp++;
   }
 
   /// Tüm kategorileri getir
@@ -1445,48 +1455,97 @@ class HiveDatabaseService {
   /// Kategori ekle
   static Future<void> addCategory(CategoryModel category) async {
     await _categoryBox?.put(category.id, category);
+    _touchCategoryCatalog();
   }
 
   /// Kategori güncelle
   static Future<void> updateCategory(CategoryModel category) async {
     await _categoryBox?.put(category.id, category);
+    _touchCategoryCatalog();
   }
 
   /// Kategori sil
   static Future<void> deleteCategory(String id) async {
     await _categoryBox?.delete(id);
+    _touchCategoryCatalog();
   }
 
   // ========== GÜNLÜK KOTA İŞLEMLERİ ==========
   static const int _dailyDavaLimit = 19;
+
+  /// Gün sınırı cihazın yerel takvim günüdür.
+  /// TODO(server-time): Sunucu saati gelince bu saat sunucudan okunmalı.
+  /// Cihaz saati geri alınırsa kota sıfırlanmaz; son görülen an esas tutulur.
+  static DateTime Function() quotaNow = DateTime.now;
+
+  static String _quotaLastSeenKey(String email) =>
+      'quota_last_seen_${email.trim().toLowerCase()}';
 
   static String _dailyQuotaKey({
     required String action,
     required String email,
     required DateTime date,
   }) {
-    final day = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final DateTime local = date.isUtc ? date.toLocal() : date;
+    final day = '${local.year}-${local.month.toString().padLeft(2, '0')}-${local.day.toString().padLeft(2, '0')}';
     return '${action}_${email.toLowerCase()}_$day';
   }
 
-  static int _getTodayQuotaCount({
+  /// Saat geri gittiyse son görülen güne bağlı kalır ve kotayı sıfırlamaz.
+  static DateTime _quotaInstant(String email) {
+    final DateTime now = quotaNow();
+    final String key = _quotaLastSeenKey(email);
+    final dynamic raw = _dailyQuotaBox?.get(key);
+    final DateTime? lastSeen = raw is String ? DateTime.tryParse(raw) : null;
+    if (lastSeen != null && now.isBefore(lastSeen)) {
+      return lastSeen;
+    }
+    if (lastSeen == null || now.isAfter(lastSeen)) {
+      _dailyQuotaBox?.put(key, now.toIso8601String());
+    }
+    return now;
+  }
+
+  static int _readQuotaCount({
     required String action,
     required String email,
+    required DateTime date,
   }) {
-    final key = _dailyQuotaKey(action: action, email: email, date: DateTime.now());
+    final key = _dailyQuotaKey(action: action, email: email, date: date);
     final raw = _dailyQuotaBox?.get(key);
     if (raw is int) return raw;
     if (raw is String) return int.tryParse(raw) ?? 0;
     return 0;
   }
 
+  static int _getTodayQuotaCount({
+    required String action,
+    required String email,
+  }) {
+    final DateTime date = _quotaInstant(email);
+    return _readQuotaCount(action: action, email: email, date: date);
+  }
+
   static Future<void> _incrementTodayQuotaCount({
     required String action,
     required String email,
   }) async {
-    final key = _dailyQuotaKey(action: action, email: email, date: DateTime.now());
-    final current = _getTodayQuotaCount(action: action, email: email);
+    final DateTime date = _quotaInstant(email);
+    final key = _dailyQuotaKey(action: action, email: email, date: date);
+    final current = _readQuotaCount(action: action, email: email, date: date);
     await _dailyQuotaBox?.put(key, current + 1);
+  }
+
+  /// Kota yalnızca dava gerçekten açıldığında düşer.
+  /// İptal [created] false bırakır ve sayacı değiştirmez.
+  static Future<bool> consumeDavaQuotaIfCreated({
+    required String email,
+    required bool created,
+  }) async {
+    final String trimmed = email.trim();
+    if (!created || trimmed.isEmpty) return false;
+    await updateUserDavaAcTime(trimmed);
+    return true;
   }
 
   static bool canUserOpenDava(String email) {
@@ -1524,7 +1583,7 @@ class HiveDatabaseService {
     await _incrementTodayQuotaCount(action: 'dava', email: email);
     final user = getRegistrationByEmail(email);
     if (user == null) return;
-    final updated = user.copyWith(lastDavaAcTime: DateTime.now());
+    final updated = user.copyWith(lastDavaAcTime: quotaNow());
     await updateRegistration(updated);
   }
 
@@ -4229,6 +4288,7 @@ class HiveDatabaseService {
         'uyariMesaji': uyariMesaji,
         'olusturmaTarihi': DateTime.now().toIso8601String(),
         'gondericiEmail': userEmail,
+        'isRead': false,
       };
       
       // Davacı ve davalı email'lerini bul (judgeName'e göre)
@@ -4320,6 +4380,7 @@ class HiveDatabaseService {
         'davaAdi': adi,
         'uyariMesaji': 'Dikkat! Gelen DAVA var.',
         'olusturmaTarihi': DateTime.now().toIso8601String(),
+        'isRead': false,
       });
       await _hediyeUyariBox?.put(bildirimKey, bildirimler);
     } catch (e) {
@@ -4357,6 +4418,7 @@ class HiveDatabaseService {
         'kelime': kelime,
         'uyariMesaji': '$senderName seni dürtüyor: $kelime',
         'olusturmaTarihi': DateTime.now().toIso8601String(),
+        'isRead': false,
       });
       await _hediyeUyariBox?.put(bildirimKey, bildirimler);
     } catch (e) {
@@ -4542,6 +4604,57 @@ class HiveDatabaseService {
       appLog('❌ Profil dürtme kelimesi okunamadı: $e');
       return null;
     }
+  }
+
+  /// Eski kayıtlarda `isRead` yoktur. Bayrak yoksa okunmuş sayılır;
+  /// aksi halde sürüm sonrası geçmiş uyarılar rozette bir anda birikir.
+  /// Anahtar varsa ve true değilse okunmamıştır.
+  static bool isBildirimUnread(Map<String, dynamic> bildirim) {
+    if (!bildirim.containsKey('isRead')) return false;
+    return bildirim['isRead'] != true;
+  }
+
+  static int countUnreadBildirimler(String userEmail) {
+    return getBildirimler(userEmail).where(isBildirimUnread).length;
+  }
+
+  /// Uyarılar sayfası açılınca kayıtlı uyarıların tümünü okundu işaretler.
+  static Future<void> markBildirimlerRead(String userEmail) async {
+    try {
+      final String bildirimKey = 'bildirimler_$userEmail';
+      final dynamic raw = _hediyeUyariBox?.get(bildirimKey);
+      if (raw is! List) return;
+      final List<Map<String, dynamic>> list = raw.map((dynamic item) {
+        if (item is Map) return Map<String, dynamic>.from(item);
+        return item as Map<String, dynamic>;
+      }).toList();
+      var changed = false;
+      for (final Map<String, dynamic> item in list) {
+        if (item['isRead'] != true) {
+          item['isRead'] = true;
+          changed = true;
+        }
+      }
+      if (changed) {
+        await _hediyeUyariBox?.put(bildirimKey, list);
+      }
+    } catch (e) {
+      appLog('❌ Bildirimler okundu işaretlenemedi: $e');
+    }
+  }
+
+  /// Test ve onarım: bildirimi olduğu gibi yazar.
+  static Future<void> replaceBildirimler(
+    String userEmail,
+    List<Map<String, dynamic>> bildirimler,
+  ) async {
+    await _hediyeUyariBox?.put('bildirimler_$userEmail', bildirimler);
+  }
+
+  /// Davetler sayfasının gösterdiği bitmemiş davet sayısı.
+  static int countPendingInvitations(String userEmail) {
+    if (userEmail.trim().isEmpty) return 0;
+    return getActiveInvitations(userEmail).length;
   }
 
   /// Kullanıcının bildirimlerini al

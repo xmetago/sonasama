@@ -46,6 +46,15 @@ class _UyarilarPageState extends State<UyarilarPage> {
   @override
   void initState() {
     super.initState();
+    _markReadAndLoad();
+  }
+
+  Future<void> _markReadAndLoad() async {
+    final String? email = widget.userEmail?.trim();
+    if (email != null && email.isNotEmpty) {
+      await HiveDatabaseService.markBildirimlerRead(email);
+    }
+    if (!mounted) return;
     _loadBildirimler();
   }
 
