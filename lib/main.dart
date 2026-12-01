@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // TextInputFormatter için
 import 'package:its19/utils/feather_icons.dart';
 import 'package:provider/provider.dart';
-import 'dart:async';
 import 'package:its19/screens/forgot_password_page.dart';
 import 'package:its19/screens/home_page.dart';
 import 'package:its19/screens/privacy_policy_page.dart';
@@ -19,6 +18,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:its19/services/local_notification_service.dart';
 import 'package:its19/utils/timeago_helper.dart';
 import 'package:its19/theme/app_theme.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 import 'package:its19/utils/app_theme.dart';
 import 'package:its19/utils/country_display_utils.dart';
 import 'package:its19/utils/country_picker_extension.dart';
@@ -420,7 +420,13 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
   bool _isLogin = true;
   bool _rememberMe = false;
   bool _pendingHaykirAfterLogin = false;
-  Timer? _postRegisterNavTimer;
+  bool _submitting = false;
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _judgeNameController = TextEditingController();
+  final FocusNode _emailFocus = FocusNode();
+  final FocusNode _passwordFocus = FocusNode();
+  final FocusNode _judgeNameFocus = FocusNode();
   final _formData = {
     'name': '',
     'judgeName': '',
@@ -435,13 +441,44 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
   @override
   void initState() {
     super.initState();
+    _emailFocus.addListener(_handleEmailFocus);
     _loadRememberedCredentials();
   }
 
   @override
   void dispose() {
-    _postRegisterNavTimer?.cancel();
+    _emailFocus.removeListener(_handleEmailFocus);
+    _emailFocus.dispose();
+    _passwordFocus.dispose();
+    _judgeNameFocus.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _judgeNameController.dispose();
     super.dispose();
+  }
+
+  void _handleEmailFocus() {
+    if (_emailFocus.hasFocus || !mounted) return;
+    _commitEmail();
+    if ((_formData['email'] as String).isEmpty) return;
+    _validateField('email');
+  }
+
+  void _commitEmail() {
+    final email = HiveDatabaseService.normalizeEmail(_emailController.text);
+    if (_emailController.text != email) {
+      _emailController.value = TextEditingValue(
+        text: email,
+        selection: TextSelection.collapsed(offset: email.length),
+      );
+    }
+    _formData['email'] = email;
+  }
+
+  void _commitFields() {
+    _commitEmail();
+    _formData['password'] = _passwordController.text;
+    _formData['judgeName'] = _judgeNameController.text.trim();
   }
 
   /// Kaydedilmiş giriş bilgilerini yükle
@@ -453,9 +490,12 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
       final rememberMe = prefs.getBool('remember_me') ?? false;
 
       if (rememberMe && rememberedEmail != null && rememberedEmail.isNotEmpty) {
+        final email = HiveDatabaseService.normalizeEmail(rememberedEmail);
+        if (!mounted || email.isEmpty) return;
         setState(() {
           _rememberMe = true;
-          _formData['email'] = rememberedEmail;
+          _emailController.text = email;
+          _formData['email'] = email;
         });
       }
     } catch (e) {
@@ -469,7 +509,8 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('remembered_password');
       if (_rememberMe) {
-        await prefs.setString('remembered_email', _formData['email'] as String);
+        final email = HiveDatabaseService.normalizeEmail(_emailController.text);
+        await prefs.setString('remembered_email', email);
         await prefs.setBool('remember_me', true);
       } else {
         await prefs.remove('remembered_email');
@@ -487,8 +528,9 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
         _errors.remove(field);
       }
     });
-    
-    // Gerçek zamanlı validasyon
+
+    // E-posta hatası yazarken değil, alandan çıkınca veya gönderimde görünür.
+    if (field == 'email') return;
     _validateField(field);
   }
 
@@ -522,7 +564,8 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
         break;
         
       case 'email':
-        final email = _formData['email'] as String;
+        final email = HiveDatabaseService.normalizeEmail(_emailController.text);
+        _formData['email'] = email;
         if (email.isNotEmpty) {
           if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(email)) {
             newErrors['email'] = 'Geçerli bir e-posta adresi giriniz.';
@@ -572,6 +615,7 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
 
   bool _validateForm() {
     final newErrors = <String, String>{};
+    _formData['judgeName'] = _judgeNameController.text.trim();
 
     if (!_isLogin) {
       // Yargıç Adı Kontrolü
@@ -606,8 +650,9 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
       }
     }
 
-    // E-posta Kontrolü
-    final email = _formData['email'] as String;
+    // E-posta Kontrolü (kırpılmış ve küçük harf)
+    final email = HiveDatabaseService.normalizeEmail(_emailController.text);
+    _formData['email'] = email;
     if (email.isEmpty) {
       newErrors['email'] = 'E-posta adresi boş olamaz.';
     } else if (!RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$').hasMatch(email)) {
@@ -617,7 +662,8 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
     }
 
     // Şifre Kontrolü
-    final password = _formData['password'] as String;
+    final password = _passwordController.text;
+    _formData['password'] = password;
     if (password.isEmpty) {
       newErrors['password'] = 'Şifre boş olamaz.';
     } else if (!_isLogin) {
@@ -647,129 +693,53 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
     return newErrors.isEmpty;
   }
 
-  // Modern uyarı gösterme fonksiyonu
   void _showModernAlert({
     required String title,
     required String message,
     required IconData icon,
     required Color color,
-    bool isSuccess = false,
   }) {
+    final palette = SeyirPalette.of(context);
     showDialog(
       context: context,
-      barrierDismissible: false,
       builder: (BuildContext dialogContext) {
-        return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+        return AlertDialog(
+          backgroundColor: palette.card,
+          surfaceTintColor: palette.card,
+          shape: const RoundedRectangleBorder(
+            borderRadius: SeyirTokens.radiusLgAll,
           ),
-          elevation: 0,
-          backgroundColor: Colors.transparent,
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              shape: BoxShape.rectangle,
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 20,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // İkon ve başlık
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 40,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                
-                // Başlık
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: color,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 10),
-                
-                // Mesaj
-                Text(
-                  message,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: Colors.grey,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 25),
-                
-                // Buton
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.of(dialogContext).pop();
-                      if (isSuccess) {
-                        // Başarılı kayıt sonrası tekil navigasyon (timer varsa iptal et)
-                        _postRegisterNavTimer?.cancel();
-                        if (!mounted) return;
-                        Navigator.of(this.context, rootNavigator: true).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (context) => HomePage(userEmail: _formData['email'] as String),
-                          ),
-                        );
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: color,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      isSuccess ? 'Devam Et' : 'Tamam',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          icon: Icon(icon, color: color, size: SeyirTokens.space6),
+          title: Text(
+            title,
+            style: palette.headline(),
+            textAlign: TextAlign.center,
           ),
+          content: Text(
+            message,
+            style: palette.body(weight: FontWeight.w400),
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(
+                'Tamam',
+                style: palette.title(color: SeyirTokens.brandDeep),
+              ),
+            ),
+          ],
         );
       },
     );
   }
 
-  // Modern hata gösterme fonksiyonu
-  void _showModernError(String message) {
+  void _showModernError(String message, {String title = 'İşlem tamamlanamadı'}) {
     _showModernAlert(
-      title: 'Oops! 😅',
+      title: title,
       message: message,
       icon: FeatherIcons.alertCircle,
-      color: const Color(0xFFEF4444),
+      color: SeyirTokens.reject,
     );
   }
 
@@ -811,794 +781,627 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
     );
   }
 
-  // Modern başarı gösterme fonksiyonu
-  void _showModernSuccess(String message) {
-    _showModernAlert(
-      title: 'Harika! 🎉',
-      message: message,
-      icon: FeatherIcons.checkCircle,
-      color: const Color(0xFF10B981),
-      isSuccess: true,
-    );
-  }
+  Future<void> _handleSubmit() async {
+    if (_submitting) return;
+    _commitFields();
+    if (!_validateForm()) return;
 
-  // Modern bilgi gösterme fonksiyonu
-  void _showModernInfo(String title, String message) {
-    _showModernAlert(
-      title: title,
-      message: message,
-      icon: FeatherIcons.info,
-      color: const Color(0xFF3B82F6),
-    );
-  }
+    _submitting = true;
+    setState(() {});
 
-  void _handleSubmit() async {
-    if (!_validateForm()) {
-      return;
-    }
-
-    // Provider'ları al
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final davaProvider = Provider.of<DavaProvider>(context, listen: false);
 
     try {
       if (_isLogin) {
-        // Giriş işlemi - Provider kullanarak
-        final email = _formData['email'] as String;
-        final password = _formData['password'] as String;
-        
+        final email = HiveDatabaseService.normalizeEmail(_emailController.text);
+        final password = _passwordController.text;
+
         final success = await authProvider.login(email, password);
         if (!mounted) return;
-        
+
         if (success) {
-          // "Beni anımsa" seçiliyse bilgileri kaydet
           await _saveRememberedCredentials();
           if (!mounted) return;
-          
-          // Kullanıcı verilerini yükle
-          await davaProvider.loadUserData(email);
+
+          final sessionEmail = authProvider.currentUser?.email ?? email;
+          await davaProvider.loadUserData(sessionEmail);
           if (!mounted) return;
 
           final openHaykirAfterLogin = _pendingHaykirAfterLogin;
           _pendingHaykirAfterLogin = false;
 
-          // Tüm kullanıcılar ana sayfaya yönlendirilir
           Navigator.of(context).pushReplacement(
             MaterialPageRoute(
               builder: (context) => HomePage(
-                userEmail: email,
+                userEmail: sessionEmail,
                 openHaykirOnStart: openHaykirAfterLogin,
               ),
             ),
           );
         } else {
-          _showModernError(authProvider.error ?? 'E-posta veya şifre hatalı. Lütfen tekrar deneyin! 🔐');
+          _showModernError(
+            authProvider.error ?? 'E-posta veya şifre hatalı. Lütfen tekrar deneyin.',
+            title: 'Giriş yapılamadı',
+          );
         }
       } else {
-        // Kayıt işlemi - Provider kullanarak
         final registration = RegistrationModel(
           id: DateTime.now().millisecondsSinceEpoch.toString(),
-          judgeName: _formData['judgeName'] as String,
-          email: _formData['email'] as String,
-          password: _formData['password'] as String,
+          judgeName: _judgeNameController.text.trim(),
+          email: HiveDatabaseService.normalizeEmail(_emailController.text),
+          password: _passwordController.text,
           country: _formData['country'] as String,
           oath: _formData['oath'] as bool,
           createdAt: DateTime.now(),
           lastLoginAt: DateTime.now(),
-          isEmailVerified: true, // Kayıt sonrası otomatik e-posta doğrulaması
-          isActive: true, // Hesap aktif olarak başlat
+          isEmailVerified: true,
+          isActive: true,
         );
 
         final success = await authProvider.register(registration);
         if (!mounted) return;
-        
+
         if (success) {
-          // Kullanıcı verilerini yükle
-          await davaProvider.loadUserData(registration.email);
+          final sessionEmail = authProvider.currentUser?.email ?? registration.email;
+          await davaProvider.loadUserData(sessionEmail);
           if (!mounted) return;
-          
-          // Modern başarı mesajı ve otomatik geçiş
-          _showModernSuccess('Kayıt işlemi başarılı! Hoş geldiniz! 🎉\n\nOtomatik olarak giriş yapılıyor...');
-          
+
           final openHaykirAfterRegister = _pendingHaykirAfterLogin;
           _pendingHaykirAfterLogin = false;
 
-          // 2 saniye sonra otomatik geçiş (tekil, iptal edilebilir)
-          _postRegisterNavTimer?.cancel();
-          _postRegisterNavTimer = Timer(const Duration(seconds: 2), () {
-            if (!mounted) return;
-            final rootNav = Navigator.of(context, rootNavigator: true);
-            if (rootNav.canPop()) {
-              // Başarı dialog'u hala açıksa kapat
-              rootNav.pop();
-            }
-            rootNav.pushReplacement(
-              MaterialPageRoute(
-                builder: (context) => HomePage(
-                  userEmail: _formData['email'] as String,
-                  openHaykirOnStart: openHaykirAfterRegister,
-                ),
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (context) => HomePage(
+                userEmail: sessionEmail,
+                openHaykirOnStart: openHaykirAfterRegister,
               ),
-            );
-          });
+            ),
+          );
         } else {
-          _showModernError(authProvider.error ?? 'Kayıt olurken hata oluştu. Lütfen tekrar deneyin! 🔄');
+          _showModernError(
+            authProvider.error ?? 'Kayıt olurken bir hata oluştu. Lütfen tekrar deneyin.',
+            title: 'Kayıt olunamadı',
+          );
         }
       }
     } catch (e) {
-      _showModernError('Bir hata oluştu: $e\n\nLütfen tekrar deneyin! 🔄');
+      if (!mounted) return;
+      _showModernError('Bir hata oluştu. Lütfen tekrar deneyin.');
+    } finally {
+      _submitting = false;
+      if (mounted) setState(() {});
     }
   }
 
   @override
   Widget build(BuildContext context) {
-        final screenHeight = MediaQuery.of(context).size.height;
-        // Daha fazla cihazda kaydırmasız görünüm için eşik yükseltildi
-        final isCompact = screenHeight < 800;
-        return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFF5FBF9), Color(0xFFE8F4F0)],
-          ),
-        ),
-        child: Center(
-          child: SingleChildScrollView(
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 400),
-              margin: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  // Header
-                  Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [AppTheme.successColor, AppTheme.calmGreenDark], // Yeşil tonları
+    final palette = SeyirPalette.of(context);
+    final onBrand = palette.onSolid(SeyirTokens.brand);
+    final linkColor = palette.isDark ? SeyirTokens.brand : SeyirTokens.brandDeep;
+    return Scaffold(
+      backgroundColor: palette.surface,
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final available = constraints.maxHeight - SeyirTokens.space4 * 2;
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(SeyirTokens.space4),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: available > 0 ? available : 0,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 400),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: palette.card,
+                        borderRadius: SeyirTokens.radiusLgAll,
+                        border: Border.all(color: palette.border),
+                        boxShadow: palette.cardShadow,
                       ),
-                      borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                    ),
-                    padding: EdgeInsets.all(isCompact ? 10 : 14),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Image.asset(
-                              'lib/icons/00_giris_gavel_ust_icon.png',
-                              width: 60,
-                              height: 36,
-                              fit: BoxFit.contain,
+                      child: Column(
+                        children: [
+                          _buildHeader(onBrand),
+                          Padding(
+                            padding: const EdgeInsets.all(SeyirTokens.space4),
+                            child: _buildModeToggle(palette, onBrand),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: SeyirTokens.space6,
                             ),
-                            const SizedBox(width: 12),
-                            Flexible( // Çok dilli uyumluluk için esnek yapı
-                              child: FittedBox( // Çok dilli uyumluluk için otomatik ölçekleme
-                                fit: BoxFit.scaleDown,
-                                child: Stack(
-                                  alignment: Alignment.center,
-                                  children: [
-                                    // Huzur verici koyu yeşil stroke (arka plan) - Çok dilli uyumlu
-                                    Text(
-                                      'WhoBoom',
-                                      style: TextStyle(
-                                        fontSize: 19, // Maksimum font boyutu
-                                        fontWeight: FontWeight.w900, // Çok kalın
-                                        letterSpacing: 1.0, // Çok dilli uyumlu harf aralığı
-                                        foreground: Paint()
-                                          ..style = PaintingStyle.stroke
-                                          ..strokeWidth = 3.0 // Uygun stroke kalınlığı
-                                          ..color = AppTheme.calmGreenDark, // Huzur verici koyu yeşil
-                                      ),
+                            child: AutofillGroup(
+                              child: Column(
+                                children: [
+                                  if (!_isLogin) ...[
+                                    _buildTextField(
+                                      label: 'Yargıç Adı',
+                                      icon: FeatherIcons.anchor,
+                                      placeholder: '',
+                                      field: 'judgeName',
+                                      error: _errors['judgeName'],
+                                      controller: _judgeNameController,
+                                      focusNode: _judgeNameFocus,
+                                      autofocus: true,
+                                      textInputAction: TextInputAction.next,
+                                      onSubmitted: (_) => _emailFocus.requestFocus(),
+                                      onChanged: (value) =>
+                                          _handleInputChange('judgeName', value),
+                                      inputFormatters: [
+                                        FilteringTextInputFormatter.allow(
+                                          RegExp(r'[a-zA-ZğüşıöçĞÜŞİÖÇ]'),
+                                        ),
+                                      ],
                                     ),
-                                    // Beyaz fill (ön plan) - Çok dilli uyumlu
-                                    Text(
-                                      'WhoBoom',
-                                      style: TextStyle(
-                                        fontSize: 19, // Maksimum font boyutu
-                                        fontWeight: FontWeight.w900, // Çok kalın
-                                        letterSpacing: 1.0, // Çok dilli uyumlu harf aralığı
-                                        color: Colors.white,
-                                        shadows: [
-                                          Shadow(
-                                            offset: const Offset(0, 2),
-                                            blurRadius: 6,
-                                            color: AppTheme.calmGreenDark.withOpacity(0.5),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
+                                    const SizedBox(height: SeyirTokens.space4),
                                   ],
-                                ),
+                                  _buildTextField(
+                                    key: const Key('login-email'),
+                                    label: 'E-posta',
+                                    icon: FeatherIcons.mail,
+                                    placeholder: '',
+                                    field: 'email',
+                                    error: _errors['email'],
+                                    controller: _emailController,
+                                    focusNode: _emailFocus,
+                                    autofocus: _isLogin,
+                                    keyboardType: TextInputType.emailAddress,
+                                    textInputAction: TextInputAction.next,
+                                    autofillHints: const [AutofillHints.email],
+                                    onSubmitted: (_) => _passwordFocus.requestFocus(),
+                                    onChanged: (value) =>
+                                        _handleInputChange('email', value),
+                                  ),
+                                  const SizedBox(height: SeyirTokens.space4),
+                                  _buildTextField(
+                                    key: const Key('login-password'),
+                                    label: 'Şifre',
+                                    icon: FeatherIcons.lock,
+                                    placeholder: '',
+                                    field: 'password',
+                                    error: _errors['password'],
+                                    controller: _passwordController,
+                                    focusNode: _passwordFocus,
+                                    obscureText: !_showPassword,
+                                    textInputAction: TextInputAction.done,
+                                    autofillHints: _isLogin
+                                        ? const [AutofillHints.password]
+                                        : const [AutofillHints.newPassword],
+                                    onSubmitted: (_) => _handleSubmit(),
+                                    onChanged: (value) =>
+                                        _handleInputChange('password', value),
+                                    suffixIcon: IconButton(
+                                      tooltip: _showPassword
+                                          ? 'Şifreyi gizle'
+                                          : 'Şifreyi göster',
+                                      constraints: const BoxConstraints(
+                                        minWidth: SeyirTokens.tapTarget,
+                                        minHeight: SeyirTokens.tapTarget,
+                                      ),
+                                      style: IconButton.styleFrom(
+                                        minimumSize: const Size(
+                                          SeyirTokens.tapTarget,
+                                          SeyirTokens.tapTarget,
+                                        ),
+                                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      icon: Icon(
+                                        _showPassword
+                                            ? FeatherIcons.eyeOff
+                                            : FeatherIcons.eye,
+                                        size: SeyirTokens.space6,
+                                        color: palette.textSecondary,
+                                      ),
+                                      onPressed: () => setState(
+                                        () => _showPassword = !_showPassword,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: SeyirTokens.space4),
+                                  if (_isLogin) ...[
+                                    Row(
+                                      children: [
+                                        Checkbox(
+                                          value: _rememberMe,
+                                          onChanged: (value) {
+                                            setState(() {
+                                              _rememberMe = value ?? false;
+                                            });
+                                          },
+                                          activeColor: SeyirTokens.brand,
+                                          checkColor: onBrand,
+                                          materialTapTargetSize:
+                                              MaterialTapTargetSize.padded,
+                                        ),
+                                        GestureDetector(
+                                          onTap: () {
+                                            setState(() {
+                                              _rememberMe = !_rememberMe;
+                                            });
+                                          },
+                                          child: Text(
+                                            'Beni anımsa',
+                                            style: palette.body(
+                                              color: palette.textSecondary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: SeyirTokens.space2),
+                                  ],
+                                  if (!_isLogin) ...[
+                                    _buildCountryField(palette, linkColor),
+                                    _buildOath(palette, linkColor),
+                                    if (_errors['oath'] != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          top: SeyirTokens.space1,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              FeatherIcons.alertCircle,
+                                              size: SeyirTokens.typeBody,
+                                              color: SeyirTokens.reject,
+                                            ),
+                                            const SizedBox(width: SeyirTokens.space1),
+                                            Expanded(
+                                              child: Text(
+                                                _errors['oath']!,
+                                                style: palette.body(
+                                                  color: SeyirTokens.reject,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    const SizedBox(height: SeyirTokens.space6),
+                                  ],
+                                  Consumer<AuthProvider>(
+                                    builder: (context, authProvider, _) {
+                                      final busy =
+                                          _submitting || authProvider.isLoading;
+                                      return SizedBox(
+                                        width: double.infinity,
+                                        height: SeyirTokens.tapTarget,
+                                        child: ElevatedButton(
+                                          key: const Key('login-submit'),
+                                          onPressed: busy ? null : _handleSubmit,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: SeyirTokens.brand,
+                                            foregroundColor: onBrand,
+                                            disabledBackgroundColor: SeyirTokens
+                                                .brand
+                                                .withValues(alpha: 0.5),
+                                            disabledForegroundColor: onBrand,
+                                            minimumSize: const Size(
+                                              double.infinity,
+                                              SeyirTokens.tapTarget,
+                                            ),
+                                            elevation: 0,
+                                            shape: const RoundedRectangleBorder(
+                                              borderRadius: SeyirTokens.radiusMdAll,
+                                            ),
+                                            textStyle: const TextStyle(
+                                              fontSize: SeyirTokens.typeTitle,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          child: busy
+                                              ? SizedBox(
+                                                  width: SeyirTokens.space6,
+                                                  height: SeyirTokens.space6,
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: onBrand,
+                                                  ),
+                                                )
+                                              : Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Image.asset(
+                                                      'lib/icons/00_giris_mini_gavel.png',
+                                                      width: SeyirTokens.space4,
+                                                      height: SeyirTokens.space4,
+                                                      fit: BoxFit.contain,
+                                                    ),
+                                                    const SizedBox(
+                                                      width: SeyirTokens.space2,
+                                                    ),
+                                                    Flexible(
+                                                      child: Text(
+                                                        _isLogin
+                                                            ? 'Giriş yap'
+                                                            : 'Kaydol',
+                                                        maxLines: 1,
+                                                        overflow:
+                                                            TextOverflow.ellipsis,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  if (_isLogin)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: SeyirTokens.space4,
+                                      ),
+                                      child: TextButton(
+                                        onPressed: () {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (context) =>
+                                                  ForgotPasswordPage(
+                                                initialEmail:
+                                                    _emailController.text.trim(),
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                        style: TextButton.styleFrom(
+                                          minimumSize: const Size(
+                                            SeyirTokens.tapTarget,
+                                            SeyirTokens.tapTarget,
+                                          ),
+                                          foregroundColor: linkColor,
+                                        ),
+                                        child: Text(
+                                          'Şifreni mi unuttun?',
+                                          style: palette.body(color: linkColor),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (_isLogin) ...[
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                SeyirTokens.space4,
+                                SeyirTokens.space4,
+                                SeyirTokens.space4,
+                                SeyirTokens.space2,
+                              ),
+                              child: Column(
+                                children: [
+                                  _buildLinkRow(
+                                    palette,
+                                    icon: Icon(
+                                      MdiIcons.gavel,
+                                      size: SeyirTokens.typeHeadline,
+                                      color: linkColor,
+                                    ),
+                                    title: 'Günün Davası',
+                                    subtitle: 'Sessizliğin Kırılması',
+                                    onTap: _showGununDavasiModal,
+                                  ),
+                                  const SizedBox(height: SeyirTokens.space2),
+                                  _buildLinkRow(
+                                    palette,
+                                    icon: Image.asset(
+                                      'lib/icons/00_giris_haykira_katil_icon.png',
+                                      width: SeyirTokens.typeHeadline,
+                                      height: SeyirTokens.typeHeadline,
+                                      fit: BoxFit.contain,
+                                    ),
+                                    title: 'Haykıra Katıl',
+                                    subtitle: 'Ses ver, tarafını seç!',
+                                    onTap: _showHaykiraKatilModal,
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Hükmünü ver, adaleti sağla.',
-                          textAlign: TextAlign.center,
-                          maxLines: 2, // Çok dilli uyumluluk için maksimum satır
-                          overflow: TextOverflow.ellipsis, // Taşma durumunda ellipsis
-                          style: TextStyle(
-                            fontSize: 19, // Maksimum font boyutu
-                            fontWeight: FontWeight.w900, // Çok kalın
-                            letterSpacing: 1.0, // Çok dilli uyumlu harf aralığı
-                            height: 0.9,
-                            color: Colors.white, // Beyaz renk - çok belirgin
-                            shadows: [
-                              Shadow(
-                                offset: const Offset(0, 3),
-                                blurRadius: 8,
-                                color: AppTheme.calmGreenDark.withOpacity(0.6), // Güçlü gölge
-                              ),
-                              Shadow(
-                                offset: const Offset(0, 2),
-                                blurRadius: 4,
-                                color: AppTheme.successColor.withOpacity(0.5),
-                              ),
-                              Shadow(
-                                offset: const Offset(0, 1),
-                                blurRadius: 2,
-                                color: Colors.black.withOpacity(0.3), // Derinlik için siyah gölge
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  // Login/Register Toggle
-                  Padding(
-                    padding: EdgeInsets.all(isCompact ? 12 : 16),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppTheme.primaryUltraLight,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: TextButton(
-                              style: TextButton.styleFrom(
-                                backgroundColor: _isLogin ? AppTheme.primaryColor : Colors.transparent,
-                                foregroundColor: _isLogin ? AppTheme.textOnPrimary : AppTheme.textSecondary,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              onPressed: () => setState(() => _isLogin = true),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Image.asset(
-                                    'lib/icons/00_giris_mini_gavel.png',
-                                    width: 16,
-                                    height: 16,
-                                    fit: BoxFit.contain,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Text('Giriş', style: TextStyle(fontWeight: FontWeight.w600)),
-                                ],
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: TextButton(
-                              style: TextButton.styleFrom(
-                                backgroundColor: !_isLogin ? AppTheme.primaryColor : Colors.transparent,
-                                foregroundColor: !_isLogin ? AppTheme.textOnPrimary : AppTheme.textSecondary,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                              ),
-                              onPressed: () => setState(() => _isLogin = false),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(FeatherIcons.userPlus, size: 16),
-                                  SizedBox(width: 8),
-                                  Text('Kaydol', style: TextStyle(fontWeight: FontWeight.w600)),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Form
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: isCompact ? 20 : 24),
-                    child: Column(
-                      children: [
-                        if (!_isLogin) ...[
-                          // Yargıç Adı
-                          _buildTextField(
-                            label: 'Yargıç Adı',
-                            icon: FeatherIcons.anchor,
-                            placeholder: '', // Bilgilendirici hint kaldırıldı
-                            field: 'judgeName',
-                            error: _errors['judgeName'],
-                            onChanged: (value) => _handleInputChange('judgeName', value),
-                            inputFormatters: [
-                              // Yargıç adında boşluk yok; sadece harf (TR dahil)
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'[a-zA-ZğüşıöçĞÜŞİÖÇ]'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // E-Posta
-                        _buildTextField(
-                          label: 'E-Posta',
-                          icon: FeatherIcons.mail,
-                          placeholder: '', // Bilgilendirici hint kaldırıldı
-                          field: 'email',
-                          error: _errors['email'],
-                          onChanged: (value) => _handleInputChange('email', value),
-                          keyboardType: TextInputType.emailAddress,
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Şifre
-                        _buildTextField(
-                          label: 'Şifre',
-                          icon: FeatherIcons.lock,
-                          placeholder: '', // Bilgilendirici hint kaldırıldı
-                          field: 'password',
-                          error: _errors['password'],
-                          obscureText: !_showPassword,
-                          onChanged: (value) => _handleInputChange('password', value),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _showPassword ? FeatherIcons.eyeOff : FeatherIcons.eye,
-                              size: 16,
-                              color: AppTheme.iconSecondary,
-                            ),
-                            onPressed: () => setState(() => _showPassword = !_showPassword),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Beni Anımsa checkbox (sadece giriş modunda)
-                        if (_isLogin) ...[
-                          Row(
-                            children: [
-                              Checkbox(
-                                value: _rememberMe,
-                                onChanged: (value) {
-                                  setState(() {
-                                    _rememberMe = value ?? false;
-                                  });
-                                },
-                                activeColor: AppTheme.primaryColor,
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  setState(() {
-                                    _rememberMe = !_rememberMe;
-                                  });
-                                },
-                                child: Text(
-                                  'Beni anımsa',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: AppTheme.textSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-
-                        if (!_isLogin) ...[
-                          // Ülke Seçimi (country_picker ile)
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(FeatherIcons.globe, size: 16, color: const Color(0xFF5A8A7E)),
-                                  const SizedBox(width: 4),
-                                  const Text(
-                                    'Ülkeniz',
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFF5A8A7E)),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              GestureDetector(
-                                onTap: () {
-                                  // Önce Kürdistan seçeneğini de içeren özel modal göster
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-                                    ),
-                                    builder: (context) => Container(
-                                      padding: const EdgeInsets.all(16),
-                                      child: Column(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          // Diğer ülkeler seçeneği
-                                          ListTile(
-                                            leading: const Icon(Icons.public, color: Colors.blue),
-                                            title: const Text('Ülke Seç'),
-                                            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-                                            onTap: () {
-                                              Navigator.pop(context);
-                                              // Kurdistan'ı içeren özel ülke seçiciyi aç
-                                              showCountryPickerWithKurdistan(
-                                                context: context,
-                                                showPhoneCode: false,
-                                                onSelect: (String countryName) {
-                                                  _handleInputChange('country', countryName);
-                                                },
-                                              );
-                                            },
-                                          ),
-                                          const Divider(),
-                                          // Kurdistan seçeneği (diğer ülkelerin altında)
-                                          ListTile(
-                                            leading: const Icon(
-                                              Icons.flag,
-                                              size: 24,
-                                              color: Colors.orange,
-                                            ),
-                                            title: Text(CountryDisplayUtils.kurdistanHebrew),
-                                            onTap: () {
-                                              _handleInputChange('country', CountryDisplayUtils.kurdistanDbName);
-                                              Navigator.pop(context);
-                                            },
-                                          ),
-                                          SizedBox(height: MediaQuery.of(context).viewInsets.bottom),
-                                        ],
-                                      ),
-                                    ),
-                                  );
-                                },
-                                child: Container(
-                                  width: double.infinity,
-                                  constraints: const BoxConstraints(minHeight: 48),
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: _errors['country'] != null 
-                                          ? Colors.red 
-                                          : const Color(0xFF88D3C5)
-                                    ),
-                                    borderRadius: BorderRadius.circular(8),
-                                    color: Colors.white,
-                                  ),
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    (_formData['country'] as String?)?.isNotEmpty == true
-                                      ? CountryDisplayUtils.getDisplayName(_formData['country'] as String)
-                                      : CountryDisplayUtils.kurdistanHebrew,
-                                    style: const TextStyle(fontSize: 16, color: Colors.black87),
-                                  ),
-                                ),
-                              ),
-                              if (_errors['country'] != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Row(
-                                    children: [
-                                      const Icon(FeatherIcons.alertCircle, size: 12, color: Colors.red),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        _errors['country']!,
-                                        style: const TextStyle(fontSize: 12, color: Colors.red),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                          ),
-                          // Yemin
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Checkbox(
-                                value: _formData['oath'] as bool,
-                                onChanged: (value) => _handleInputChange('oath', value!),
-                                activeColor: AppTheme.primaryColor,
-                              ),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerLeft,
-                                  heightFactor: 1.5,
-                                  child: RichText(
-                                    text: TextSpan(
-                                      style: TextStyle(fontSize: 11, color: AppTheme.textSecondary),
-                                      children: [
-                                        const TextSpan(text: 'Adil bir yargıç olacağıma, '),
-                                        TextSpan(
-                                          text: 'gizlilik',
-                                          style: TextStyle(color: AppTheme.primaryColor, decoration: TextDecoration.underline),
-                                          recognizer: TapGestureRecognizer()
-                                            ..onTap = () {
-                                              showModalBottomSheet(
-                                                context: context,
-                                                isScrollControlled: true,
-                                                backgroundColor: Colors.white,
-                                                shape: const RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                                                ),
-                                                builder: (context) => const PrivacyPolicyPage(),
-                                              );
-                                            },
-                                        ),
-                                        const TextSpan(text: ' ve '),
-                                        TextSpan(
-                                          text: 'koşullarınızı',
-                                          style: TextStyle(color: AppTheme.primaryColor, decoration: TextDecoration.underline),
-                                          recognizer: TapGestureRecognizer()
-                                            ..onTap = () {
-                                              showModalBottomSheet(
-                                                context: context,
-                                                isScrollControlled: true,
-                                                backgroundColor: Colors.white,
-                                                shape: const RoundedRectangleBorder(
-                                                  borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                                                ),
-                                                builder: (context) => const TermsConditionsPage(),
-                                              );
-                                            },
-                                        ),
-                                        const TextSpan(text: ' kabul ettiğime dair tüm mukaddesatım üzerine yemin ederim.'),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (_errors['oath'] != null)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Row(
-                                children: [
-                                  const Icon(FeatherIcons.alertCircle, size: 12, color: Colors.red),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    _errors['oath']!,
-                                    style: const TextStyle(fontSize: 12, color: Colors.red),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          const SizedBox(height: 24),
-                        ],
-                        // Submit Button
-                        Consumer<AuthProvider>(
-                          builder: (context, authProvider, _) {
-                            return SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: authProvider.isLoading ? null : _handleSubmit,
-                            style: AppTheme.primaryButtonStyle,
-                            child: authProvider.isLoading
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                    ),
-                                  )
-                                : Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Image.asset(
-                                        'lib/icons/00_giris_mini_gavel.png',
-                                        width: 16,
-                                        height: 16,
-                                        fit: BoxFit.contain,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(_isLogin ? 'GİRİŞ YAP' : 'KAYDET'),
-                                    ],
-                                  ),
-                          ),
-                        );
-                          },
-                        ),
-
-                        // Forgot Password
-                        if (_isLogin)
                           Padding(
-                            padding: const EdgeInsets.only(top: 16),
-                            child: TextButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (context) => const ForgotPasswordPage(),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                'Şifreni mi unuttun?',
-                                style: TextStyle(color: AppTheme.primaryColor),
-                              ),
+                            padding: const EdgeInsets.fromLTRB(
+                              SeyirTokens.space6,
+                              SeyirTokens.space3,
+                              SeyirTokens.space6,
+                              SeyirTokens.space4,
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  // Daily Case & Virtual Action
-                  // Küçük ekranlarda kaydırma olmadan sığması için bu bölümü gizle
-                  if (_isLogin && !isCompact) ...[
-                    Container(
-                      color: const Color(0xFFF5FBF9),
-                      padding: EdgeInsets.all(isCompact ? 16 : 24),
-                      child: Column(
-                        children: [
-                          // Günün Davası
-                          Card(
-                            color: const Color(0xFFE8F4F0),
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: _showGununDavasiModal,
-                                hoverColor: const Color(0xFF88D3C5).withOpacity(0.3),
-                                splashColor: const Color(0xFF88D3C5).withOpacity(0.2),
-                                child: Container(
-                                  height: isCompact ? 72 : 100,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: const Border(
-                                      left: BorderSide(color: Color(0xFF88D3C5), width: 4),
-                                    ),
-                                  ),
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Icon(
-                                            MdiIcons.gavel,
-                                            size: 16,
-                                            color: AppTheme.iconPrimary,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Günün Davası',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              color: AppTheme.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Sessizliğin Kırılması ',
-                                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          // Haykır'a Katıl
-                          Card(
-                            color: const Color(0xFFE8F4F0),
-                            elevation: 2,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(8),
-                                onTap: _showHaykiraKatilModal,
-                                hoverColor: const Color(0xFF88D3C5).withOpacity(0.3),
-                                splashColor: const Color(0xFF88D3C5).withOpacity(0.2),
-                                child: Container(
-                                  height: isCompact ? 72 : 100,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: const Border(
-                                      left: BorderSide(color: Color(0xFF88D3C5), width: 4),
-                                    ),
-                                  ),
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Image.asset(
-                                            'lib/icons/00_giris_haykira_katil_icon.png',
-                                            width: 16,
-                                            height: 16,
-                                            fit: BoxFit.contain,
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            'Haykıra Katıl',
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              color: AppTheme.textSecondary,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        'Ses ver, tarafını seç!',
-                                        style: TextStyle(fontSize: 12, color: AppTheme.textSecondary),
-                                      ),
-                                    ],
-                                  ),
-                                ),
+                            child: Text(
+                              'Düşün; ölç ve biç. Tanrının adaletine katıl',
+                              textAlign: TextAlign.center,
+                              style: palette.body(
+                                color: palette.textSecondary,
+                                weight: FontWeight.w600,
+                                fontStyle: FontStyle.italic,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ],
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 
-                  const SizedBox(width: 4),
-                  // Footer - Vurgulu Metin
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(24.0, isCompact ? 16.0 : 12.0, 12.0, 16.0),
+  Widget _buildHeader(Color onBrand) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: SeyirTokens.brand,
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(SeyirTokens.radiusLg),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: SeyirTokens.space4,
+        vertical: SeyirTokens.space3,
+      ),
+      child: Row(
+        children: [
+          Image.asset(
+            'lib/icons/00_giris_gavel_ust_icon.png',
+            width: SeyirTokens.tapTarget,
+            height: 36,
+            fit: BoxFit.contain,
+          ),
+          const SizedBox(width: SeyirTokens.space3),
+          Expanded(
+            child: Text(
+              'Hükmünü ver, adaleti sağla.',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: SeyirTokens.typeHeadline,
+                fontWeight: FontWeight.w700,
+                color: onBrand,
+                height: 1.25,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeToggle(SeyirPalette palette, Color onBrand) {
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surfaceMuted,
+        borderRadius: SeyirTokens.radiusSmAll,
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextButton(
+              style: TextButton.styleFrom(
+                backgroundColor: _isLogin ? SeyirTokens.brand : Colors.transparent,
+                foregroundColor: _isLogin ? onBrand : palette.textSecondary,
+                minimumSize: const Size(0, SeyirTokens.tapTarget),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: SeyirTokens.radiusSmAll,
+                ),
+              ),
+              onPressed: () => setState(() => _isLogin = true),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                    'lib/icons/00_giris_mini_gavel.png',
+                    width: SeyirTokens.space4,
+                    height: SeyirTokens.space4,
+                    fit: BoxFit.contain,
+                  ),
+                  const SizedBox(width: SeyirTokens.space2),
+                  Flexible(
                     child: Text(
-                      'Düşün; ölç ve biç. Tanrının adaletine katıl',
-                      textAlign: TextAlign.center,
+                      'Giriş',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        fontStyle: FontStyle.italic, // İtalik stil
-                        letterSpacing: 1.0,
-                        height: 1.4,
-                        color: AppTheme.calmGreenDark, // Huzur verici koyu yeşil
-                        shadows: [
-                          Shadow(
-                            offset: const Offset(0, 2),
-                            blurRadius: 4,
-                            color: AppTheme.calmGreenDark.withOpacity(0.25),
-                          ),
-                          Shadow(
-                            offset: const Offset(0, 1),
-                            blurRadius: 2,
-                            color: AppTheme.successColor.withOpacity(0.3),
-                          ),
-                        ],
+                        fontSize: SeyirTokens.typeTitle,
+                        fontWeight: FontWeight.w600,
+                        color: _isLogin ? onBrand : palette.textSecondary,
                       ),
                     ),
                   ),
                 ],
               ),
+            ),
+          ),
+          Expanded(
+            child: TextButton(
+              style: TextButton.styleFrom(
+                backgroundColor: !_isLogin ? SeyirTokens.brand : Colors.transparent,
+                foregroundColor: !_isLogin ? onBrand : palette.textSecondary,
+                minimumSize: const Size(0, SeyirTokens.tapTarget),
+                shape: const RoundedRectangleBorder(
+                  borderRadius: SeyirTokens.radiusSmAll,
+                ),
+              ),
+              onPressed: () => setState(() => _isLogin = false),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    FeatherIcons.userPlus,
+                    size: SeyirTokens.space4,
+                    color: !_isLogin ? onBrand : palette.textSecondary,
+                  ),
+                  const SizedBox(width: SeyirTokens.space2),
+                  Flexible(
+                    child: Text(
+                      'Kaydol',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: SeyirTokens.typeTitle,
+                        fontWeight: FontWeight.w600,
+                        color: !_isLogin ? onBrand : palette.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLinkRow(
+    SeyirPalette palette, {
+    required Widget icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: palette.surfaceMuted,
+      borderRadius: SeyirTokens.radiusSmAll,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: SeyirTokens.radiusSmAll,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SeyirTokens.space3,
+              vertical: SeyirTokens.space2,
+            ),
+            child: Row(
+              children: [
+                icon,
+                const SizedBox(width: SeyirTokens.space2),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(text: title, style: palette.title()),
+                        TextSpan(
+                          text: '  $subtitle',
+                          style: palette.body(
+                            color: palette.textSecondary,
+                            weight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Icon(Icons.chevron_right, color: palette.textMuted),
+              ],
             ),
           ),
         ),
@@ -1606,7 +1409,195 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
     );
   }
 
+  Widget _buildCountryField(SeyirPalette palette, Color linkColor) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(FeatherIcons.globe, size: SeyirTokens.space4, color: linkColor),
+            const SizedBox(width: SeyirTokens.space1),
+            Text('Ülkeniz', style: palette.title(color: linkColor)),
+          ],
+        ),
+        const SizedBox(height: SeyirTokens.space2),
+        GestureDetector(
+          onTap: () => _openCountryPicker(palette),
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
+            padding: const EdgeInsets.symmetric(
+              horizontal: SeyirTokens.space4,
+              vertical: SeyirTokens.space3,
+            ),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: _errors['country'] != null
+                    ? SeyirTokens.reject
+                    : palette.border,
+              ),
+              borderRadius: SeyirTokens.radiusSmAll,
+              color: palette.surface,
+            ),
+            alignment: Alignment.centerLeft,
+            child: Text(
+              (_formData['country'] as String?)?.isNotEmpty == true
+                  ? CountryDisplayUtils.getDisplayName(
+                      _formData['country'] as String,
+                    )
+                  : CountryDisplayUtils.kurdistanHebrew,
+              style: palette.body(weight: FontWeight.w400),
+            ),
+          ),
+        ),
+        if (_errors['country'] != null)
+          Padding(
+            padding: const EdgeInsets.only(top: SeyirTokens.space1),
+            child: Row(
+              children: [
+                const Icon(
+                  FeatherIcons.alertCircle,
+                  size: SeyirTokens.typeBody,
+                  color: SeyirTokens.reject,
+                ),
+                const SizedBox(width: SeyirTokens.space1),
+                Expanded(
+                  child: Text(
+                    _errors['country']!,
+                    style: palette.body(color: SeyirTokens.reject),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _openCountryPicker(SeyirPalette palette) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: palette.card,
+      shape: const RoundedRectangleBorder(borderRadius: SeyirTokens.sheetTop),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          left: SeyirTokens.space4,
+          right: SeyirTokens.space4,
+          top: SeyirTokens.space4,
+          bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + SeyirTokens.space4,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.public, color: SeyirTokens.sectionPeople),
+              title: Text('Ülke Seç', style: palette.title()),
+              trailing: const Icon(Icons.arrow_forward_ios, size: SeyirTokens.space4),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                showCountryPickerWithKurdistan(
+                  context: context,
+                  showPhoneCode: false,
+                  onSelect: (String countryName) {
+                    _handleInputChange('country', countryName);
+                  },
+                );
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.flag, size: SeyirTokens.space6, color: SeyirTokens.warning),
+              title: Text(
+                CountryDisplayUtils.kurdistanHebrew,
+                style: palette.title(),
+              ),
+              onTap: () {
+                _handleInputChange('country', CountryDisplayUtils.kurdistanDbName);
+                Navigator.pop(sheetContext);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOath(SeyirPalette palette, Color linkColor) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Checkbox(
+          value: _formData['oath'] as bool,
+          onChanged: (value) => _handleInputChange('oath', value ?? false),
+          activeColor: SeyirTokens.brand,
+          checkColor: palette.onSolid(SeyirTokens.brand),
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+        ),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: SeyirTokens.space3),
+            child: Text.rich(
+              TextSpan(
+                style: palette.body(
+                  color: palette.textSecondary,
+                  weight: FontWeight.w400,
+                ),
+                children: [
+                  const TextSpan(text: 'Adil bir yargıç olacağıma, '),
+                  TextSpan(
+                    text: 'gizlilik',
+                    style: TextStyle(
+                      color: linkColor,
+                      decoration: TextDecoration.underline,
+                    ),
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: palette.card,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: SeyirTokens.sheetTop,
+                          ),
+                          builder: (context) => const PrivacyPolicyPage(),
+                        );
+                      },
+                  ),
+                  const TextSpan(text: ' ve '),
+                  TextSpan(
+                    text: 'koşullarınızı',
+                    style: TextStyle(
+                      color: linkColor,
+                      decoration: TextDecoration.underline,
+                    ),
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = () {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          backgroundColor: palette.card,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: SeyirTokens.sheetTop,
+                          ),
+                          builder: (context) => const TermsConditionsPage(),
+                        );
+                      },
+                  ),
+                  const TextSpan(
+                    text: ' kabul ettiğime dair tüm mukaddesatım üzerine yemin ederim.',
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildTextField({
+    Key? key,
     required String label,
     required IconData icon,
     required String placeholder,
@@ -1617,45 +1608,83 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
     TextInputType? keyboardType,
     Widget? suffixIcon,
     List<TextInputFormatter>? inputFormatters,
+    TextEditingController? controller,
+    FocusNode? focusNode,
+    TextInputAction? textInputAction,
+    Iterable<String>? autofillHints,
+    bool autofocus = false,
+    ValueChanged<String>? onSubmitted,
   }) {
+    final palette = SeyirPalette.of(context);
+    final linkColor = palette.isDark ? SeyirTokens.brand : SeyirTokens.brandDeep;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Icon(icon, size: 16, color: AppTheme.iconPrimary),
-            const SizedBox(width: 4),
-            Text(
-              label,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.textSecondary),
+            Icon(icon, size: SeyirTokens.space4, color: linkColor),
+            const SizedBox(width: SeyirTokens.space1),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: palette.title(color: linkColor),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: SeyirTokens.space1),
         TextField(
+          key: key,
+          controller: controller,
+          focusNode: focusNode,
+          autofocus: autofocus,
           obscureText: obscureText,
           keyboardType: keyboardType,
-          // Türkçe karakter desteği - tüm karakterleri kabul et (override edilebilir)
+          textInputAction: textInputAction,
+          autofillHints: autofillHints,
+          autocorrect: field == 'judgeName',
+          enableSuggestions: field == 'judgeName',
+          onSubmitted: onSubmitted,
+          style: palette.body(weight: FontWeight.w400).copyWith(
+            fontSize: SeyirTokens.typeTitle,
+          ),
           inputFormatters: inputFormatters ??
               [
                 FilteringTextInputFormatter.allow(RegExp(r'[\s\S]')),
               ],
           decoration: InputDecoration(
-            hintText: placeholder.isNotEmpty ? placeholder : null, // Boş placeholder gösterilmez
+            hintText: placeholder.isNotEmpty ? placeholder : null,
             errorText: error,
+            errorStyle: palette.body(color: SeyirTokens.reject),
+            errorMaxLines: 3,
             suffixIcon: suffixIcon,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppTheme.dividerColor),
+            filled: true,
+            fillColor: palette.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: SeyirTokens.space4,
+              vertical: SeyirTokens.space3,
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppTheme.primaryColor, width: 2),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: SeyirTokens.radiusSmAll,
+              borderSide: BorderSide(color: palette.border),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: SeyirTokens.radiusSmAll,
+              borderSide: BorderSide(color: SeyirTokens.brand, width: 2),
+            ),
+            errorBorder: const OutlineInputBorder(
+              borderRadius: SeyirTokens.radiusSmAll,
+              borderSide: BorderSide(color: SeyirTokens.reject),
+            ),
+            focusedErrorBorder: const OutlineInputBorder(
+              borderRadius: SeyirTokens.radiusSmAll,
+              borderSide: BorderSide(color: SeyirTokens.reject, width: 2),
             ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-              borderSide: const BorderSide(color: AppTheme.dividerColor),
+              borderRadius: SeyirTokens.radiusSmAll,
+              borderSide: BorderSide(color: palette.border),
             ),
           ),
           onChanged: onChanged,

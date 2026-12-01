@@ -76,8 +76,11 @@ abstract class BaseProvider extends ChangeNotifier {
       
       return result;
     } catch (e) {
-      final error = errorMessage ?? e.toString();
-      setError(error);
+      // Bilinçli Exception iletileri (yanlış şifre, kullanıcı yok) genel
+      // sarmalayıcının önüne geçer. HiveError gibi beklenmeyen hatalar
+      // errorMessage ile kalır.
+      final specific = _userFacingException(e);
+      setError(specific ?? errorMessage ?? e.toString());
       return null;
     } finally {
       setLoading(false);
@@ -89,4 +92,15 @@ abstract class BaseProvider extends ChangeNotifier {
     clearMessages();
     super.dispose();
   }
+}
+
+/// `Exception('ileti')` metnini, "Exception: " öneki olmadan döndürür.
+String? _userFacingException(Object error) {
+  if (error is! Exception) return null;
+  final text = error.toString();
+  const prefix = 'Exception: ';
+  if (!text.startsWith(prefix)) return null;
+  final message = text.substring(prefix.length).trim();
+  if (message.isEmpty) return null;
+  return message;
 }

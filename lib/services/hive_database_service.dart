@@ -176,7 +176,9 @@ class HiveDatabaseService {
     final box = _registrationBox;
     if (box != null) {
       for (final registration in box.values) {
-        _registrationByEmail.putIfAbsent(registration.email, () => registration);
+        final key = normalizeEmail(registration.email);
+        if (key.isEmpty) continue;
+        _registrationByEmail.putIfAbsent(key, () => registration);
       }
     }
     _registrationCacheReady = true;
@@ -192,7 +194,10 @@ class HiveDatabaseService {
       _rebuildRegistrationEmailCache();
     }
     _registrationByEmail.removeWhere((_, existing) => existing.id == registration.id);
-    _registrationByEmail[registration.email] = registration;
+    final key = normalizeEmail(registration.email);
+    if (key.isNotEmpty) {
+      _registrationByEmail[key] = registration;
+    }
   }
 
   static void _forgetRegistration(String id) {
@@ -208,7 +213,7 @@ class HiveDatabaseService {
     final box = _registrationBox;
     if (removedEmail == null || box == null) return;
     for (final registration in box.values) {
-      if (registration.email == removedEmail) {
+      if (normalizeEmail(registration.email) == removedEmail) {
         _registrationByEmail[removedEmail!] = registration;
         break;
       }
@@ -1055,12 +1060,18 @@ class HiveDatabaseService {
         .toSet();
   }
 
+  /// Boşlukları atar ve küçük harfe çevirir. Eski kayıtlar olduğu gibi durur;
+  /// arama bu anahtarla eşleşir.
+  static String normalizeEmail(String email) => email.trim().toLowerCase();
+
   /// E-posta ile kayıt getir. Sonuç, ekleme/güncelleme/silme ile güncel tutulan önbellekten okunur.
   static RegistrationModel? getRegistrationByEmail(String email) {
     if (!_registrationCacheReady) {
       _rebuildRegistrationEmailCache();
     }
-    return _registrationByEmail[email];
+    final key = normalizeEmail(email);
+    if (key.isEmpty) return null;
+    return _registrationByEmail[key];
   }
 
   static String _normalizeJudgeName(String judgeName) {
