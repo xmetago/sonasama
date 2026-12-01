@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,8 +7,8 @@ import 'package:its19/theme/app_theme.dart';
 import 'package:its19/theme/seyir_tokens.dart';
 import 'package:its19/widgets/durt_wheel_sheet.dart';
 
-/// Dürtme çarkı: sahte kelimelerle sayfa açılır, çark, işaretçi ve Gönder
-/// görünür; bir dilime dokununca o kelime seçilir.
+/// Dürtme çarkı: sayfada yalnızca çark ve Gönder durur; bir dilime
+/// dokununca o kelime seçilir ve Semantics ile okunur.
 const List<DurtWheelWord> _fakeWords = <DurtWheelWord>[
   DurtWheelWord(kelime: 'İyi', icon: Icons.thumb_up_outlined),
   DurtWheelWord(
@@ -56,10 +58,10 @@ void main() {
   setUp(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(SystemChannels.platform, (
-          MethodCall call,
-        ) async {
-          return null;
-        });
+      MethodCall call,
+    ) async {
+      return null;
+    });
   });
 
   tearDown(() {
@@ -71,9 +73,11 @@ void main() {
     WidgetTester tester, {
     required ThemeData theme,
     bool disableAnimations = false,
+    Size size = const Size(390, 844),
+    TextScaler textScaler = TextScaler.noScaling,
     Future<void> Function(String kelime)? onSend,
   }) async {
-    tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -82,6 +86,12 @@ void main() {
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: theme,
+        builder: (context, child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: textScaler),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
         home: Scaffold(
           body: Builder(
             builder: (context) {
@@ -101,7 +111,6 @@ void main() {
                           ),
                           child: DurtWheelSheet(
                             words: _fakeWords,
-                            subtitle: 'Deneme yargıcına hızlı tepki gönder',
                             onSend: onSend ?? (_) async {},
                           ),
                         );
@@ -121,26 +130,24 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Finder wheelSheet() => find.byKey(const Key('durt-wheel-sheet'));
+
+  Finder gonderButton() => find.descendant(
+        of: wheelSheet(),
+        matching: find.widgetWithText(FilledButton, 'Gönder'),
+      );
+
   String selectedWord(WidgetTester tester) {
     return tester
-        .widget<Text>(find.byKey(const Key('durt-selected-word')))
-        .data!;
+        .getSemantics(find.byKey(const Key('durt-selected-word')))
+        .label;
   }
 
-  void expectCalmChrome(
-    WidgetTester tester,
-    ThemeData theme, {
-    required bool settled,
-  }) {
+  void expectCalmChrome(WidgetTester tester, ThemeData theme) {
     final SeyirPalette palette = SeyirPalette(
       theme.colorScheme,
       theme.brightness,
     );
-
-    final Icon header = tester.widget<Icon>(
-      find.byIcon(Icons.touch_app_outlined),
-    );
-    expect(header.color, palette.textPrimary);
 
     final Icon slice = tester.widget<Icon>(
       find.descendant(
@@ -150,6 +157,7 @@ void main() {
     );
     expect(slice.icon, Icons.thumb_up_outlined);
     expect(slice.color, palette.textPrimary);
+    expect(slice.color, isNot(SeyirTokens.brand));
 
     final Text sliceLabel = tester.widget<Text>(
       find.descendant(
@@ -158,32 +166,17 @@ void main() {
       ),
     );
     expect(sliceLabel.style?.color, palette.textPrimary);
+    expect(sliceLabel.style?.color, isNot(SeyirTokens.brand));
 
-    final AnimatedContainer banner = tester.widget<AnimatedContainer>(
-      find.ancestor(
-        of: find.byKey(const Key('durt-selected-word')),
-        matching: find.byType(AnimatedContainer),
-      ),
-    );
-    final BoxDecoration decoration = banner.decoration! as BoxDecoration;
-    expect(decoration.color, palette.surfaceMuted);
-    final BorderSide side = (decoration.border! as Border).top;
-    expect(side.width, 1);
-    expect(side.color, settled ? SeyirTokens.brand : palette.border);
-
-    final FilledButton send = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Gönder'),
-    );
+    final FilledButton send = tester.widget<FilledButton>(gonderButton());
     expect(
       send.style?.backgroundColor?.resolve(const <WidgetState>{}),
       SeyirTokens.brand,
     );
+    expect(tester.getSize(gonderButton()).height, greaterThanOrEqualTo(44));
 
     final Iterable<DecoratedBox> boxes = tester.widgetList<DecoratedBox>(
-      find.descendant(
-        of: find.byKey(const Key('durt-wheel-sheet')),
-        matching: find.byType(DecoratedBox),
-      ),
+      find.descendant(of: wheelSheet(), matching: find.byType(DecoratedBox)),
     );
     var hubRing = false;
     for (final DecoratedBox box in boxes) {
@@ -201,6 +194,121 @@ void main() {
     expect(hubRing, isTrue);
   }
 
+  void expectSegmentSelected(
+    WidgetTester tester,
+    String kelime, {
+    required bool selected,
+  }) {
+    final Semantics semantics = tester.widget<Semantics>(
+      find.ancestor(
+        of: find.byKey(Key('durt-segment-$kelime')),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is Semantics && widget.properties.button == true,
+        ),
+      ),
+    );
+    expect(semantics.properties.selected, selected);
+
+    final Text label = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(Key('durt-segment-$kelime')),
+        matching: find.text(kelime),
+      ),
+    );
+    if (selected) {
+      expect(label.style?.fontWeight, FontWeight.w800);
+    } else {
+      expect(label.style?.fontWeight, isNot(FontWeight.w800));
+    }
+  }
+
+  void expectOnlyWheelAndSend(WidgetTester tester) {
+    expect(wheelSheet(), findsOneWidget);
+    expect(
+      find.descendant(
+        of: wheelSheet(),
+        matching: find.byKey(const Key('durt-wheel')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: wheelSheet(),
+        matching: find.byKey(const Key('durt-wheel-pointer')),
+      ),
+      findsOneWidget,
+    );
+    expect(gonderButton(), findsOneWidget);
+    expect(
+      find.descendant(of: wheelSheet(), matching: find.byType(FilledButton)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: wheelSheet(), matching: find.byType(OutlinedButton)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: wheelSheet(), matching: find.byType(TextButton)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: wheelSheet(), matching: find.byType(ElevatedButton)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: wheelSheet(), matching: find.byType(IconButton)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: wheelSheet(), matching: find.byType(Divider)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: wheelSheet(), matching: find.byType(Chip)),
+      findsNothing,
+    );
+    expect(find.text('Dürt'), findsNothing);
+    expect(find.text('Çevir'), findsNothing);
+    expect(find.text('Kapat'), findsNothing);
+    expect(find.byIcon(Icons.close), findsNothing);
+    expect(find.byIcon(Icons.touch_app_outlined), findsNothing);
+    expect(find.byIcon(Icons.rotate_right), findsNothing);
+    expect(find.byTooltip('Kapat'), findsNothing);
+
+    final Set<String?> visibleText = tester
+        .widgetList<Text>(
+          find.descendant(of: wheelSheet(), matching: find.byType(Text)),
+        )
+        .map((text) => text.data)
+        .toSet();
+    expect(visibleText, <String?>{
+      'Gönder',
+      for (final DurtWheelWord word in _fakeWords) word.kelime,
+    });
+
+    expect(find.byKey(const Key('durt-selected-word')), findsOneWidget);
+    expect(
+      tester.widget(find.byKey(const Key('durt-selected-word'))),
+      isA<Semantics>(),
+    );
+
+    final Rect sheet = tester.getRect(wheelSheet());
+    final Rect wheel = tester.getRect(find.byKey(const Key('durt-wheel')));
+    final Rect button = tester.getRect(gonderButton());
+    expect(button.height, greaterThanOrEqualTo(44));
+    expect(sheet.height, lessThanOrEqualTo(wheel.height + button.height + 48));
+    expect(wheel.top - sheet.top, inInclusiveRange(0, 20));
+    expect(sheet.bottom - button.bottom, inInclusiveRange(0, 20));
+    expect(button.top - wheel.bottom, inInclusiveRange(0, 20));
+  }
+
+  testWidgets('sayfada yalnızca çark ve Gönder vardır', (tester) async {
+    await openSheet(tester, theme: WhoBoomTheme.light);
+    expectOnlyWheelAndSend(tester);
+    expect(selectedWord(tester), 'İyi');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('çark, işaretçi ve Gönder görünür; dilim seçilir', (
     tester,
   ) async {
@@ -215,44 +323,51 @@ void main() {
 
     expect(find.byKey(const Key('durt-wheel')), findsOneWidget);
     expect(find.byKey(const Key('durt-wheel-pointer')), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Gönder'), findsOneWidget);
-    expect(find.text('Çevir'), findsOneWidget);
+    expect(gonderButton(), findsOneWidget);
     expect(selectedWord(tester), 'İyi');
     expect(durtmeWheelWords, hasLength(15));
     expect(durtmeWheelWords.map((word) => word.icon).toList(), _outlineIcons);
-    expectCalmChrome(tester, WhoBoomTheme.light, settled: true);
+    expectCalmChrome(tester, WhoBoomTheme.light);
+    expectSegmentSelected(tester, 'İyi', selected: true);
 
     await tester.tap(find.byKey(const Key('durt-segment-Güzel')));
     await tester.pumpAndSettle();
 
     expect(selectedWord(tester), 'Güzel');
+    expectSegmentSelected(tester, 'Güzel', selected: true);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Gönder'));
+    await tester.tap(gonderButton());
     await tester.pump();
     expect(sent, 'Güzel');
   });
 
   testWidgets('koyu temada çark, işaretçi ve Gönder görünür', (tester) async {
     await openSheet(tester, theme: WhoBoomTheme.dark);
+    expectOnlyWheelAndSend(tester);
     expect(find.byKey(const Key('durt-wheel')), findsOneWidget);
     expect(find.byKey(const Key('durt-wheel-pointer')), findsOneWidget);
-    expect(find.widgetWithText(FilledButton, 'Gönder'), findsOneWidget);
+    expect(gonderButton(), findsOneWidget);
     expect(selectedWord(tester), 'İyi');
-    expectCalmChrome(tester, WhoBoomTheme.dark, settled: true);
+    expectCalmChrome(tester, WhoBoomTheme.dark);
   });
 
   testWidgets('dönüşte çerçeve nötr, durunca ince marka', (tester) async {
     await openSheet(tester, theme: WhoBoomTheme.light);
-    expectCalmChrome(tester, WhoBoomTheme.light, settled: true);
+    expectCalmChrome(tester, WhoBoomTheme.light);
+    expectSegmentSelected(tester, 'İyi', selected: true);
 
-    await tester.tap(find.text('Çevir'));
+    await tester.tap(find.byKey(const Key('durt-segment-Güzel')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
 
-    expectCalmChrome(tester, WhoBoomTheme.light, settled: false);
+    expectCalmChrome(tester, WhoBoomTheme.light);
+    expectSegmentSelected(tester, 'İyi', selected: false);
+    expectSegmentSelected(tester, 'Güzel', selected: false);
 
     await tester.pumpAndSettle();
-    expectCalmChrome(tester, WhoBoomTheme.light, settled: true);
+    expectCalmChrome(tester, WhoBoomTheme.light);
+    expectSegmentSelected(tester, 'Güzel', selected: true);
+    expect(selectedWord(tester), 'Güzel');
   });
 
   testWidgets('azaltılmış hareket dilimi bekletmeden seçer', (tester) async {
@@ -263,5 +378,57 @@ void main() {
     await tester.pump();
 
     expect(selectedWord(tester), 'Belki');
+    expectSegmentSelected(tester, 'Belki', selected: true);
+  });
+
+  testWidgets('Gönder çift dokunuşta bir kez çağrılır', (tester) async {
+    var calls = 0;
+    final Completer<void> gate = Completer<void>();
+    await openSheet(
+      tester,
+      theme: WhoBoomTheme.light,
+      onSend: (_) async {
+        calls++;
+        await gate.future;
+      },
+    );
+
+    await tester.tap(gonderButton());
+    await tester.pump();
+    expect(calls, 1);
+
+    await tester.tap(gonderButton());
+    await tester.pump();
+    expect(calls, 1);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('320 genişlik ve 1.3 yazı ölçeğinde taşmaz', (tester) async {
+    await openSheet(
+      tester,
+      theme: WhoBoomTheme.light,
+      size: const Size(320, 568),
+      textScaler: const TextScaler.linear(1.3),
+    );
+
+    expect(tester.takeException(), isNull);
+    expectOnlyWheelAndSend(tester);
+
+    final Size sheet = tester.getSize(wheelSheet());
+    final Size button = tester.getSize(gonderButton());
+    expect(sheet.width, lessThanOrEqualTo(320));
+    expect(sheet.height, lessThanOrEqualTo(568));
+    expect(button.width, lessThanOrEqualTo(320));
+    expect(button.height, greaterThanOrEqualTo(44));
+    expect(
+      tester
+          .widget<FilledButton>(gonderButton())
+          .style
+          ?.backgroundColor
+          ?.resolve(const <WidgetState>{}),
+      SeyirTokens.brand,
+    );
   });
 }

@@ -99,19 +99,19 @@ const List<DurtWheelWord> durtmeWheelWords = <DurtWheelWord>[
   ),
 ];
 
-/// Dürtme kelimelerini stres çarkı olarak seçtiren alt sayfa.
+/// Dürtme kelimesini çarktan seçtiren alt sayfa.
+///
+/// İçinde yalnızca çark ve Gönder düğmesi vardır. Seçili kelime görünür
+/// yazı yerine Semantics etiketi olarak sunulur. Sayfa dışarı dokunarak
+/// kapandığı için sürükleme tutamacı yoktur.
 class DurtWheelSheet extends StatefulWidget {
   const DurtWheelSheet({
     super.key,
     required this.onSend,
     this.words = durtmeWheelWords,
-    this.subtitle,
-    this.onClose,
   });
 
   final List<DurtWheelWord> words;
-  final String? subtitle;
-  final VoidCallback? onClose;
   final Future<void> Function(String kelime) onSend;
 
   @override
@@ -125,7 +125,6 @@ class _DurtWheelSheetState extends State<DurtWheelSheet>
   static const Key selectedWordKey = Key('durt-selected-word');
 
   late final AnimationController _spin;
-  final math.Random _random = math.Random();
 
   int _selectedIndex = 0;
   bool _settled = true;
@@ -280,13 +279,6 @@ class _DurtWheelSheetState extends State<DurtWheelSheet>
     );
   }
 
-  void _onCevir() {
-    if (widget.words.isEmpty || _sending) return;
-    final int index = _random.nextInt(widget.words.length);
-    final int extraTurns = 3 + _random.nextInt(2);
-    _animateToIndex(index, extraTurns: extraTurns);
-  }
-
   double _angleOf(Offset local) {
     final Offset center = Offset(_wheelSide / 2, _wheelSide / 2);
     final Offset delta = local - center;
@@ -385,292 +377,128 @@ class _DurtWheelSheetState extends State<DurtWheelSheet>
     }
   }
 
+  double _diameterFor(BoxConstraints constraints, MediaQueryData media) {
+    final double sendSlot = math.max(
+      48,
+      media.textScaler.scale(48) + SeyirTokens.space2,
+    );
+    const double pointer = 16;
+    final double widthCap =
+        constraints.maxWidth.isFinite ? constraints.maxWidth : 300;
+    var diameter = math.min(300, math.max(0, widthCap)).toDouble();
+    if (constraints.maxHeight.isFinite) {
+      final double budget =
+          constraints.maxHeight - sendSlot - SeyirTokens.space3 - pointer;
+      diameter = math.min(diameter, math.max(0, budget));
+    }
+    return diameter;
+  }
+
   @override
   Widget build(BuildContext context) {
     final SeyirPalette palette = SeyirPalette.of(context);
     final MediaQueryData media = MediaQuery.of(context);
-    final double maxSheet = math.min(media.size.height * 0.88, 620);
     final int index = widget.words.isEmpty
         ? 0
         : math.min(_selectedIndex, widget.words.length - 1);
-    final DurtWheelWord? word = widget.words.isEmpty
-        ? null
-        : widget.words[index];
+    final DurtWheelWord? word =
+        widget.words.isEmpty ? null : widget.words[index];
 
-    return ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxSheet),
-      child: Material(
-        key: const Key('durt-wheel-sheet'),
-        color: palette.card,
-        borderRadius: SeyirTokens.sheetTop,
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            SeyirTokens.space4,
-            SeyirTokens.space2,
-            SeyirTokens.space4,
-            SeyirTokens.space4 + media.padding.bottom,
-          ),
-          child: Column(
-            children: [
-              _DragHandle(color: palette.border),
-              const SizedBox(height: SeyirTokens.space2),
-              _SheetHeader(
-                palette: palette,
-                subtitle: widget.subtitle,
-                onClose: widget.onClose,
-              ),
-              Divider(height: 1, color: palette.border),
-              const SizedBox(height: SeyirTokens.space3),
-              if (word != null)
-                _SelectedWordBanner(
-                  word: word,
-                  settled: _settled,
-                  palette: palette,
-                ),
-              const SizedBox(height: SeyirTokens.space2),
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final double available = math.min(
-                      constraints.maxWidth,
-                      constraints.maxHeight,
-                    );
-                    final double diameter = math
-                        .min(300, math.max(0, available - 20))
-                        .toDouble();
-                    if (diameter < 96 || word == null) {
-                      return const SizedBox.shrink();
-                    }
-                    _wheelSide = diameter;
-                    return Center(
-                      child: _Wheel(
-                        diameter: diameter,
-                        words: widget.words,
-                        rotation: _spin.value,
-                        selectedIndex: index,
-                        settled: _settled,
-                        palette: palette,
-                        onTapUp: _onTapUp,
-                        onPanStart: _onPanStart,
-                        onPanUpdate: _onPanUpdate,
-                        onPanEnd: _onPanEnd,
-                        onPanCancel: _onPanCancel,
-                        onSegmentTap: _sending
-                            ? null
-                            : (segment) => _animateToIndex(segment),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: SeyirTokens.space2),
-              _ActionRow(
-                palette: palette,
-                sending: _sending,
-                onSpin: _onCevir,
-                onSend: _onSendPressed,
-              ),
-            ],
-          ),
+    return Material(
+      key: const Key('durt-wheel-sheet'),
+      color: palette.card,
+      borderRadius: SeyirTokens.sheetTop,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          SeyirTokens.space4,
+          SeyirTokens.space3,
+          SeyirTokens.space4,
+          SeyirTokens.space3 + media.padding.bottom,
         ),
-      ),
-    );
-  }
-}
-
-class _DragHandle extends StatelessWidget {
-  const _DragHandle({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 40,
-        height: 4,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(2),
-        ),
-      ),
-    );
-  }
-}
-
-class _SheetHeader extends StatelessWidget {
-  const _SheetHeader({
-    required this.palette,
-    required this.subtitle,
-    required this.onClose,
-  });
-
-  final SeyirPalette palette;
-  final String? subtitle;
-  final VoidCallback? onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(Icons.touch_app_outlined, color: palette.textPrimary, size: 22),
-        const SizedBox(width: SeyirTokens.space3),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Dürt', style: palette.headline()),
-              if (subtitle != null)
-                Text(
-                  subtitle!,
-                  style: palette.body(
-                    weight: FontWeight.w400,
-                    color: palette.textSecondary,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final double diameter = _diameterFor(constraints, media);
+            final bool showWheel = word != null && diameter >= 32;
+            if (showWheel) _wheelSide = diameter;
+            final DurtWheelWord? selected = showWheel ? word : null;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected != null) ...[
+                  Semantics(
+                    key: _DurtWheelSheetState.selectedWordKey,
+                    container: true,
+                    explicitChildNodes: true,
+                    label: selected.kelime,
+                    selected: _settled,
+                    child: _Wheel(
+                      diameter: diameter,
+                      words: widget.words,
+                      rotation: _spin.value,
+                      selectedIndex: index,
+                      settled: _settled,
+                      palette: palette,
+                      onTapUp: _onTapUp,
+                      onPanStart: _onPanStart,
+                      onPanUpdate: _onPanUpdate,
+                      onPanEnd: _onPanEnd,
+                      onPanCancel: _onPanCancel,
+                      onSegmentTap: _sending
+                          ? null
+                          : (segment) => _animateToIndex(segment),
+                    ),
                   ),
+                  const SizedBox(height: SeyirTokens.space3),
+                ],
+                _SendButton(
+                  palette: palette,
+                  sending: _sending || word == null,
+                  onSend: _onSendPressed,
                 ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
-        if (onClose != null)
-          IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: onClose,
-            tooltip: 'Kapat',
-            style: IconButton.styleFrom(
-              minimumSize: const Size(
-                SeyirTokens.tapTarget,
-                SeyirTokens.tapTarget,
-              ),
-              tapTargetSize: MaterialTapTargetSize.padded,
-              foregroundColor: palette.textPrimary,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _SelectedWordBanner extends StatelessWidget {
-  const _SelectedWordBanner({
-    required this.word,
-    required this.settled,
-    required this.palette,
-  });
-
-  final DurtWheelWord word;
-  final bool settled;
-  final SeyirPalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool reduce = MediaQuery.disableAnimationsOf(context);
-    final Color foreground = palette.textPrimary;
-    return AnimatedContainer(
-      duration: reduce ? Duration.zero : SeyirTokens.motion,
-      curve: Curves.easeOut,
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: SeyirTokens.space4,
-        vertical: SeyirTokens.space2,
-      ),
-      decoration: BoxDecoration(
-        color: palette.surfaceMuted,
-        borderRadius: SeyirTokens.radiusLgAll,
-        border: Border.all(
-          color: settled ? SeyirTokens.brand : palette.border,
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(word.icon, color: foreground, size: 20),
-          const SizedBox(width: SeyirTokens.space2),
-          Flexible(
-            child: Text(
-              word.kelime,
-              key: _DurtWheelSheetState.selectedWordKey,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: palette.display(
-                color: foreground,
-                weight: word.fontWeight,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
 }
 
-class _ActionRow extends StatelessWidget {
-  const _ActionRow({
+class _SendButton extends StatelessWidget {
+  const _SendButton({
     required this.palette,
     required this.sending,
-    required this.onSpin,
     required this.onSend,
   });
 
   final SeyirPalette palette;
   final bool sending;
-  final VoidCallback onSpin;
   final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        OutlinedButton.icon(
-          onPressed: sending ? null : onSpin,
-          icon: const Icon(Icons.rotate_right, size: 18),
-          label: const Text('Çevir'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size(
-              SeyirTokens.tapTarget,
-              SeyirTokens.tapTarget,
-            ),
-            tapTargetSize: MaterialTapTargetSize.padded,
-            foregroundColor: palette.textPrimary,
-            side: BorderSide(color: palette.border),
-            shape: const RoundedRectangleBorder(
-              borderRadius: SeyirTokens.radiusMdAll,
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: SeyirTokens.space3),
-            textStyle: const TextStyle(
-              fontSize: SeyirTokens.typeTitle,
-              fontWeight: FontWeight.w700,
-            ),
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton(
+        onPressed: sending ? null : onSend,
+        style: FilledButton.styleFrom(
+          backgroundColor: SeyirTokens.brand,
+          foregroundColor: palette.onSolid(SeyirTokens.brand),
+          disabledBackgroundColor: palette.surfaceMuted,
+          disabledForegroundColor: palette.textMuted,
+          minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          shape: const RoundedRectangleBorder(
+            borderRadius: SeyirTokens.radiusMdAll,
+          ),
+          textStyle: const TextStyle(
+            fontSize: SeyirTokens.typeTitle,
+            fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(width: SeyirTokens.space3),
-        Expanded(
-          child: FilledButton(
-            onPressed: sending ? null : onSend,
-            style: FilledButton.styleFrom(
-              backgroundColor: SeyirTokens.brand,
-              foregroundColor: palette.onSolid(SeyirTokens.brand),
-              disabledBackgroundColor: palette.surfaceMuted,
-              disabledForegroundColor: palette.textMuted,
-              minimumSize: const Size(
-                SeyirTokens.tapTarget,
-                SeyirTokens.tapTarget,
-              ),
-              tapTargetSize: MaterialTapTargetSize.padded,
-              shape: const RoundedRectangleBorder(
-                borderRadius: SeyirTokens.radiusMdAll,
-              ),
-              textStyle: const TextStyle(
-                fontSize: SeyirTokens.typeTitle,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            child: const Text('Gönder'),
-          ),
-        ),
-      ],
+        child: const Text('Gönder'),
+      ),
     );
   }
 }

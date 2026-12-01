@@ -611,10 +611,6 @@ class _SecondProfileJudgenameIconknifeEnergyPicturePokeSueChantState extends Sta
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
         return DurtWheelSheet(
-          subtitle: isSelfDurtme
-              ? '...'
-              : '$targetJudgeName\'e hızlı tepki gönder',
-          onClose: () => Navigator.pop(sheetContext),
           onSend: (kelime) => _onDurtmeKelimeSelected(
             sheetContext,
             kelime: kelime,
