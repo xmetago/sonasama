@@ -609,6 +609,7 @@ class _SecondProfileJudgenameIconknifeEnergyPicturePokeSueChantState extends Sta
       isScrollControlled: true,
       enableDrag: false,
       backgroundColor: Colors.transparent,
+      elevation: 0,
       builder: (sheetContext) {
         return DurtWheelSheet(
           onSend: (kelime) => _onDurtmeKelimeSelected(

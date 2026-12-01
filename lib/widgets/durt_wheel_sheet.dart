@@ -101,7 +101,8 @@ const List<DurtWheelWord> durtmeWheelWords = <DurtWheelWord>[
 
 /// Dürtme kelimesini çarktan seçtiren alt sayfa.
 ///
-/// İçinde yalnızca çark ve Gönder düğmesi vardır. Seçili kelime görünür
+/// İçinde yalnızca çark ve Gönder düğmesi vardır. Renkli yüzey bu ikisine
+/// 8 px boşlukla sarılır; genişlik çark kadardır. Seçili kelime görünür
 /// yazı yerine Semantics etiketi olarak sunulur. Sayfa dışarı dokunarak
 /// kapandığı için sürükleme tutamacı yoktur.
 class DurtWheelSheet extends StatefulWidget {
@@ -383,12 +384,14 @@ class _DurtWheelSheetState extends State<DurtWheelSheet>
       media.textScaler.scale(48) + SeyirTokens.space2,
     );
     const double pointer = 16;
-    final double widthCap =
-        constraints.maxWidth.isFinite ? constraints.maxWidth : 300;
-    var diameter = math.min(300, math.max(0, widthCap)).toDouble();
+    const double pad = SeyirTokens.space2;
+    final double widthCap = constraints.maxWidth.isFinite
+        ? math.max(0, constraints.maxWidth - pad * 2)
+        : 300;
+    var diameter = math.min(300, widthCap).toDouble();
     if (constraints.maxHeight.isFinite) {
       final double budget =
-          constraints.maxHeight - sendSlot - SeyirTokens.space3 - pointer;
+          constraints.maxHeight - sendSlot - pad * 3 - pointer;
       diameter = math.min(diameter, math.max(0, budget));
     }
     return diameter;
@@ -404,59 +407,69 @@ class _DurtWheelSheetState extends State<DurtWheelSheet>
     final DurtWheelWord? word =
         widget.words.isEmpty ? null : widget.words[index];
 
-    return Material(
-      key: const Key('durt-wheel-sheet'),
-      color: palette.card,
-      borderRadius: SeyirTokens.sheetTop,
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          SeyirTokens.space4,
-          SeyirTokens.space3,
-          SeyirTokens.space4,
-          SeyirTokens.space3 + media.padding.bottom,
-        ),
+    return Padding(
+      padding: EdgeInsets.only(
+        left: media.padding.left,
+        right: media.padding.right,
+        bottom: media.padding.bottom,
+      ),
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        heightFactor: 1,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final double diameter = _diameterFor(constraints, media);
             final bool showWheel = word != null && diameter >= 32;
             if (showWheel) _wheelSide = diameter;
             final DurtWheelWord? selected = showWheel ? word : null;
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (selected != null) ...[
-                  Semantics(
-                    key: _DurtWheelSheetState.selectedWordKey,
-                    container: true,
-                    explicitChildNodes: true,
-                    label: selected.kelime,
-                    selected: _settled,
-                    child: _Wheel(
-                      diameter: diameter,
-                      words: widget.words,
-                      rotation: _spin.value,
-                      selectedIndex: index,
-                      settled: _settled,
+            return Material(
+              key: const Key('durt-wheel-sheet'),
+              color: palette.card,
+              elevation: 0,
+              shadowColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              borderRadius: SeyirTokens.radiusXlAll,
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.all(SeyirTokens.space2),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (selected != null) ...[
+                      Semantics(
+                        key: _DurtWheelSheetState.selectedWordKey,
+                        container: true,
+                        explicitChildNodes: true,
+                        label: selected.kelime,
+                        selected: _settled,
+                        child: _Wheel(
+                          diameter: diameter,
+                          words: widget.words,
+                          rotation: _spin.value,
+                          selectedIndex: index,
+                          settled: _settled,
+                          palette: palette,
+                          onTapUp: _onTapUp,
+                          onPanStart: _onPanStart,
+                          onPanUpdate: _onPanUpdate,
+                          onPanEnd: _onPanEnd,
+                          onPanCancel: _onPanCancel,
+                          onSegmentTap: _sending
+                              ? null
+                              : (segment) => _animateToIndex(segment),
+                        ),
+                      ),
+                      const SizedBox(height: SeyirTokens.space2),
+                    ],
+                    _SendButton(
+                      width: diameter,
                       palette: palette,
-                      onTapUp: _onTapUp,
-                      onPanStart: _onPanStart,
-                      onPanUpdate: _onPanUpdate,
-                      onPanEnd: _onPanEnd,
-                      onPanCancel: _onPanCancel,
-                      onSegmentTap: _sending
-                          ? null
-                          : (segment) => _animateToIndex(segment),
+                      sending: _sending || word == null,
+                      onSend: _onSendPressed,
                     ),
-                  ),
-                  const SizedBox(height: SeyirTokens.space3),
-                ],
-                _SendButton(
-                  palette: palette,
-                  sending: _sending || word == null,
-                  onSend: _onSendPressed,
+                  ],
                 ),
-              ],
+              ),
             );
           },
         ),
@@ -467,11 +480,13 @@ class _DurtWheelSheetState extends State<DurtWheelSheet>
 
 class _SendButton extends StatelessWidget {
   const _SendButton({
+    required this.width,
     required this.palette,
     required this.sending,
     required this.onSend,
   });
 
+  final double width;
   final SeyirPalette palette;
   final bool sending;
   final VoidCallback onSend;
@@ -479,7 +494,7 @@ class _SendButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: double.infinity,
+      width: width,
       child: FilledButton(
         onPressed: sending ? null : onSend,
         style: FilledButton.styleFrom(
@@ -697,9 +712,8 @@ class _SegmentLabel extends StatelessWidget {
                         style: TextStyle(
                           color: foreground,
                           fontSize: SeyirTokens.typeCaption,
-                          fontWeight: selected
-                              ? FontWeight.w800
-                              : word.fontWeight,
+                          fontWeight:
+                              selected ? FontWeight.w800 : word.fontWeight,
                           height: 1.05,
                         ),
                       ),

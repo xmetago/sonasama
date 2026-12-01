@@ -75,12 +75,17 @@ void main() {
     bool disableAnimations = false,
     Size size = const Size(390, 844),
     TextScaler textScaler = TextScaler.noScaling,
+    double bottomInset = 0,
     Future<void> Function(String kelime)? onSend,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
+    tester.view.viewPadding = FakeViewPadding(bottom: bottomInset);
+    tester.view.padding = FakeViewPadding(bottom: bottomInset);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -104,6 +109,7 @@ void main() {
                       isScrollControlled: true,
                       enableDrag: false,
                       backgroundColor: Colors.transparent,
+                      elevation: 0,
                       builder: (sheetContext) {
                         return MediaQuery(
                           data: media.copyWith(
@@ -174,6 +180,11 @@ void main() {
       SeyirTokens.brand,
     );
     expect(tester.getSize(gonderButton()).height, greaterThanOrEqualTo(44));
+
+    final Material sheet = tester.widget<Material>(wheelSheet());
+    expect(sheet.color, palette.card);
+    expect(sheet.elevation, 0);
+    expect(sheet.borderRadius, SeyirTokens.radiusXlAll);
 
     final Iterable<DecoratedBox> boxes = tester.widgetList<DecoratedBox>(
       find.descendant(of: wheelSheet(), matching: find.byType(DecoratedBox)),
@@ -296,10 +307,22 @@ void main() {
     final Rect wheel = tester.getRect(find.byKey(const Key('durt-wheel')));
     final Rect button = tester.getRect(gonderButton());
     expect(button.height, greaterThanOrEqualTo(44));
-    expect(sheet.height, lessThanOrEqualTo(wheel.height + button.height + 48));
-    expect(wheel.top - sheet.top, inInclusiveRange(0, 20));
-    expect(sheet.bottom - button.bottom, inInclusiveRange(0, 20));
-    expect(button.top - wheel.bottom, inInclusiveRange(0, 20));
+    expect(sheet.height, closeTo(wheel.height + button.height + 24, 1.5));
+    expect(wheel.top - sheet.top, closeTo(8, 1));
+    expect(sheet.bottom - button.bottom, closeTo(8, 1));
+    expect(button.top - wheel.bottom, closeTo(8, 1));
+    expect(wheel.left - sheet.left, closeTo(8, 1));
+    expect(sheet.right - wheel.right, closeTo(8, 1));
+    expect((button.width - wheel.width).abs(), lessThan(1.5));
+    expect((sheet.width - (wheel.width + 16)).abs(), lessThan(1.5));
+
+    final double screenWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(sheet.width, lessThanOrEqualTo(screenWidth));
+    expect((sheet.center.dx - screenWidth / 2).abs(), lessThan(1.5));
+    if (screenWidth >= 360) {
+      expect(screenWidth - sheet.width, greaterThanOrEqualTo(40));
+    }
   }
 
   testWidgets('sayfada yalnızca çark ve Gönder vardır', (tester) async {
@@ -430,5 +453,24 @@ void main() {
           ?.resolve(const <WidgetState>{}),
       SeyirTokens.brand,
     );
+  });
+
+  testWidgets('alt güvenli alan kartın dışında kalır', (tester) async {
+    const double inset = 34;
+    await openSheet(
+      tester,
+      theme: WhoBoomTheme.dark,
+      bottomInset: inset,
+    );
+
+    final Rect sheet = tester.getRect(wheelSheet());
+    final double screenHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    expect(screenHeight - sheet.bottom, closeTo(inset, 1));
+    expect(
+      sheet.bottom - tester.getRect(gonderButton()).bottom,
+      closeTo(8, 1),
+    );
+    expect(tester.takeException(), isNull);
   });
 }
