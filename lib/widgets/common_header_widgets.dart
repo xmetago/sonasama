@@ -117,107 +117,192 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
     final SeyirPalette palette = SeyirPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0), // Adım 2: Vertical padding azaltıldı (8.0 -> 4.0)
-      child: Row(
-        children: [
-          // Adım 2: Solundaki ikonları aç-kapa için - menü kapalıyken yer kaplamaz, açıkken eski konumlarında görünür
-          ClipRect(
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 300),
-              curve: Curves.easeInOut,
-              child: AnimatedOpacity(
-                opacity: _menuAcik ? 1.0 : 0.0,
-                duration: const Duration(milliseconds: 300),
-                child: IgnorePointer(
-                  ignoring: !_menuAcik,
-                  child: _menuAcik ? Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Arkadaş ikonu
-                      _buildIconButton(
-                        icon: MdiIcons.accountHeart,
-                        badgeCount: null,
-                        onTap: () {
-                          if (widget.userEmail != null && widget.userEmail!.isNotEmpty) {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => FriendshipManagementPage(userEmail: widget.userEmail!),
-                              ),
-                            );
-                          } else {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Kullanıcı bilgisi bulunamadı. Lütfen giriş yapın.'),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                      const SizedBox(width: 8), // İkonlar arası mesafe
-                      // Telefon ikonu
-                      _buildIconButton(
-                        icon: MdiIcons.phoneClassic,
-                        badgeCount: _bekleyenDavetSayisi > 0 ? _bekleyenDavetSayisi : null,
-                        badgeColor: Colors.blue,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => DavetlerPage(userEmail: widget.userEmail),
-                            ),
-                          ).then((_) {
-                            _bildirimSayisiniYukle();
-                          });
-                        },
-                      ),
-                    ],
-                  ) : const SizedBox.shrink(),
-                ),
-              ),
-            ),
-          ),
-          const Spacer(),
-          _buildIconButton(
-            icon: MdiIcons.bell,
-            badgeCount: _bildirimSayisi > 0 ? _bildirimSayisi : null,
-            badgeColor: SeyirTokens.reject,
-            iconColor: widget.isBildirimlerPage
-                ? palette.foreground(SeyirTokens.brand)
-                : null,
-            onTap: () {
-              if (widget.isBildirimlerPage) return;
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => UyarilarPage(userEmail: widget.userEmail),
-                ),
-              ).then((_) {
-                _bildirimSayisiniYukle();
-              });
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          // Açıkken dört ikon satıra eşit yayılır; geçiş solar ve küçülür.
+          return TweenAnimationBuilder<double>(
+            tween: Tween<double>(end: _menuAcik ? 1 : 0),
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            builder: (BuildContext context, double t, Widget? _) {
+              return _buildHeaderIconRow(palette, constraints.maxWidth, t);
             },
-          ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Kapalı: arkadaş ve telefon yer kaplamaz, zil ile menü sağda space2 aralıklıdır.
+  /// Açık: dört ikon MainAxisAlignment.spaceEvenly ile satırın tamamına yayılır.
+  /// Aradaki kareler 300ms easeInOut ile solar, küçülür ve aralıklar kayar.
+  Widget _buildHeaderIconRow(SeyirPalette palette, double width, double t) {
+    final Widget bell = _bellIcon(palette);
+    final Widget menu = _menuToggle(palette);
+    final double progress = t.clamp(0.0, 1.0);
+
+    if (!_menuAcik && progress <= 0) {
+      return Row(
+        children: <Widget>[
+          const Spacer(),
+          bell,
           const SizedBox(width: SeyirTokens.space2),
-          SizedBox(
-            width: SeyirTokens.tapTarget,
-            height: SeyirTokens.tapTarget,
-            child: IconButton(
-              onPressed: () {
-                setState(() {
-                  _menuAcik = !_menuAcik;
-                });
-              },
-              icon: Icon(MdiIcons.menuOpen, size: 22, color: palette.textSecondary),
-              style: IconButton.styleFrom(
-                foregroundColor: palette.textSecondary,
-                minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
-                fixedSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                padding: EdgeInsets.zero,
-              ),
-            ),
-          ),
+          menu,
         ],
+      );
+    }
+
+    if (progress >= 1 && width.isFinite) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: <Widget>[
+          _friendIcon(),
+          _phoneIcon(),
+          bell,
+          menu,
+        ],
+      );
+    }
+
+    const double icon = SeyirTokens.tapTarget;
+    const double closedGap = SeyirTokens.space2;
+    final double openGap = width.isFinite ? (width - 4 * icon) / 5 : closedGap;
+    final double friendW = icon * progress;
+    final double phoneW = icon * progress;
+    final double gapFriendPhone = openGap * progress;
+    final double gapPhoneBell = openGap * progress;
+    final double gapBellMenu = closedGap + (openGap - closedGap) * progress;
+    final double trail = openGap * progress;
+    final double lead = width.isFinite
+        ? width - (friendW + gapFriendPhone + phoneW + gapPhoneBell + icon + gapBellMenu + icon + trail)
+        : 0;
+
+    return Row(
+      children: <Widget>[
+        _gapBox(lead),
+        _fadeSizeSlot(slotWidth: friendW, progress: progress, child: _friendIcon()),
+        _gapBox(gapFriendPhone),
+        _fadeSizeSlot(slotWidth: phoneW, progress: progress, child: _phoneIcon()),
+        _gapBox(gapPhoneBell),
+        bell,
+        _gapBox(gapBellMenu),
+        menu,
+        _gapBox(trail),
+      ],
+    );
+  }
+
+  Widget _gapBox(double width) {
+    if (!width.isFinite || width <= 0) return const SizedBox.shrink();
+    return SizedBox(width: width);
+  }
+
+  Widget _fadeSizeSlot({
+    required double slotWidth,
+    required double progress,
+    required Widget child,
+  }) {
+    if (!slotWidth.isFinite || slotWidth <= 0) {
+      return const SizedBox.shrink();
+    }
+    return SizedBox(
+      width: slotWidth,
+      height: SeyirTokens.tapTarget,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        child: Opacity(
+          opacity: progress.clamp(0.0, 1.0),
+          child: IgnorePointer(
+            ignoring: !_menuAcik,
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _friendIcon() {
+    return _buildIconButton(
+      icon: MdiIcons.accountHeart,
+      badgeCount: null,
+      onTap: () {
+        if (widget.userEmail != null && widget.userEmail!.isNotEmpty) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => FriendshipManagementPage(userEmail: widget.userEmail!),
+            ),
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Kullanıcı bilgisi bulunamadı. Lütfen giriş yapın.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  Widget _phoneIcon() {
+    return _buildIconButton(
+      icon: MdiIcons.phoneClassic,
+      badgeCount: _bekleyenDavetSayisi > 0 ? _bekleyenDavetSayisi : null,
+      badgeColor: Colors.blue,
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DavetlerPage(userEmail: widget.userEmail),
+          ),
+        ).then((_) {
+          _bildirimSayisiniYukle();
+        });
+      },
+    );
+  }
+
+  Widget _bellIcon(SeyirPalette palette) {
+    return _buildIconButton(
+      icon: MdiIcons.bell,
+      badgeCount: _bildirimSayisi > 0 ? _bildirimSayisi : null,
+      badgeColor: SeyirTokens.reject,
+      iconColor: widget.isBildirimlerPage ? palette.foreground(SeyirTokens.brand) : null,
+      onTap: () {
+        if (widget.isBildirimlerPage) return;
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => UyarilarPage(userEmail: widget.userEmail),
+          ),
+        ).then((_) {
+          _bildirimSayisiniYukle();
+        });
+      },
+    );
+  }
+
+  Widget _menuToggle(SeyirPalette palette) {
+    return SizedBox(
+      width: SeyirTokens.tapTarget,
+      height: SeyirTokens.tapTarget,
+      child: IconButton(
+        onPressed: () {
+          setState(() {
+            _menuAcik = !_menuAcik;
+          });
+        },
+        icon: Icon(MdiIcons.menuOpen, size: 22, color: palette.textSecondary),
+        style: IconButton.styleFrom(
+          foregroundColor: palette.textSecondary,
+          minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
+          fixedSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          padding: EdgeInsets.zero,
+        ),
       ),
     );
   }
