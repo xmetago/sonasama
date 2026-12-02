@@ -109,8 +109,9 @@ class _TrendInsightsPageState extends State<TrendInsightsPage>
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-              // ROW 1: WhoBoom, Arama Iconu, Chat Iconu
+              // ROW 1: WhoBoom logosu. Sohbet alt şeritte, zilin solundadır.
               ZeroWhoboomSearchMessage(userEmail: widget.userEmail),
+              OneFriendPhoneBellMenu(userEmail: widget.userEmail),
               // Başlık, Menü ve Yenile butonu
               Padding(
                 padding: const EdgeInsets.symmetric(

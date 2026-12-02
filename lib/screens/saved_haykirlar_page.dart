@@ -75,8 +75,9 @@ class _SavedHaykirlarPageState extends State<SavedHaykirlarPage> {
       body: SafeArea(
         child: Column(
           children: [
-            // ROW 1: WhoBoom, Arama Iconu, Chat Iconu
+            // ROW 1: WhoBoom logosu. Sohbet alt şeritte, zilin solundadır.
             ZeroWhoboomSearchMessage(userEmail: widget.userEmail),
+            OneFriendPhoneBellMenu(userEmail: widget.userEmail),
             // Başlık ve Yenile butonu
             AppRefreshTitleBar(
               title: 'Kaydedilenler Arşivi',

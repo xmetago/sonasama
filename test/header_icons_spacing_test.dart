@@ -3,9 +3,10 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import 'package:flutter_test/flutter_test.dart';
 import 'package:its19/theme/app_theme.dart';
 import 'package:its19/theme/seyir_tokens.dart';
+import 'package:its19/utils/home_navigation.dart';
 import 'package:its19/widgets/common_header_widgets.dart';
 
-/// Üst şerit açıkken dört ikon merkezi eşit aralıklı olmalı ve dar ekranda taşmamalı.
+/// Üst şerit açıkken beş ikon merkezi eşit aralıklı olmalı ve dar ekranda taşmamalı.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -47,33 +48,36 @@ void main() {
   }
 
   void expectEvenlySpread(WidgetTester tester) {
-    final Offset friend = tester.getCenter(find.byIcon(MdiIcons.accountHeart));
-    final Offset phone = tester.getCenter(find.byIcon(MdiIcons.phoneClassic));
-    final Offset bell = tester.getCenter(find.byIcon(MdiIcons.bell));
-    final Offset menu = tester.getCenter(find.byIcon(MdiIcons.menuOpen));
+    final List<double> centers = <double>[
+      tester.getCenter(find.byIcon(MdiIcons.accountHeart)).dx,
+      tester.getCenter(find.byIcon(MdiIcons.phoneClassic)).dx,
+      tester.getCenter(find.byIcon(MdiIcons.chatOutline)).dx,
+      tester.getCenter(find.byIcon(MdiIcons.bell)).dx,
+      tester.getCenter(find.byIcon(MdiIcons.menuOpen)).dx,
+    ];
+    for (int i = 1; i < centers.length; i++) {
+      expect(centers[i], greaterThan(centers[i - 1]));
+    }
 
-    expect(friend.dx, lessThan(phone.dx));
-    expect(phone.dx, lessThan(bell.dx));
-    expect(bell.dx, lessThan(menu.dx));
-
-    final double gapFriendPhone = phone.dx - friend.dx;
-    final double gapPhoneBell = bell.dx - phone.dx;
-    final double gapBellMenu = menu.dx - bell.dx;
-    expect((gapFriendPhone - gapPhoneBell).abs(), lessThanOrEqualTo(1));
-    expect((gapPhoneBell - gapBellMenu).abs(), lessThanOrEqualTo(1));
-    expect(gapFriendPhone, greaterThan(SeyirTokens.tapTarget));
+    final List<double> gaps = <double>[
+      for (int i = 1; i < centers.length; i++) centers[i] - centers[i - 1],
+    ];
+    for (int i = 1; i < gaps.length; i++) {
+      expect((gaps[i] - gaps[0]).abs(), lessThanOrEqualTo(1));
+    }
+    expect(gaps[0], greaterThan(SeyirTokens.tapTarget));
 
     final Rect row = tester.getRect(headerRow());
-    final double leading = friend.dx - row.left;
-    final double trailing = row.right - menu.dx;
+    final double leading = centers.first - row.left;
+    final double trailing = row.right - centers.last;
     expect((leading - trailing).abs(), lessThanOrEqualTo(1));
 
     const double half = SeyirTokens.tapTarget / 2;
     final double edgeGap = leading - half;
-    final double betweenEdges = gapFriendPhone - SeyirTokens.tapTarget;
+    final double betweenEdges = gaps[0] - SeyirTokens.tapTarget;
     expect((edgeGap - betweenEdges).abs(), lessThanOrEqualTo(1));
     expect(
-      (row.right - (menu.dx + half) - betweenEdges).abs(),
+      (row.right - (centers.last + half) - betweenEdges).abs(),
       lessThanOrEqualTo(1),
     );
   }
@@ -83,9 +87,17 @@ void main() {
     expect(find.byIcon(MdiIcons.phoneClassic), findsNothing);
     expect(find.byIcon(MdiIcons.accountHeart).hitTestable(), findsNothing);
     expect(find.byIcon(MdiIcons.phoneClassic).hitTestable(), findsNothing);
+    expect(find.byIcon(MdiIcons.chatOutline).hitTestable(), findsOneWidget);
 
+    final Offset chat = tester.getCenter(find.byIcon(MdiIcons.chatOutline));
     final Offset bell = tester.getCenter(find.byIcon(MdiIcons.bell));
     final Offset menu = tester.getCenter(find.byIcon(MdiIcons.menuOpen));
+    expect(chat.dx, lessThan(bell.dx));
+    expect(bell.dx, lessThan(menu.dx));
+    expect(
+      bell.dx - chat.dx,
+      closeTo(SeyirTokens.tapTarget + SeyirTokens.space2, 1),
+    );
     expect(
       menu.dx - bell.dx,
       closeTo(SeyirTokens.tapTarget + SeyirTokens.space2, 1),
@@ -93,7 +105,7 @@ void main() {
 
     final Rect row = tester.getRect(headerRow());
     expect(menu.dx + SeyirTokens.tapTarget / 2, closeTo(row.right, 1));
-    expect(bell.dx, greaterThan(row.left + row.width / 2));
+    expect(chat.dx, greaterThan(row.left + row.width / 2));
   }
 
   testWidgets('320 genişlikte açık menü ikonları eşit dağılır ve taşmaz',
@@ -106,8 +118,38 @@ void main() {
     expectEvenlySpread(tester);
     expect(find.byIcon(MdiIcons.accountHeart).hitTestable(), findsOneWidget);
     expect(find.byIcon(MdiIcons.phoneClassic).hitTestable(), findsOneWidget);
+    expect(find.byIcon(MdiIcons.chatOutline).hitTestable(), findsOneWidget);
     expect(tester.getSize(find.byType(OneFriendPhoneBellMenu)).width,
         lessThanOrEqualTo(320));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('logo satırında sohbet ikonu yok', (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: WhoBoomTheme.light,
+        builder: (BuildContext context, Widget? child) {
+          final MediaQueryData media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(textScaler: const TextScaler.linear(1.3)),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
+        home: const Scaffold(
+          body: ZeroWhoboomSearchMessage(userEmail: 'yargic@example.com'),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byType(WhoBoomMark), findsOneWidget);
+    expect(find.byIcon(MdiIcons.chatOutline), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
