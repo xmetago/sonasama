@@ -16,44 +16,25 @@ import '../widgets/durt_wheel_sheet.dart';
 import '../widgets/timed_action_buttons.dart';
 import 'package:its19/utils/app_logger.dart';
 
-// WhoBoom, Arama Iconu, Chat Iconu
+// WhoBoom logosu. Sohbet ikonu alt şeritte, zilin solundadır.
 class ZeroWhoboomSearchMessage extends StatelessWidget {
-  final String? userEmail; // Kullanıcı e-posta adresi parametresi eklendi
-  
+  /// Çağrı yerleri e-postayı geçmeye devam eder; sohbet alt şeritten açılır.
+  // ignore: unused_field
+  final String? userEmail;
+
   const ZeroWhoboomSearchMessage({super.key, this.userEmail});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0), // Adım 1: Vertical padding azaltıldı (8.0 -> 4.0)
-      child: Row(
-        children: [
-          const Flexible(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: WhoBoomMark(),
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ChatPage(userEmail: userEmail),
-                ),
-              );
-            },
-            child: Icon(
-              MdiIcons.chatOutline,
-              size: 24,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+      child: const Align(
+        alignment: Alignment.centerLeft,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: WhoBoomMark(),
+        ),
       ),
     );
   }
@@ -119,7 +100,7 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0), // Adım 2: Vertical padding azaltıldı (8.0 -> 4.0)
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          // Açıkken dört ikon satıra eşit yayılır; geçiş solar ve küçülür.
+          // Açıkken beş ikon satıra eşit yayılır; geçiş solar ve küçülür.
           return TweenAnimationBuilder<double>(
             tween: Tween<double>(end: _menuAcik ? 1 : 0),
             duration: const Duration(milliseconds: 300),
@@ -133,10 +114,11 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
     );
   }
 
-  /// Kapalı: arkadaş ve telefon yer kaplamaz, zil ile menü sağda space2 aralıklıdır.
-  /// Açık: dört ikon MainAxisAlignment.spaceEvenly ile satırın tamamına yayılır.
+  /// Kapalı: arkadaş ve telefon yer kaplamaz; sohbet, zil ve menü sağda space2 aralıklıdır.
+  /// Açık: beş ikon MainAxisAlignment.spaceEvenly ile satırın tamamına yayılır.
   /// Aradaki kareler 300ms easeInOut ile solar, küçülür ve aralıklar kayar.
   Widget _buildHeaderIconRow(SeyirPalette palette, double width, double t) {
+    final Widget chat = _chatIcon();
     final Widget bell = _bellIcon(palette);
     final Widget menu = _menuToggle(palette);
     final double progress = t.clamp(0.0, 1.0);
@@ -145,6 +127,8 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
       return Row(
         children: <Widget>[
           const Spacer(),
+          chat,
+          const SizedBox(width: SeyirTokens.space2),
           bell,
           const SizedBox(width: SeyirTokens.space2),
           menu,
@@ -158,6 +142,7 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
         children: <Widget>[
           _friendIcon(),
           _phoneIcon(),
+          chat,
           bell,
           menu,
         ],
@@ -166,15 +151,28 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
 
     const double icon = SeyirTokens.tapTarget;
     const double closedGap = SeyirTokens.space2;
-    final double openGap = width.isFinite ? (width - 4 * icon) / 5 : closedGap;
+    const int iconCount = 5;
+    final double openGap =
+        width.isFinite ? (width - iconCount * icon) / (iconCount + 1) : closedGap;
     final double friendW = icon * progress;
     final double phoneW = icon * progress;
     final double gapFriendPhone = openGap * progress;
-    final double gapPhoneBell = openGap * progress;
+    final double gapPhoneChat = openGap * progress;
+    final double gapChatBell = closedGap + (openGap - closedGap) * progress;
     final double gapBellMenu = closedGap + (openGap - closedGap) * progress;
     final double trail = openGap * progress;
     final double lead = width.isFinite
-        ? width - (friendW + gapFriendPhone + phoneW + gapPhoneBell + icon + gapBellMenu + icon + trail)
+        ? width -
+            (friendW +
+                gapFriendPhone +
+                phoneW +
+                gapPhoneChat +
+                icon +
+                gapChatBell +
+                icon +
+                gapBellMenu +
+                icon +
+                trail)
         : 0;
 
     return Row(
@@ -183,7 +181,9 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
         _fadeSizeSlot(slotWidth: friendW, progress: progress, child: _friendIcon()),
         _gapBox(gapFriendPhone),
         _fadeSizeSlot(slotWidth: phoneW, progress: progress, child: _phoneIcon()),
-        _gapBox(gapPhoneBell),
+        _gapBox(gapPhoneChat),
+        chat,
+        _gapBox(gapChatBell),
         bell,
         _gapBox(gapBellMenu),
         menu,
@@ -261,6 +261,21 @@ class _OneFriendPhoneBellMenuState extends State<OneFriendPhoneBellMenu> {
         ).then((_) {
           _bildirimSayisiniYukle();
         });
+      },
+    );
+  }
+
+  Widget _chatIcon() {
+    return _buildIconButton(
+      icon: MdiIcons.chatOutline,
+      badgeCount: null,
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ChatPage(userEmail: widget.userEmail),
+          ),
+        );
       },
     );
   }
