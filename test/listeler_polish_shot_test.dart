@@ -69,14 +69,14 @@ Future<void> _loadFonts() async {
     if (files.isEmpty) return;
     final loader = FontLoader(family);
     for (final file in files) {
-      loader.addFont(Future.value(ByteData.sublistView(file.readAsBytesSync())));
+      loader.addFont(
+        Future.value(ByteData.sublistView(file.readAsBytesSync())),
+      );
     }
     await loader.load();
   }
 
-  await loadFamily(_shotFont, const [
-    'lib/fonts/cocon_regular.otf',
-  ]);
+  await loadFamily(_shotFont, const ['lib/fonts/cocon_regular.otf']);
   await loadFamily(_fallbackFont, const [
     '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',
     '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',
@@ -89,9 +89,7 @@ Future<void> _loadFonts() async {
   final mdiRoot = _packageRoot('flutter_material_design_icons');
   await loadFamily(
     'packages/flutter_material_design_icons/Material Design Icons',
-    [
-      if (mdiRoot != null) '$mdiRoot/assets/materialdesignicons-webfont.ttf',
-    ],
+    [if (mdiRoot != null) '$mdiRoot/assets/materialdesignicons-webfont.ttf'],
   );
 }
 
@@ -214,10 +212,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: theme,
-          home: RepaintBoundary(
-            key: const Key('listeler-shot'),
-            child: page,
-          ),
+          home: RepaintBoundary(key: const Key('listeler-shot'), child: page),
         ),
       ),
     );
@@ -297,8 +292,20 @@ void main() {
     expect(find.text('Bahçe duvarı'), findsOneWidget);
     expect(find.text('Ayşe Demir'), findsWidgets);
     expect(find.text('Selim Aras'), findsOneWidget);
-    expect(find.text('KABUL ET'), findsOneWidget);
-    expect(find.text('RED ET'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('gelen-kabul')),
+        matching: find.text('Kabul et'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('gelen-reddet')),
+        matching: find.text('Reddet'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Dava Adı'), findsOneWidget);
     expect(find.text('Davalı'), findsOneWidget);
     if (_after) {
@@ -421,10 +428,7 @@ void main() {
     await pumpPage(
       tester,
       _shotTheme(Brightness.light),
-      const ActigimDavalarPage(
-        userEmail: _email,
-        initiallyCollapsed: true,
-      ),
+      const ActigimDavalarPage(userEmail: _email, initiallyCollapsed: true),
       size: const Size(430, 720),
     );
     final arrow = find.byTooltip('Arayüzü Aç');
@@ -440,10 +444,7 @@ void main() {
     await pumpPage(
       tester,
       _shotTheme(Brightness.light),
-      const KatildigimDavalarPage(
-        userEmail: _email,
-        initiallyCollapsed: true,
-      ),
+      const KatildigimDavalarPage(userEmail: _email, initiallyCollapsed: true),
       size: const Size(430, 720),
     );
     expect(find.byTooltip('Arayüzü Aç'), findsOneWidget);

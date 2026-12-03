@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +13,7 @@ import '../services/dava_timer_service.dart';
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
 import 'countdown_timer_widget.dart';
+
 import 'package:its19/utils/app_logger.dart';
 
 class Dava {
@@ -36,6 +40,9 @@ class Dava {
   /// Davacı veya davalı: mevki kilitli, yargıç listesi açılmaz.
   final bool roleLocked;
 
+  /// Dava açılırken kaydedilen grup adı. Boşsa kartta satır yok.
+  final String grup;
+
   Dava({
     required this.id,
     required this.adi,
@@ -52,6 +59,7 @@ class Dava {
     this.davaliEmail,
     this.isAppealJudgeAssignment = false,
     this.roleLocked = false,
+    this.grup = '',
   });
 }
 
@@ -88,7 +96,36 @@ SnackBar seyirNoticeSnackBar({
 
 /// Reddin kalıcı etkileri: yalnızca bu kullanıcının gelen kutusu,
 /// çekilme notu ve Katıldığım Davalar kaydı.
+///
+/// Hive'ın yazma kilidi, tamamlanan Future'ın kurulduğu bölgeye bağlanır.
+/// Widget testinin sahte saati test bitince öldüğü için kayıt kök bölgede yürür;
+/// çağıran bölgeye yalnızca bitiş köprüsü kurulur.
 Future<void> commitGelenDavaRejection({
+  required Dava dava,
+  required String? userEmail,
+  DavaProvider? provider,
+}) {
+  final work = Zone.root.run(
+    () => _commitGelenDavaRejectionInRoot(
+      dava: dava,
+      userEmail: userEmail,
+      provider: provider,
+    ),
+  );
+  if (identical(Zone.current, Zone.root)) return work;
+  final bridge = Completer<void>();
+  work.then(
+    (_) {
+      if (!bridge.isCompleted) bridge.complete();
+    },
+    onError: (Object error, StackTrace stackTrace) {
+      if (!bridge.isCompleted) bridge.completeError(error, stackTrace);
+    },
+  );
+  return bridge.future;
+}
+
+Future<void> _commitGelenDavaRejectionInRoot({
   required Dava dava,
   required String? userEmail,
   DavaProvider? provider,
@@ -123,9 +160,7 @@ Future<void> commitGelenDavaRejection({
         userEmail: email,
         status: 'manual_rejected',
         reason: 'user_rejected',
-        extra: {
-          if (dava.mevkii.isNotEmpty) 'mevkii': dava.mevkii,
-        },
+        extra: {if (dava.mevkii.isNotEmpty) 'mevkii': dava.mevkii},
       );
 
       final reg = HiveDatabaseService.getRegistrationByEmail(email);
@@ -274,8 +309,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     if (_isInviteExpired()) return null;
     final opened = _openedInstant();
     if (opened == null) return null;
-    final segment =
-        DavaTimerService.buildIncomingListCountdown(openedAt: opened);
+    final segment = DavaTimerService.buildIncomingListCountdown(
+      openedAt: opened,
+    );
     if (segment == null) return null;
     final left = segment.segmentEnd.difference(DateTime.now());
     if (left.isNegative) return Duration.zero;
@@ -339,8 +375,10 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
             TextButton(
               style: buttonStyle,
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Vazgeç',
-                  style: palette.title(color: palette.textSecondary)),
+              child: Text(
+                'Vazgeç',
+                style: palette.title(color: palette.textSecondary),
+              ),
             ),
             TextButton(
               key: confirmKey,
@@ -348,8 +386,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(
                 confirmLabel,
-                style:
-                    palette.title(color: confirmColor ?? SeyirTokens.brandDeep),
+                style: palette.title(
+                  color: confirmColor ?? SeyirTokens.brandDeep,
+                ),
               ),
             ),
           ],
@@ -415,15 +454,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
 
   Future<bool> _confirmSwipe(DismissDirection direction) async {
     if (direction == DismissDirection.startToEnd) {
-      final ok = await _askConfirm(
-        'Bu davayı kabul etmek istediğine emin misin?',
-        'Kabul et',
-        const Key('gelen-kabul-onay'),
-      );
-      if (ok && mounted) {
-        HapticFeedback.lightImpact();
-        await _startAcceptFlow(haptic: false);
-      }
+      // Kaydırma yalnızca mevki listesini açar; onay görev seçiminde.
+      if (!mounted || _isInviteExpired()) return false;
+      await _startAcceptFlow();
       return false;
     }
     if (direction == DismissDirection.endToStart) {
@@ -453,137 +486,150 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         : DavaTimerService.buildIncomingListCountdown(openedAt: openedInstant);
     final expired = _isInviteExpired();
 
-    return Dismissible(
-      key: ValueKey('gelen-dismiss-${widget.dava.id}'),
-      direction: expired ? DismissDirection.none : DismissDirection.horizontal,
-      confirmDismiss: _confirmSwipe,
-      onDismissed: (_) => widget.onRejectQueued?.call(),
-      background: _swipeBackground(accept: true),
-      secondaryBackground: _swipeBackground(accept: false),
-      child: Stack(
-        children: [
-          Container(
-            margin: const EdgeInsets.symmetric(
-              vertical: SeyirTokens.space3,
-              horizontal: SeyirTokens.space2,
-            ),
-            decoration: BoxDecoration(
-              color: palette.card,
-              borderRadius: SeyirTokens.radiusLgAll,
-              border: Border.all(color: palette.border),
-              boxShadow: palette.cardShadow,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(SeyirTokens.space1),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (expired) ...[
-                    Text(
-                      'Süresi doldu',
-                      key: const Key('gelen-suresi-doldu'),
-                      style: palette.title(color: palette.textSecondary),
-                    ),
-                    const SizedBox(height: SeyirTokens.space2),
-                  ] else if (segment != null) ...[
-                    _buildPhaseChip(segment),
-                    const SizedBox(height: SeyirTokens.space2),
-                  ],
-                  _buildCaseInfo(
-                    urgentLabel,
-                    disableAnimations,
-                    segment,
-                    missingDate: openedInstant == null,
-                  ),
-                  const SizedBox(height: SeyirTokens.space6),
-                  if (!expired) _buildActionButtons(),
-                  if (!expired && showRoleSelection && isAccepted) ...[
-                    const SizedBox(height: SeyirTokens.space6),
-                    _buildDashedLine(),
-                    Center(
-                      child: Text(
-                        _isAppealJudgeAssignmentCard()
-                            ? 'TEMYİZ HAKİMLİĞİ GÖREVİ'
-                            : 'MEVKİNİZİ SEÇİNİZ',
-                        textAlign: TextAlign.center,
-                        style: palette
-                            .headline(color: SeyirTokens.brand)
-                            .copyWith(letterSpacing: 1),
+    return Semantics(
+      customSemanticsActions: expired
+          ? null
+          : <CustomSemanticsAction, VoidCallback>{
+              const CustomSemanticsAction(label: 'Sağa kaydır, kabul et'): () {
+                _startAcceptFlow();
+              },
+              const CustomSemanticsAction(label: 'Sola kaydır, reddet'): () {
+                _onRejectPressed();
+              },
+            },
+      child: Dismissible(
+        key: ValueKey('gelen-dismiss-${widget.dava.id}'),
+        direction:
+            expired ? DismissDirection.none : DismissDirection.horizontal,
+        confirmDismiss: _confirmSwipe,
+        onDismissed: (_) => widget.onRejectQueued?.call(),
+        background: _swipeBackground(accept: true),
+        secondaryBackground: _swipeBackground(accept: false),
+        child: Stack(
+          children: [
+            Container(
+              margin: const EdgeInsets.symmetric(
+                vertical: SeyirTokens.space3,
+                horizontal: SeyirTokens.space2,
+              ),
+              decoration: BoxDecoration(
+                color: palette.card,
+                borderRadius: SeyirTokens.radiusLgAll,
+                border: Border.all(color: palette.border),
+                boxShadow: palette.cardShadow,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(SeyirTokens.space1),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (expired) ...[
+                      Text(
+                        'Mevki seçme süresi doldu',
+                        key: const Key('gelen-suresi-doldu'),
+                        style: palette.title(color: palette.textSecondary),
                       ),
-                    ),
-                    if (_isAppealJudgeAssignmentCard()) ...[
                       const SizedBox(height: SeyirTokens.space2),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: SeyirTokens.space3,
-                        ),
+                    ] else if (segment != null) ...[
+                      _buildPhaseChip(segment),
+                      const SizedBox(height: SeyirTokens.space2),
+                    ],
+                    _buildCaseInfo(
+                      urgentLabel,
+                      disableAnimations,
+                      segment,
+                      missingDate: openedInstant == null,
+                    ),
+                    const SizedBox(height: SeyirTokens.space6),
+                    if (!expired) _buildActionButtons(),
+                    if (!expired && showRoleSelection && isAccepted) ...[
+                      const SizedBox(height: SeyirTokens.space6),
+                      _buildDashedLine(),
+                      Center(
                         child: Text(
-                          'Görevi seçip "Görevi onayla" ile kabul edin; ardından 8-Hüküm sayfasında karar verin. '
-                          'Kabul etmezseniz görev başkasına verilmez, dava mevcut haliyle sonuçlanır.',
+                          _isAppealJudgeAssignmentCard()
+                              ? 'TEMYİZ HAKİMLİĞİ GÖREVİ'
+                              : 'MEVKİNİZİ SEÇİNİZ',
                           textAlign: TextAlign.center,
                           style: palette
-                              .body(
-                                weight: FontWeight.w400,
-                                color: palette.textSecondary,
-                              )
-                              .copyWith(height: 1.4),
+                              .headline(color: SeyirTokens.brand)
+                              .copyWith(letterSpacing: 1),
                         ),
                       ),
+                      if (_isAppealJudgeAssignmentCard()) ...[
+                        const SizedBox(height: SeyirTokens.space2),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: SeyirTokens.space3,
+                          ),
+                          child: Text(
+                            'Görevi seçip "Görevi onayla" ile kabul edin; ardından 8-Hüküm sayfasında karar verin. '
+                            'Kabul etmezseniz görev başkasına verilmez, dava mevcut haliyle sonuçlanır.',
+                            textAlign: TextAlign.center,
+                            style: palette
+                                .body(
+                                  weight: FontWeight.w400,
+                                  color: palette.textSecondary,
+                                )
+                                .copyWith(height: 1.4),
+                          ),
+                        ),
+                      ],
+                      _buildCaseInfoSeparator(),
+                      const SizedBox(height: SeyirTokens.space2),
+                      _buildRoleSelection(),
                     ],
-                    _buildCaseInfoSeparator(),
-                    const SizedBox(height: SeyirTokens.space2),
-                    _buildRoleSelection(),
-                  ],
-                  if (isRoleConfirmed && selectedRole != null) ...[
-                    const SizedBox(height: SeyirTokens.space6),
-                    _buildDashedLine(),
-                    Center(
-                      child: Text(
-                        'SEÇİLEN MEVKİ',
-                        style: TextStyle(
-                          fontSize: SeyirTokens.typeHeadline,
-                          fontWeight: FontWeight.bold,
-                          color: palette.textPrimary,
-                          letterSpacing: 1,
+                    if (isRoleConfirmed && selectedRole != null) ...[
+                      const SizedBox(height: SeyirTokens.space6),
+                      _buildDashedLine(),
+                      Center(
+                        child: Text(
+                          'SEÇİLEN MEVKİ',
+                          style: TextStyle(
+                            fontSize: SeyirTokens.typeHeadline,
+                            fontWeight: FontWeight.bold,
+                            color: palette.textPrimary,
+                            letterSpacing: 1,
+                          ),
                         ),
                       ),
-                    ),
-                    _buildCaseInfoSeparator(),
-                    const SizedBox(height: SeyirTokens.space4),
-                    _buildSelectedRoleDisplay(),
-                    _buildCaseInfoSeparator(),
-                    const SizedBox(height: SeyirTokens.space4),
-                    if (_acceptedAt != null)
-                      CountdownTimerWidget(
-                        startTime: _acceptedAt!,
-                        totalDuration: _isAppealJudgeAssignmentCard()
-                            ? DavaTimerService.appealJudgeDecisionWindow
-                            : DavaTimerService.acceptedHukumWindow,
-                        showHourglass: true,
-                        onTimeUp: () {
-                          if (!mounted) return;
-                          final scheme = Theme.of(context).colorScheme;
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            seyirNoticeSnackBar(
-                              scheme: scheme,
-                              message: 'Dava süresi doldu',
-                              duration: const Duration(seconds: 3),
-                            ),
-                          );
-                        },
-                      ),
+                      _buildCaseInfoSeparator(),
+                      const SizedBox(height: SeyirTokens.space4),
+                      _buildSelectedRoleDisplay(),
+                      _buildCaseInfoSeparator(),
+                      const SizedBox(height: SeyirTokens.space4),
+                      if (_acceptedAt != null)
+                        CountdownTimerWidget(
+                          startTime: _acceptedAt!,
+                          totalDuration: _isAppealJudgeAssignmentCard()
+                              ? DavaTimerService.appealJudgeDecisionWindow
+                              : DavaTimerService.acceptedHukumWindow,
+                          showHourglass: true,
+                          onTimeUp: () {
+                            if (!mounted) return;
+                            final scheme = Theme.of(context).colorScheme;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              seyirNoticeSnackBar(
+                                scheme: scheme,
+                                message: 'Dava süresi doldu',
+                                duration: const Duration(seconds: 3),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          if (_showStamp)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Center(child: _buildStamp(palette)),
+            if (_showStamp)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Center(child: _buildStamp(palette)),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -629,23 +675,27 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   Widget _swipeBackground({required bool accept}) {
     final palette = SeyirPalette.of(context);
     final color = accept ? SeyirTokens.accept : SeyirTokens.reject;
-    return Container(
-      margin: const EdgeInsets.symmetric(
-        vertical: SeyirTokens.space3,
-        horizontal: SeyirTokens.space2,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: SeyirTokens.space4),
-      alignment: accept ? Alignment.centerLeft : Alignment.centerRight,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(SeyirTokens.radiusLg),
-      ),
-      child: Text(
-        accept ? 'Kabul et' : 'Reddet',
-        style: TextStyle(
-          color: palette.onSolid(color),
-          fontSize: SeyirTokens.typeTitle,
-          fontWeight: FontWeight.bold,
+    final action = accept ? 'Kabul et' : 'Reddet';
+    return Semantics(
+      label: accept ? 'Sağa kaydır, kabul et' : 'Sola kaydır, reddet',
+      child: Container(
+        margin: const EdgeInsets.symmetric(
+          vertical: SeyirTokens.space3,
+          horizontal: SeyirTokens.space2,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: SeyirTokens.space4),
+        alignment: accept ? Alignment.centerLeft : Alignment.centerRight,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(SeyirTokens.radiusLg),
+        ),
+        child: Text(
+          action,
+          style: TextStyle(
+            color: palette.onSolid(color),
+            fontSize: SeyirTokens.typeTitle,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
@@ -656,8 +706,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: SeyirTokens.space2),
       child: CustomPaint(
-        painter:
-            DashedLinePainter(color: palette.tintBorder(SeyirTokens.brand)),
+        painter: DashedLinePainter(
+          color: palette.tintBorder(SeyirTokens.brand),
+        ),
         child: const SizedBox(height: 1, width: double.infinity),
       ),
     );
@@ -734,6 +785,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.dava.grup.trim().isNotEmpty) ...[
+            Text(
+              widget.dava.grup.trim(),
+              key: Key('gelen-grup-${widget.dava.id}'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: palette.caption(weight: FontWeight.w600),
+            ),
+            const SizedBox(height: SeyirTokens.space2),
+          ],
           _buildCaseInfoRow(
             'Dava Adı',
             widget.dava.adi.isNotEmpty ? widget.dava.adi : 'Belirtilmedi',
@@ -744,7 +805,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           const SizedBox(height: SeyirTokens.space2),
           _buildCaseInfoRow(
             'Davacı',
-            widget.dava.davaci.isNotEmpty ? widget.dava.davaci : 'Davacı Adı',
+            widget.dava.davaci.trim().isNotEmpty
+                ? widget.dava.davaci.trim()
+                : 'Belirtilmedi',
             Icons.person,
           ),
           const SizedBox(height: SeyirTokens.space2),
@@ -771,10 +834,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       height: SeyirTokens.space2,
       child: CustomPaint(
         size: const Size(double.infinity, SeyirTokens.space2),
-        painter: DashedLinePainter(
-          color: palette.border,
-          strokeWidth: 1.6,
-        ),
+        painter: DashedLinePainter(color: palette.border, strokeWidth: 1.6),
       ),
     );
   }
@@ -784,25 +844,15 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          icon,
-          size: 20,
-          color: SeyirTokens.brand,
-        ),
+        Icon(icon, size: 20, color: SeyirTokens.brand),
         const SizedBox(width: SeyirTokens.space3),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                label,
-                style: palette.caption(weight: FontWeight.w600),
-              ),
+              Text(label, style: palette.caption(weight: FontWeight.w600)),
               const SizedBox(height: 4),
-              Text(
-                value,
-                style: palette.title(weight: FontWeight.w700),
-              ),
+              Text(value, style: palette.title(weight: FontWeight.w700)),
             ],
           ),
         ),
@@ -815,28 +865,21 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.person_outline,
-          size: 20,
-          color: SeyirTokens.brand,
-        ),
+        const Icon(Icons.person_outline, size: 20, color: SeyirTokens.brand),
         const SizedBox(width: SeyirTokens.space3),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Davalı',
-                style: palette.caption(weight: FontWeight.w600),
-              ),
+              Text('Davalı', style: palette.caption(weight: FontWeight.w600)),
               const SizedBox(height: 4),
               Row(
                 children: [
                   Expanded(
                     child: Text(
-                      widget.dava.davali.isNotEmpty
-                          ? widget.dava.davali
-                          : 'Davalı Adı',
+                      widget.dava.davali.trim().isNotEmpty
+                          ? widget.dava.davali.trim()
+                          : 'Belirtilmedi',
                       style: palette.title(weight: FontWeight.w700),
                     ),
                   ),
@@ -870,10 +913,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     final timer = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Kalan Süre',
-          style: palette.caption(weight: FontWeight.w600),
-        ),
+        Text('Kalan Süre', style: palette.caption(weight: FontWeight.w600)),
         const SizedBox(height: 4),
         _buildCountdownRow(segment, missingDate: missingDate),
         if (urgentLabel != null) ...[
@@ -912,11 +952,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(
-          Icons.hourglass_bottom,
-          size: 20,
-          color: SeyirTokens.brand,
-        ),
+        const Icon(Icons.hourglass_bottom, size: 20, color: SeyirTokens.brand),
         const SizedBox(width: SeyirTokens.space3),
         Expanded(child: pulsed),
       ],
@@ -943,10 +979,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         children: [
           SizedBox(
             width: 80,
-            child: Text(
-              'Süre :',
-              style: palette.body(weight: FontWeight.w700),
-            ),
+            child: Text('Süre :', style: palette.body(weight: FontWeight.w700)),
           ),
           Expanded(
             child: Text(
@@ -966,17 +999,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       children: [
         SizedBox(
           width: 70,
-          child: Text(
-            'Süre :',
-            style: palette.body(weight: FontWeight.w700),
-          ),
+          child: Text('Süre :', style: palette.body(weight: FontWeight.w700)),
         ),
         Expanded(
           child: CountdownTimerWidget(
             startTime: segment.segmentStart,
             totalDuration: segment.totalDuration,
-            accentColor:
-                seyirIncomingPhaseColor(context, segment.storageStatus),
+            accentColor: seyirIncomingPhaseColor(
+              context,
+              segment.storageStatus,
+            ),
             showHourglass: true,
             onTimeUp: () {
               if (!mounted) return;
@@ -1001,7 +1033,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         Expanded(
           child: _buildActionButton(
             key: const Key('gelen-reddet'),
-            label: 'RED ET',
+            label: 'Reddet',
             isReject: true,
             onPressed: _onRejectPressed,
           ),
@@ -1010,10 +1042,10 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         Expanded(
           child: _buildActionButton(
             key: const Key('gelen-kabul'),
-            label: 'KABUL ET',
+            label: showRoleSelection ? 'Vazgeç' : 'Kabul et',
             isReject: false,
             onPressed: () {
-              if (isAccepted) {
+              if (isAccepted || showRoleSelection) {
                 setState(() {
                   isAccepted = false;
                   showRoleSelection = false;
@@ -1053,8 +1085,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     }
 
     try {
-      final participants =
-          await HiveDatabaseService.getDavaParticipants(widget.dava.id);
+      final participants = await HiveDatabaseService.getDavaParticipants(
+        widget.dava.id,
+      );
       final existingParticipant = participants.firstWhere(
         (p) =>
             (p['userEmail']?.toString() ?? '').toLowerCase() ==
@@ -1094,8 +1127,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
 
   Future<void> _refreshTakenRoles() async {
     try {
-      final participants =
-          await HiveDatabaseService.getDavaParticipants(widget.dava.id);
+      final participants = await HiveDatabaseService.getDavaParticipants(
+        widget.dava.id,
+      );
       if (!mounted) return;
       final mine = (widget.userEmail ?? '').trim().toLowerCase();
       final taken = <String>{};
@@ -1135,9 +1169,8 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           .toList();
     }
 
-    final available = roles
-        .where((role) => !_isRoleTaken(role['label'] ?? ''))
-        .toList();
+    final available =
+        roles.where((role) => !_isRoleTaken(role['label'] ?? '')).toList();
     final palette = SeyirPalette.of(context);
 
     return Column(
@@ -1289,8 +1322,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
 
     if (email != null && email.isNotEmpty) {
       try {
-        final participants =
-            await HiveDatabaseService.getDavaParticipants(widget.dava.id);
+        final participants = await HiveDatabaseService.getDavaParticipants(
+          widget.dava.id,
+        );
         if (!mounted) return;
         if (selectedRole != null &&
             DavaAutoAssignService.roleTakenByOtherAccepted(
@@ -1493,21 +1527,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       decoration: BoxDecoration(
         color: palette.brandSoft,
         borderRadius: BorderRadius.circular(SeyirTokens.radiusMd),
-        border:
-            Border.all(color: palette.tintBorder(SeyirTokens.brand), width: 2),
+        border: Border.all(
+          color: palette.tintBorder(SeyirTokens.brand),
+          width: 2,
+        ),
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.check_circle,
-            size: 48,
-            color: tone,
-          ),
+          Icon(Icons.check_circle, size: 48, color: tone),
           const SizedBox(height: SeyirTokens.space3),
-          Text(
-            'Seçilen Mevki:',
-            style: palette.headline(color: tone),
-          ),
+          Text('Seçilen Mevki:', style: palette.headline(color: tone)),
           const SizedBox(height: SeyirTokens.space2),
           Text(
             selectedRole ?? '',
@@ -1603,30 +1632,34 @@ class _GelenDecisionButtonState extends State<_GelenDecisionButton>
     final fill = selected ? tone : palette.tint(tone);
     final ink = selected ? palette.onSolid(tone) : palette.foreground(tone);
 
-    return ScaleTransition(
-      scale: disableAnimations ? kAlwaysCompleteAnimation : _scale,
-      child: AnimatedContainer(
-        duration: motion,
-        curve: Curves.easeOut,
-        height: 50,
-        constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: SeyirTokens.radiusMdAll,
-          border: Border.all(color: tone),
-        ),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
+    return Semantics(
+      button: true,
+      label: widget.label,
+      child: ScaleTransition(
+        scale: disableAnimations ? kAlwaysCompleteAnimation : _scale,
+        child: AnimatedContainer(
+          duration: motion,
+          curve: Curves.easeOut,
+          height: 50,
+          constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
+          decoration: BoxDecoration(
+            color: fill,
             borderRadius: SeyirTokens.radiusMdAll,
-            onTap: widget.onPressed,
-            child: Center(
-              child: Text(
-                widget.label,
-                style: TextStyle(
-                  fontSize: SeyirTokens.typeTitle,
-                  fontWeight: FontWeight.bold,
-                  color: ink,
+            border: Border.all(color: tone),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: SeyirTokens.radiusMdAll,
+              onTap: widget.onPressed,
+              child: Center(
+                child: Text(
+                  widget.label,
+                  style: TextStyle(
+                    fontSize: SeyirTokens.typeTitle,
+                    fontWeight: FontWeight.bold,
+                    color: ink,
+                  ),
                 ),
               ),
             ),
@@ -1660,11 +1693,7 @@ class DashedLinePainter extends CustomPainter {
 
     double startX = 0;
     while (startX < size.width) {
-      canvas.drawLine(
-        Offset(startX, 0),
-        Offset(startX + dashWidth, 0),
-        paint,
-      );
+      canvas.drawLine(Offset(startX, 0), Offset(startX + dashWidth, 0), paint);
       startX += dashWidth + dashSpace;
     }
   }

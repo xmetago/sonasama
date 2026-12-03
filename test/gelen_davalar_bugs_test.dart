@@ -36,7 +36,10 @@ void main() {
   test('kabul yalnızca kabul edenin gelen kutusundan düşer', () async {
     const id = 'accept-scope-1';
     final row = _incoming(id: id, adi: 'Ortak dava');
-    HiveDatabaseService.addIncomingDava(_accepter, Map<String, dynamic>.from(row));
+    HiveDatabaseService.addIncomingDava(
+      _accepter,
+      Map<String, dynamic>.from(row),
+    );
     HiveDatabaseService.addIncomingDava(_other, Map<String, dynamic>.from(row));
 
     final provider = DavaProvider();
@@ -65,16 +68,8 @@ void main() {
   test('alınmış mevki başka kabulde aynı sıkıştırılmış rolle yakalanır', () {
     final taken = DavaAutoAssignService.roleTakenByOtherAccepted(
       participants: [
-        {
-          'userEmail': _other,
-          'status': 'accepted',
-          'mevkii': 'Yargıç',
-        },
-        {
-          'userEmail': _accepter,
-          'status': 'pending',
-          'mevkii': '',
-        },
+        {'userEmail': _other, 'status': 'accepted', 'mevkii': 'Yargıç'},
+        {'userEmail': _accepter, 'status': 'pending', 'mevkii': ''},
       ],
       role: 'yargic',
       actorEmail: _accepter,
@@ -83,11 +78,7 @@ void main() {
     expect(
       DavaAutoAssignService.roleTakenByOtherAccepted(
         participants: [
-          {
-            'userEmail': _accepter,
-            'status': 'accepted',
-            'mevkii': 'Yargıç',
-          },
+          {'userEmail': _accepter, 'status': 'accepted', 'mevkii': 'Yargıç'},
         ],
         role: 'Yargıç',
         actorEmail: _accepter,
@@ -96,73 +87,75 @@ void main() {
     );
   });
 
-  test('gelen davalar openedAt yoksa createdAt ile yeniden eskiye sıralanır', () {
-    final anchor = DateTime.utc(2026, 6, 1, 12);
-    HiveDatabaseService.addIncomingDava(
-      _accepter,
-      _incoming(
-        id: 'created-only',
-        adi: 'Yalnız kayıt',
-        createdAt: anchor,
-      ),
-    );
-    HiveDatabaseService.addIncomingDava(
-      _accepter,
-      _incoming(
-        id: 'opened-old',
-        adi: 'Eski açılış',
-        openedAt: anchor.subtract(const Duration(days: 2)),
-        createdAt: anchor.add(const Duration(days: 5)),
-      ),
-    );
-    HiveDatabaseService.addIncomingDava(
-      _accepter,
-      _incoming(
-        id: 'opened-new',
-        adi: 'Yeni açılış',
-        openedAt: anchor.add(const Duration(hours: 3)),
-      ),
-    );
-    HiveDatabaseService.addIncomingDava(
-      _accepter,
-      _incoming(id: 'undated', adi: 'Tarihsiz'),
-    );
+  test(
+    'gelen davalar openedAt yoksa createdAt ile yeniden eskiye sıralanır',
+    () {
+      final anchor = DateTime.utc(2026, 6, 1, 12);
+      HiveDatabaseService.addIncomingDava(
+        _accepter,
+        _incoming(id: 'created-only', adi: 'Yalnız kayıt', createdAt: anchor),
+      );
+      HiveDatabaseService.addIncomingDava(
+        _accepter,
+        _incoming(
+          id: 'opened-old',
+          adi: 'Eski açılış',
+          openedAt: anchor.subtract(const Duration(days: 2)),
+          createdAt: anchor.add(const Duration(days: 5)),
+        ),
+      );
+      HiveDatabaseService.addIncomingDava(
+        _accepter,
+        _incoming(
+          id: 'opened-new',
+          adi: 'Yeni açılış',
+          openedAt: anchor.add(const Duration(hours: 3)),
+        ),
+      );
+      HiveDatabaseService.addIncomingDava(
+        _accepter,
+        _incoming(id: 'undated', adi: 'Tarihsiz'),
+      );
 
-    final ids = HiveDatabaseService.getIncomingDavalar(_accepter)
-        .map((dava) => dava['id'])
-        .toList();
-    expect(ids, ['opened-new', 'created-only', 'opened-old', 'undated']);
-  });
+      final ids = HiveDatabaseService.getIncomingDavalar(_accepter)
+          .map((dava) => dava['id'])
+          .toList();
+      expect(ids, ['opened-new', 'created-only', 'opened-old', 'undated']);
+    },
+  );
 
-  test('davacı ve davalı kilitlenir, grup ayrı durur, yargıç mevkii boş kalır', () {
-    final davaci = IncomingRoleAssignment.fields(
-      recipientEmail: _accepter,
-      openerEmail: _accepter,
-      defendantEmail: _other,
-      groupName: 'Arkadaşlar',
-    );
-    final davali = IncomingRoleAssignment.fields(
-      recipientEmail: _other,
-      openerEmail: _accepter,
-      defendantEmail: _other,
-      groupName: 'Arkadaşlar',
-    );
-    final judge = IncomingRoleAssignment.fields(
-      recipientEmail: 'yargic@example.com',
-      openerEmail: _accepter,
-      defendantEmail: _other,
-      groupName: 'Arkadaşlar',
-    );
+  test(
+    'davacı ve davalı kilitlenir, grup ayrı durur, yargıç mevkii boş kalır',
+    () {
+      final davaci = IncomingRoleAssignment.fields(
+        recipientEmail: _accepter,
+        openerEmail: _accepter,
+        defendantEmail: _other,
+        groupName: 'Arkadaşlar',
+      );
+      final davali = IncomingRoleAssignment.fields(
+        recipientEmail: _other,
+        openerEmail: _accepter,
+        defendantEmail: _other,
+        groupName: 'Arkadaşlar',
+      );
+      final judge = IncomingRoleAssignment.fields(
+        recipientEmail: 'yargic@example.com',
+        openerEmail: _accepter,
+        defendantEmail: _other,
+        groupName: 'Arkadaşlar',
+      );
 
-    expect(davaci['roleLocked'], isTrue);
-    expect(davaci['mevkii'], IncomingRoleAssignment.davaciRole);
-    expect(davaci['grup'], 'Arkadaşlar');
-    expect(davali['mevkii'], IncomingRoleAssignment.davaliRole);
-    expect(davali['roleLocked'], isTrue);
-    expect(judge['roleLocked'], isFalse);
-    expect(judge.containsKey('mevkii'), isFalse);
-    expect(judge['grup'], 'Arkadaşlar');
-  });
+      expect(davaci['roleLocked'], isTrue);
+      expect(davaci['mevkii'], IncomingRoleAssignment.davaciRole);
+      expect(davaci['grup'], 'Arkadaşlar');
+      expect(davali['mevkii'], IncomingRoleAssignment.davaliRole);
+      expect(davali['roleLocked'], isTrue);
+      expect(judge['roleLocked'], isFalse);
+      expect(judge.containsKey('mevkii'), isFalse);
+      expect(judge['grup'], 'Arkadaşlar');
+    },
+  );
 
   testWidgets('alınmış mevki seçim listesinde görünmez', (tester) async {
     const id = 'taken-role-1';
@@ -185,8 +178,8 @@ void main() {
       ),
     );
 
-    await tester.ensureVisible(find.text('KABUL ET'));
-    await tester.tap(find.text('KABUL ET'));
+    await tester.ensureVisible(find.byKey(const Key('gelen-kabul')));
+    await tester.tap(find.byKey(const Key('gelen-kabul')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
@@ -228,7 +221,9 @@ void main() {
     await _release(tester);
   });
 
-  testWidgets('süre çipi openedAt kullanır, ikisi de yoksa gizlenir', (tester) async {
+  testWidgets('süre çipi openedAt kullanır, ikisi de yoksa gizlenir', (
+    tester,
+  ) async {
     await _pump(
       tester,
       FiveCardCaseInformation(
@@ -256,47 +251,70 @@ void main() {
     await _release(tester);
   });
 
-  testWidgets('özet sayfası her gelen dava için bir kart çizer ve 320de taşmaz',
-      (tester) async {
-    final opened = DateTime.now().subtract(const Duration(hours: 4));
-    HiveDatabaseService.addIncomingDava(
-      _accepter,
-      _incoming(id: 'ozet-1', adi: 'Birinci künye', openedAt: opened),
-    );
-    HiveDatabaseService.addIncomingDava(
-      _accepter,
-      _incoming(
-        id: 'ozet-2',
-        adi: 'İkinci künye',
-        openedAt: opened.subtract(const Duration(hours: 1)),
-      ),
-    );
+  testWidgets(
+    'özet sayfası her gelen dava için bir kart çizer ve 320de taşmaz',
+    (tester) async {
+      final opened = DateTime.now().subtract(const Duration(hours: 4));
+      HiveDatabaseService.addIncomingDava(
+        _accepter,
+        _incoming(id: 'ozet-1', adi: 'Birinci künye', openedAt: opened),
+      );
+      HiveDatabaseService.addIncomingDava(
+        _accepter,
+        _incoming(
+          id: 'ozet-2',
+          adi: 'İkinci künye',
+          openedAt: opened.subtract(const Duration(hours: 1)),
+        ),
+      );
 
-    await _pump(
-      tester,
-      const GelenDavalarOzetPage(userEmail: _accepter),
-      size: const Size(320, 2400),
-      textScale: 1.3,
-    );
-    await _waitFor(tester, 'Birinci künye');
-    await tester.pump(const Duration(milliseconds: 200));
+      await _pump(
+        tester,
+        const GelenDavalarOzetPage(userEmail: _accepter),
+        size: const Size(320, 2400),
+        textScale: 1.3,
+      );
+      await _waitFor(tester, 'Birinci künye');
+      await tester.pump(const Duration(milliseconds: 200));
 
-    expect(tester.takeException(), isNull);
-    expect(find.byType(GelenDavaOzetCard, skipOffstage: false), findsNWidgets(2));
-    expect(find.byKey(const Key('gelen-ozet-card-ozet-1'), skipOffstage: false), findsOneWidget);
-    expect(find.byKey(const Key('gelen-ozet-card-ozet-2'), skipOffstage: false), findsOneWidget);
-    expect(find.text(' || Dava Künyesi ||', skipOffstage: false), findsNWidgets(2));
-    expect(
-      find.text('Temyiz Hakimi Kararı', skipOffstage: false).evaluate().length,
-      greaterThan(0),
-    );
-    expect(
-      find.text('Delil Türlerini İncele', skipOffstage: false).evaluate().length,
-      greaterThan(0),
-    );
-    expect(find.text('8-HÜKÜM || ', skipOffstage: false).evaluate().length, 0);
-    await _release(tester);
-  });
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byType(GelenDavaOzetCard, skipOffstage: false),
+        findsNWidgets(2),
+      );
+      expect(
+        find.byKey(const Key('gelen-ozet-card-ozet-1'), skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('gelen-ozet-card-ozet-2'), skipOffstage: false),
+        findsOneWidget,
+      );
+      expect(
+        find.text(' || Dava Künyesi ||', skipOffstage: false),
+        findsNWidgets(2),
+      );
+      expect(
+        find
+            .text('Temyiz Hakimi Kararı', skipOffstage: false)
+            .evaluate()
+            .length,
+        greaterThan(0),
+      );
+      expect(
+        find
+            .text('Delil Türlerini İncele', skipOffstage: false)
+            .evaluate()
+            .length,
+        greaterThan(0),
+      );
+      expect(
+        find.text('8-HÜKÜM || ', skipOffstage: false).evaluate().length,
+        0,
+      );
+      await _release(tester);
+    },
+  );
 }
 
 Future<void> _release(WidgetTester tester) async {

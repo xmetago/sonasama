@@ -17,6 +17,10 @@ const _other = 'mehmet.kaya@example.com';
 const _konu =
     'Duvar sınırı komşunun bahçesine taşıyor ve geçişi kapatıyor. İkinci cümle de kartta kesilmeden önce görünür.';
 
+Finder _decisionLabel(Key key) {
+  return find.descendant(of: find.byKey(key), matching: find.byType(Text));
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -127,7 +131,8 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(milliseconds: 800));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump();
   }
 
@@ -152,16 +157,30 @@ void main() {
     expect(redSize.height, greaterThanOrEqualTo(SeyirTokens.tapTarget));
     expect(redSize.width, greaterThanOrEqualTo(SeyirTokens.tapTarget));
     expect(
-      tester.widget<Text>(find.text('RED ET')).style?.fontSize,
+      tester.widget<Text>(_decisionLabel(const Key('gelen-reddet'))).data,
+      'Reddet',
+    );
+    expect(
+      tester
+          .widget<Text>(_decisionLabel(const Key('gelen-reddet')))
+          .style
+          ?.fontSize,
       SeyirTokens.typeTitle,
     );
     expect(
-      tester.widget<Text>(find.text('KABUL ET')).style?.fontSize,
+      tester.widget<Text>(_decisionLabel(const Key('gelen-kabul'))).data,
+      'Kabul et',
+    );
+    expect(
+      tester
+          .widget<Text>(_decisionLabel(const Key('gelen-kabul')))
+          .style
+          ?.fontSize,
       SeyirTokens.typeTitle,
     );
 
-    await tester.ensureVisible(find.text('KABUL ET'));
-    await tester.tap(find.text('KABUL ET'));
+    await tester.ensureVisible(find.byKey(const Key('gelen-kabul')));
+    await tester.tap(find.byKey(const Key('gelen-kabul')));
     await flush(tester);
     expect(find.text('Yargıç'), findsOneWidget);
     expect(find.text('Görevi onayla'), findsOneWidget);
@@ -200,8 +219,10 @@ void main() {
         .whereType<BoxDecoration>()
         .first
         .color;
-    final palette =
-        SeyirPalette(WhoBoomTheme.dark.colorScheme, Brightness.dark);
+    final palette = SeyirPalette(
+      WhoBoomTheme.dark.colorScheme,
+      Brightness.dark,
+    );
     expect(roleFill, palette.brandSoft);
     expect(roleFill, isNot(Colors.white));
     expect(roleFill, isNot(const Color(0xFFE8F5E9)));
@@ -219,8 +240,9 @@ void main() {
     await release(tester);
   });
 
-  testWidgets('red onayı yalnızca bu kullanıcıyı siler, geri al yazmaz',
-      (tester) async {
+  testWidgets('red onayı yalnızca bu kullanıcıyı siler, geri al yazmaz', (
+    tester,
+  ) async {
     const id = 'polish-reject-1';
     _seedPair(id);
     await pumpPage(
@@ -230,8 +252,8 @@ void main() {
     );
     await waitForText(tester, 'Bahçe duvarı');
 
-    await tester.ensureVisible(find.text('RED ET'));
-    await tester.tap(find.text('RED ET'));
+    await tester.ensureVisible(find.byKey(const Key('gelen-reddet')));
+    await tester.tap(find.byKey(const Key('gelen-reddet')));
     await tester.pump();
     expect(
       find.text('Bu davayı reddetmek istediğine emin misin?'),
@@ -252,7 +274,7 @@ void main() {
     expect(_hasIncoming(_email, id), isTrue);
     expect(_hasIncoming(_other, id), isTrue);
 
-    await tester.tap(find.text('RED ET'));
+    await tester.tap(find.byKey(const Key('gelen-reddet')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('gelen-reddet-onay')));
     await tester.pump();
@@ -267,7 +289,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 6));
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump();
 
     expect(find.text('Bahçe duvarı'), findsOneWidget);
@@ -277,33 +300,35 @@ void main() {
     await release(tester);
   });
 
-  testWidgets('süre dolunca red yalnızca mevcut kullanıcının kutusundan düşer',
-      (tester) async {
-    const id = 'polish-commit-1';
-    _seedPair(id);
-    await pumpPage(
-      tester,
-      const GelenDavalarPage(userEmail: _email),
-      size: const Size(480, 1200),
-    );
-    await waitForText(tester, 'Bahçe duvarı');
+  testWidgets(
+    'süre dolunca red yalnızca mevcut kullanıcının kutusundan düşer',
+    (tester) async {
+      const id = 'polish-commit-1';
+      _seedPair(id);
+      await pumpPage(
+        tester,
+        const GelenDavalarPage(userEmail: _email),
+        size: const Size(480, 1200),
+      );
+      await waitForText(tester, 'Bahçe duvarı');
 
-    await tester.tap(find.text('RED ET'));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('gelen-reddet-onay')));
-    await tester.pump();
-    await letRejectSnackBarExpire(tester);
+      await tester.tap(find.byKey(const Key('gelen-reddet')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('gelen-reddet-onay')));
+      await tester.pump();
+      await letRejectSnackBarExpire(tester);
 
-    expect(_hasIncoming(_email, id), isFalse);
-    expect(_hasIncoming(_other, id), isTrue);
-    expect(_joined(_email, id), isTrue);
-    final opened = HiveDatabaseService.getOpenedDavaById(id);
-    expect(opened?['davaOverallStatus'], 'Reddedildi/Çekildi');
-    final notes = opened?['withdrawalNarratives'];
-    expect(notes, isA<List>());
-    expect((notes as List).isNotEmpty, isTrue);
-    await release(tester);
-  });
+      expect(_hasIncoming(_email, id), isFalse);
+      expect(_hasIncoming(_other, id), isTrue);
+      expect(_joined(_email, id), isTrue);
+      final opened = HiveDatabaseService.getOpenedDavaById(id);
+      expect(opened?['davaOverallStatus'], 'Reddedildi/Çekildi');
+      final notes = opened?['withdrawalNarratives'];
+      expect(notes, isA<List>());
+      expect((notes as List).isNotEmpty, isTrue);
+      await release(tester);
+    },
+  );
 
   testWidgets('sayfa kapanınca bekleyen red yazılır', (tester) async {
     const id = 'polish-dispose-1';
@@ -311,7 +336,7 @@ void main() {
     await pumpPage(tester, const GelenDavalarPage(userEmail: _email));
     await waitForText(tester, 'Bahçe duvarı');
 
-    await tester.tap(find.text('RED ET'));
+    await tester.tap(find.byKey(const Key('gelen-reddet')));
     await tester.pump();
     await tester.tap(find.byKey(const Key('gelen-reddet-onay')));
     await tester.pump();
@@ -319,7 +344,8 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 400)));
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
+    );
     await tester.pump(const Duration(seconds: 6));
 
     expect(_hasIncoming(_email, id), isFalse);
@@ -338,8 +364,10 @@ void main() {
       disableAnimations: true,
     );
     await waitForText(tester, 'Bahçe duvarı');
-    expect(find.textContaining(RegExp(r'Karar için \d+ saat kaldı')),
-        findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'Karar için \d+ saat kaldı')),
+      findsOneWidget,
+    );
     await release(tester);
   });
 
@@ -365,8 +393,10 @@ void main() {
       size: const Size(480, 1600),
     );
     await waitForText(tester, 'Tekrar dene');
-    expect(find.text('Gelen davalar yüklenemedi', skipOffstage: false),
-        findsOneWidget);
+    expect(
+      find.text('Gelen davalar yüklenemedi', skipOffstage: false),
+      findsOneWidget,
+    );
     expect(find.text('Tekrar dene', skipOffstage: false), findsOneWidget);
 
     const id = 'polish-live-1';
@@ -414,8 +444,16 @@ void main() {
       expect(find.text(_konu), findsNothing);
       expect(find.text('Mevki seçimi'), findsOneWidget);
       expect(find.byKey(const Key('gelen-faz-$id')), findsOneWidget);
-      expect(find.text('RED ET'), findsOneWidget);
-      expect(find.text('KABUL ET'), findsOneWidget);
+      expect(_decisionLabel(const Key('gelen-reddet')), findsOneWidget);
+      expect(
+        tester.widget<Text>(_decisionLabel(const Key('gelen-reddet'))).data,
+        'Reddet',
+      );
+      expect(_decisionLabel(const Key('gelen-kabul')), findsOneWidget);
+      expect(
+        tester.widget<Text>(_decisionLabel(const Key('gelen-kabul'))).data,
+        'Kabul et',
+      );
 
       final theme = brightness == Brightness.dark
           ? WhoBoomTheme.dark
