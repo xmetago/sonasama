@@ -191,7 +191,6 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
         children: [
           // Başlık
           Row(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
                 MdiIcons.fileDocumentMultiple,
@@ -199,9 +198,13 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
                 size: 20,
               ),
               const SizedBox(width: 8),
-              Text(
-                'Delil Türlerini İncele',
-                style: palette.title(),
+              Expanded(
+                child: Text(
+                  'Delil Türlerini İncele',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: palette.title(),
+                ),
               ),
             ],
           ),
@@ -273,6 +276,8 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
                   // Label
                   Text(
                     typeInfo.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: SeyirTokens.typeBody,
                       fontWeight: FontWeight.w600,

@@ -548,15 +548,15 @@ class DavaProvider extends BaseProvider {
         await HiveDatabaseService.saveAcceptedDava(acceptedDava);
         final String? davaId = acceptedDava['id']?.toString() ?? acceptedDava['davaId']?.toString();
         final String? participantEmail = acceptedDava['userEmail']?.toString();
-        if (acceptedDava['isAppealJudgeAssignment'] == true &&
-            participantEmail != null &&
-            participantEmail.isNotEmpty) {
+        final String? acceptingEmail =
+            (participantEmail != null && participantEmail.isNotEmpty)
+                ? participantEmail
+                : _currentUserEmail;
+        if (acceptingEmail != null && acceptingEmail.isNotEmpty) {
           await HiveDatabaseService.removeIncomingDavaForUser(
-            participantEmail,
+            acceptingEmail,
             davaIdToRemove,
           );
-        } else {
-          await HiveDatabaseService.removeIncomingDava(davaIdToRemove);
         }
         if (davaId != null && participantEmail != null && participantEmail.isNotEmpty) {
           await HiveDatabaseService.markDavaParticipantStatus(
