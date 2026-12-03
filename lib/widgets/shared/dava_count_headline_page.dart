@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../screens/category_page.dart';
+import '../../utils/home_navigation.dart';
 import '../profile_icons_row.dart';
 
 /// Gelen ve katıldığım "kaç tane" sayfalarının ortak iskeleti.
@@ -26,46 +27,7 @@ class DavaCountHeadlinePage extends StatelessWidget {
               padding: const EdgeInsets.all(8.0),
               child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: const BoxDecoration(
-                          borderRadius: BorderRadius.only(
-                            topLeft: Radius.circular(8),
-                            bottomLeft: Radius.circular(8),
-                          ),
-                          color: Color(0xFF059669),
-                        ),
-                        child: const Text(
-                          'Who',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: const BoxDecoration(
-                          color: Colors.green,
-                          borderRadius: BorderRadius.only(
-                            topRight: Radius.circular(8),
-                            bottomRight: Radius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'Boom',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                  const WhoBoomMark(),
                   const Spacer(),
                   IconButton(icon: const Icon(Icons.search), onPressed: () {}),
                   IconButton(icon: const Icon(Icons.chat), onPressed: () {}),

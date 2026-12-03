@@ -23,16 +23,17 @@ class DavaAutoAssignService {
   static bool isStandardCaseRole(String? mevkii) {
     final role = (mevkii ?? '').trim();
     if (role.isEmpty) return false;
-    final compact = _compactRole(role);
+    final compact = compactRole(role);
     for (final standard in standardCaseRoles) {
-      if (_compactRole(standard) == compact) {
+      if (compactRole(standard) == compact) {
         return true;
       }
     }
     return false;
   }
 
-  static String _compactRole(String value) {
+  /// Boşluk ve Türkçe harf farkını yok sayan rol anahtarı.
+  static String compactRole(String value) {
     return value
         .toLowerCase()
         .replaceAll(RegExp(r'\s+'), '')
@@ -42,6 +43,27 @@ class DavaAutoAssignService {
         .replaceAll('ğ', 'g')
         .replaceAll('ö', 'o')
         .replaceAll('ü', 'u');
+  }
+
+  /// Başka bir kabul etmiş katılımcı aynı mevkii tutuyor mu?
+  static bool roleTakenByOtherAccepted({
+    required Iterable<Map<String, dynamic>> participants,
+    required String role,
+    String? actorEmail,
+  }) {
+    final wanted = compactRole(role);
+    if (wanted.isEmpty) return false;
+    final actor = actorEmail?.trim().toLowerCase() ?? '';
+    for (final participant in participants) {
+      if ((participant['status']?.toString() ?? '') != 'accepted') continue;
+      final email =
+          (participant['userEmail']?.toString() ?? '').trim().toLowerCase();
+      if (actor.isNotEmpty && email == actor) continue;
+      final existing =
+          (participant['mevkii'] ?? participant['userRole'] ?? '').toString();
+      if (compactRole(existing) == wanted) return true;
+    }
+    return false;
   }
 
   /// Tüm açılan davalar için süresi dolmuş olanlarda otomatik atamayı dene.

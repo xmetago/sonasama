@@ -1649,6 +1649,19 @@ class HiveDatabaseService {
     }
   }
 
+  /// Sıralama anahtarı: openedAt, yoksa createdAt.
+  static DateTime? _incomingSortInstant(Map<String, dynamic> dava) {
+    for (final key in const ['openedAt', 'createdAt']) {
+      final raw = dava[key];
+      if (raw == null) continue;
+      final text = raw.toString().trim();
+      if (text.isEmpty) continue;
+      final parsed = DateTime.tryParse(text);
+      if (parsed != null) return parsed;
+    }
+    return null;
+  }
+
   /// Kullanıcının gelen davalarını getir (tarihe göre yakın olan üste)
   static List<Map<String, dynamic>> getIncomingDavalar(String userEmail) {
     // Kalıcıdan oku, yoksa bellekten
@@ -1658,18 +1671,14 @@ class HiveDatabaseService {
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList()
         : List<Map<String, dynamic>>.from(_incomingDavalarByUser[userEmail] ?? []);
-    // openedAt varsa yeni olan üste
+    // openedAt yoksa createdAt. En yeni üstte; tarihsiz kayıtlar altta.
     list.sort((a, b) {
-      final aStr = a['openedAt'] as String?;
-      final bStr = b['openedAt'] as String?;
-      if (aStr == null && bStr == null) return 0;
-      if (aStr == null) return 1;
-      if (bStr == null) return -1;
-      try {
-        return DateTime.parse(bStr).compareTo(DateTime.parse(aStr));
-      } catch (_) {
-        return 0;
-      }
+      final aTime = _incomingSortInstant(a);
+      final bTime = _incomingSortInstant(b);
+      if (aTime == null && bTime == null) return 0;
+      if (aTime == null) return 1;
+      if (bTime == null) return -1;
+      return bTime.compareTo(aTime);
     });
     // Bellek önbelleğini güncelle
     _incomingDavalarByUser[userEmail] = List<Map<String, dynamic>>.from(list);

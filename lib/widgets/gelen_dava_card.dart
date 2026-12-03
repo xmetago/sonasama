@@ -21,7 +21,8 @@ class Dava {
   final String profilResmi;
   final String davaKonusu;
   final String davaci; // Davacı bilgisi eklendi
-  final DateTime? createdAt; // Dava açılış tarihi
+  final DateTime? createdAt; // Kayıt tarihi
+  final DateTime? openedAt; // Dava açılış tarihi
   final DateTime? acceptedAt; // Dava kabul edilme tarihi
   /// AwaitingRole | RoleAssigned | FinalJudgement | …
   final String lifecycleStatus;
@@ -31,6 +32,9 @@ class Dava {
 
   /// Temyiz hakimi görevi mi (tarafın takipçisine atanan)
   final bool isAppealJudgeAssignment;
+
+  /// Davacı veya davalı: mevki kilitli, yargıç listesi açılmaz.
+  final bool roleLocked;
 
   Dava({
     required this.id,
@@ -42,10 +46,12 @@ class Dava {
     required this.davaKonusu,
     this.davaci = '', // Varsayılan boş değer
     this.createdAt,
+    this.openedAt,
     this.acceptedAt,
     this.lifecycleStatus = DavaLifecycleStatuses.awaitingRole,
     this.davaliEmail,
     this.isAppealJudgeAssignment = false,
+    this.roleLocked = false,
   });
 }
 
@@ -223,6 +229,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   DateTime? _acceptedAt;
   bool _hasExistingRole = false;
   String? _existingRole;
+  Set<String> _takenRoleCompacts = <String>{};
 
   late final AnimationController _pulseController;
   late final AnimationController _stampController;
@@ -249,8 +256,23 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     super.dispose();
   }
 
+  DateTime? _openedInstant() => widget.dava.openedAt ?? widget.dava.createdAt;
+
+  /// 120 saatlik gönüllü pencere veya 168 saatlik ana süreç bitince
+  /// kart taze davet gibi durmaz.
+  bool _isInviteExpired() {
+    if (_isAppealJudgeAssignmentCard()) return false;
+    final opened = _openedInstant();
+    if (opened == null) return false;
+    final elapsed = DateTime.now().difference(opened);
+    if (elapsed.isNegative) return false;
+    return elapsed >= DavaTimerService.voluntaryRoleWindow ||
+        elapsed >= DavaTimerService.mainTrialWindow;
+  }
+
   Duration? _phaseRemaining() {
-    final opened = widget.dava.createdAt;
+    if (_isInviteExpired()) return null;
+    final opened = _openedInstant();
     if (opened == null) return null;
     final segment =
         DavaTimerService.buildIncomingListCountdown(openedAt: opened);
@@ -261,6 +283,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   }
 
   String? _urgentLabel() {
+    if (_isInviteExpired()) return null;
     final left = _phaseRemaining();
     if (left == null ||
         left <= Duration.zero ||
@@ -337,6 +360,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   }
 
   Future<void> _startAcceptFlow({bool haptic = true}) async {
+    if (_isInviteExpired()) return;
     if (haptic) HapticFeedback.lightImpact();
     if (isAccepted && showRoleSelection) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -345,6 +369,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       isAccepted = true;
       isRejected = false;
     });
+    await _refreshTakenRoles();
     final hasRole = await _checkExistingRole();
     if (!mounted) return;
     if (hasRole && _hasExistingRole) {
@@ -364,8 +389,14 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     }
     setState(() {
       showRoleSelection = true;
-      if (_isAppealJudgeAssignmentCard()) {
-        selectedRole = DavaAppealJudgeAssignService.appealJudgeRole;
+      final locked = widget.dava.mevkii.trim();
+      if (widget.dava.roleLocked &&
+          locked.isNotEmpty &&
+          !_isRoleTaken(locked)) {
+        selectedRole = locked;
+      } else if (_isAppealJudgeAssignmentCard()) {
+        const appeal = DavaAppealJudgeAssignService.appealJudgeRole;
+        selectedRole = _isRoleTaken(appeal) ? null : appeal;
       }
     });
   }
@@ -416,13 +447,15 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     final urgentLabel = _urgentLabel();
     final urgent = urgentLabel != null;
     _schedulePulse(urgent && !disableAnimations);
-    final openedAt = widget.dava.createdAt ?? DateTime.now();
-    final segment =
-        DavaTimerService.buildIncomingListCountdown(openedAt: openedAt);
+    final openedInstant = _openedInstant();
+    final segment = openedInstant == null
+        ? null
+        : DavaTimerService.buildIncomingListCountdown(openedAt: openedInstant);
+    final expired = _isInviteExpired();
 
     return Dismissible(
       key: ValueKey('gelen-dismiss-${widget.dava.id}'),
-      direction: DismissDirection.horizontal,
+      direction: expired ? DismissDirection.none : DismissDirection.horizontal,
       confirmDismiss: _confirmSwipe,
       onDismissed: (_) => widget.onRejectQueued?.call(),
       background: _swipeBackground(accept: true),
@@ -445,14 +478,26 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (segment != null) ...[
+                  if (expired) ...[
+                    Text(
+                      'Süresi doldu',
+                      key: const Key('gelen-suresi-doldu'),
+                      style: palette.title(color: palette.textSecondary),
+                    ),
+                    const SizedBox(height: SeyirTokens.space2),
+                  ] else if (segment != null) ...[
                     _buildPhaseChip(segment),
                     const SizedBox(height: SeyirTokens.space2),
                   ],
-                  _buildCaseInfo(urgentLabel, disableAnimations, segment),
+                  _buildCaseInfo(
+                    urgentLabel,
+                    disableAnimations,
+                    segment,
+                    missingDate: openedInstant == null,
+                  ),
                   const SizedBox(height: SeyirTokens.space6),
-                  _buildActionButtons(),
-                  if (showRoleSelection && isAccepted) ...[
+                  if (!expired) _buildActionButtons(),
+                  if (!expired && showRoleSelection && isAccepted) ...[
                     const SizedBox(height: SeyirTokens.space6),
                     _buildDashedLine(),
                     Center(
@@ -460,12 +505,10 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                         _isAppealJudgeAssignmentCard()
                             ? 'TEMYİZ HAKİMLİĞİ GÖREVİ'
                             : 'MEVKİNİZİ SEÇİNİZ',
-                        style: const TextStyle(
-                          fontSize: SeyirTokens.typeHeadline,
-                          fontWeight: FontWeight.bold,
-                          color: SeyirTokens.brand,
-                          letterSpacing: 1,
-                        ),
+                        textAlign: TextAlign.center,
+                        style: palette
+                            .headline(color: SeyirTokens.brand)
+                            .copyWith(letterSpacing: 1),
                       ),
                     ),
                     if (_isAppealJudgeAssignmentCard()) ...[
@@ -518,6 +561,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                             : DavaTimerService.acceptedHukumWindow,
                         showHourglass: true,
                         onTimeUp: () {
+                          if (!mounted) return;
                           final scheme = Theme.of(context).colorScheme;
                           ScaffoldMessenger.of(context).showSnackBar(
                             seyirNoticeSnackBar(
@@ -673,8 +717,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   Widget _buildCaseInfo(
     String? urgentLabel,
     bool disableAnimations,
-    DavaIncomingCountdownSegment? segment,
-  ) {
+    DavaIncomingCountdownSegment? segment, {
+    required bool missingDate,
+  }) {
     final palette = SeyirPalette.of(context);
     final guest = _davaliIsGuest();
     return Container(
@@ -709,7 +754,12 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           const SizedBox(height: SeyirTokens.space2),
           _buildYargilaStyleSeparator(),
           const SizedBox(height: SeyirTokens.space2),
-          _buildStyledCountdownRow(urgentLabel, disableAnimations, segment),
+          _buildStyledCountdownRow(
+            urgentLabel,
+            disableAnimations,
+            segment,
+            missingDate: missingDate,
+          ),
         ],
       ),
     );
@@ -813,8 +863,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   Widget _buildStyledCountdownRow(
     String? urgentLabel,
     bool disableAnimations,
-    DavaIncomingCountdownSegment? segment,
-  ) {
+    DavaIncomingCountdownSegment? segment, {
+    required bool missingDate,
+  }) {
     final palette = SeyirPalette.of(context);
     final timer = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -824,7 +875,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           style: palette.caption(weight: FontWeight.w600),
         ),
         const SizedBox(height: 4),
-        _buildCountdownRow(segment),
+        _buildCountdownRow(segment, missingDate: missingDate),
         if (urgentLabel != null) ...[
           const SizedBox(height: SeyirTokens.space1),
           Text(
@@ -872,8 +923,20 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     );
   }
 
-  Widget _buildCountdownRow(DavaIncomingCountdownSegment? segment) {
+  Widget _buildCountdownRow(
+    DavaIncomingCountdownSegment? segment, {
+    required bool missingDate,
+  }) {
     final palette = SeyirPalette.of(context);
+    if (missingDate) {
+      return Text(
+        'Tarih belirtilmedi',
+        style: palette.body(
+          weight: FontWeight.w600,
+          color: palette.textSecondary,
+        ),
+      );
+    }
     if (segment == null) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -916,6 +979,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 seyirIncomingPhaseColor(context, segment.storageStatus),
             showHourglass: true,
             onTimeUp: () {
+              if (!mounted) return;
               final scheme = Theme.of(context).colorScheme;
               ScaffoldMessenger.of(context).showSnackBar(
                 seyirNoticeSnackBar(
@@ -1023,9 +1087,42 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     }
   }
 
+  bool _isRoleTaken(String role) {
+    final compact = DavaAutoAssignService.compactRole(role);
+    return compact.isNotEmpty && _takenRoleCompacts.contains(compact);
+  }
+
+  Future<void> _refreshTakenRoles() async {
+    try {
+      final participants =
+          await HiveDatabaseService.getDavaParticipants(widget.dava.id);
+      if (!mounted) return;
+      final mine = (widget.userEmail ?? '').trim().toLowerCase();
+      final taken = <String>{};
+      for (final participant in participants) {
+        if ((participant['status']?.toString() ?? '') != 'accepted') continue;
+        final email =
+            (participant['userEmail']?.toString() ?? '').trim().toLowerCase();
+        if (mine.isNotEmpty && email == mine) continue;
+        final role =
+            (participant['mevkii'] ?? participant['userRole'] ?? '').toString();
+        final compact = DavaAutoAssignService.compactRole(role);
+        if (compact.isNotEmpty) taken.add(compact);
+      }
+      setState(() => _takenRoleCompacts = taken);
+    } catch (e) {
+      appLog('Alınmış mevki kontrolü sırasında hata: $e');
+    }
+  }
+
   Widget _buildRoleSelection() {
     final List<Map<String, String>> roles;
-    if (_isAppealJudgeAssignmentCard()) {
+    final locked = widget.dava.mevkii.trim();
+    if (widget.dava.roleLocked && locked.isNotEmpty) {
+      roles = [
+        {'label': locked, 'value': locked},
+      ];
+    } else if (_isAppealJudgeAssignmentCard()) {
       roles = [
         {
           'label': DavaAppealJudgeAssignService.appealJudgeRole,
@@ -1038,9 +1135,24 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           .toList();
     }
 
+    final available = roles
+        .where((role) => !_isRoleTaken(role['label'] ?? ''))
+        .toList();
+    final palette = SeyirPalette.of(context);
+
     return Column(
       children: [
-        ...roles.map(_buildRoleRow),
+        if (available.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: SeyirTokens.space2),
+            child: Text(
+              'Boş mevki kalmadı',
+              textAlign: TextAlign.center,
+              style: palette.body(color: palette.textSecondary),
+            ),
+          )
+        else
+          ...available.map(_buildRoleRow),
         _buildConfirmTaskButton(),
       ],
     );
@@ -1179,6 +1291,24 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       try {
         final participants =
             await HiveDatabaseService.getDavaParticipants(widget.dava.id);
+        if (!mounted) return;
+        if (selectedRole != null &&
+            DavaAutoAssignService.roleTakenByOtherAccepted(
+              participants: participants,
+              role: selectedRole!,
+              actorEmail: email,
+            )) {
+          messenger.showSnackBar(
+            seyirNoticeSnackBar(
+              scheme: scheme,
+              message: 'Bu mevki başka bir katılımcı tarafından alındı.',
+              duration: const Duration(seconds: 4),
+            ),
+          );
+          await _refreshTakenRoles();
+          if (mounted) setState(() => selectedRole = null);
+          return;
+        }
         final existingParticipant = participants.firstWhere(
           (p) =>
               (p['userEmail']?.toString() ?? '').toLowerCase() ==
@@ -1238,7 +1368,10 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       'status': 'accepted',
       'acceptedAt': acceptedTime.toIso8601String(),
       'createdAt': widget.dava.createdAt?.toIso8601String() ??
+          widget.dava.openedAt?.toIso8601String() ??
           acceptedTime.toIso8601String(),
+      if (widget.dava.openedAt != null)
+        'openedAt': widget.dava.openedAt!.toIso8601String(),
       'remainingHours': 76,
       if (_isAppealJudgeAssignmentCard()) 'isAppealJudgeAssignment': true,
     };

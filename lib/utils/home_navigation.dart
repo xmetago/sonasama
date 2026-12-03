@@ -5,36 +5,52 @@ import '../theme/seyir_tokens.dart';
 /// Giriş sonrası ana sayfa rotası. Logo bu ada pop eder, yenisini itmez.
 const String kHomeRouteName = '/seyir-defteri';
 
-/// Tek renk WhoBoom işareti. Uzun basış yok; mavi tik admin sayfasından yönetilir.
+/// İki parçalı WhoBoom işareti. 8-Hüküm başlığındaki eski ayrık yeşil
+/// tasarım; yazı ve iç boşluk güncel logo ölçüsünde kalır.
 class WhoBoomMark extends StatelessWidget {
   const WhoBoomMark({super.key});
 
+  static const Color _whoGreen = Color(0xFF059669);
+
   @override
   Widget build(BuildContext context) {
-    final Color ink = SeyirPalette.of(context).onSolid(SeyirTokens.brand);
-    final TextStyle style = TextStyle(
+    const TextStyle style = TextStyle(
       fontSize: SeyirTokens.typeTitle,
       fontWeight: FontWeight.bold,
-      color: ink,
+      color: SeyirTokens.neutral0,
+    );
+    const EdgeInsets pad = EdgeInsets.symmetric(
+      horizontal: SeyirTokens.space3,
+      vertical: SeyirTokens.space2,
     );
     return GestureDetector(
       onTap: () => focusExistingHome(context),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SeyirTokens.space3,
-          vertical: SeyirTokens.space2,
-        ),
-        decoration: const BoxDecoration(
-          color: SeyirTokens.brand,
-          borderRadius: SeyirTokens.radiusSmAll,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Who', style: style),
-            Text('Boom', style: style),
-          ],
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: pad,
+            decoration: const BoxDecoration(
+              color: _whoGreen,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(SeyirTokens.radiusSm),
+                bottomLeft: Radius.circular(SeyirTokens.radiusSm),
+              ),
+            ),
+            child: const Text('Who', style: style),
+          ),
+          Container(
+            padding: pad,
+            decoration: const BoxDecoration(
+              color: Colors.green,
+              borderRadius: BorderRadius.only(
+                topRight: Radius.circular(SeyirTokens.radiusSm),
+                bottomRight: Radius.circular(SeyirTokens.radiusSm),
+              ),
+            ),
+            child: const Text('Boom', style: style),
+          ),
+        ],
       ),
     );
   }

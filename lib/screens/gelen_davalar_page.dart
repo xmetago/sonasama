@@ -7,11 +7,11 @@ import '../widgets/delil_surface.dart';
 import '../widgets/seyir_defteri_menu_items.dart';
 import '../widgets/shared/app_expandable_icon_menu.dart';
 import '../widgets/gelen_dava_card.dart';
-import '../services/hive_database_service.dart';
 import '../services/dava_timer_service.dart';
-import 'gelen_davalar_kactane.dart';
 import '../providers/dava_provider.dart';
 import '../theme/seyir_tokens.dart';
+import '../utils/dialog_utils.dart';
+import 'gelen_davalar_ozet_page.dart';
 
 export '../widgets/gelen_dava_card.dart' show Dava, FiveCardCaseInformation, DashedLinePainter;
 
@@ -55,9 +55,6 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      HiveDatabaseService.debugPrintIncomingFor('testyargic1@gmail.com');
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _bootstrapped) return;
       _bootstrapped = true;
@@ -113,11 +110,7 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
       }
       final email = widget.userEmail;
       if (email != null && email.isNotEmpty) {
-        if (refresh) {
-          await _davaProvider!.reloadIncomingDavalar(email);
-        } else {
-          await _davaProvider!.loadUserData(email);
-        }
+        await _davaProvider!.reloadIncomingDavalar(email);
         if (!mounted) return;
         _davaProvider!.startWatchingIncoming(email);
         if (!refresh &&
@@ -159,10 +152,15 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
     });
 
     DateTime? createdAt;
+    DateTime? openedAt;
     DateTime? acceptedAt;
-    final createdRaw = safeMap['createdAt'] ?? safeMap['openedAt'];
-    if (createdRaw != null) {
+    final createdRaw = safeMap['createdAt'];
+    final openedRaw = safeMap['openedAt'];
+    if (createdRaw != null && createdRaw.toString().trim().isNotEmpty) {
       createdAt = DateTime.tryParse(createdRaw.toString());
+    }
+    if (openedRaw != null && openedRaw.toString().trim().isNotEmpty) {
+      openedAt = DateTime.tryParse(openedRaw.toString());
     }
     if (safeMap['acceptedAt'] != null) {
       acceptedAt = DateTime.tryParse(safeMap['acceptedAt'].toString());
@@ -180,12 +178,14 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
       davaKonusu: (safeMap['davaKonusu'] ?? '').toString(),
       davaci: (safeMap['davaci'] ?? '').toString(),
       createdAt: createdAt,
+      openedAt: openedAt,
       acceptedAt: acceptedAt,
       lifecycleStatus: (safeMap['lifecycleStatus'] ?? DavaLifecycleStatuses.awaitingRole).toString(),
       davaliEmail: davaliEmailRaw.isNotEmpty
           ? davaliEmailRaw
           : (davaliRaw.contains('@') ? davaliRaw : null),
       isAppealJudgeAssignment: safeMap['isAppealJudgeAssignment'] == true,
+      roleLocked: safeMap['roleLocked'] == true,
     );
   }
 
@@ -288,12 +288,24 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
                     padding: kSeyirProfilePadding,
                     child: SecondProfileJudgenameIconknifeEnergyPicturePokeSueChant(
                       userEmail: widget.userEmail,
-                      onShowSavedDavalar: () {},
+                      onShowSavedDavalar: () {
+                        final email = widget.userEmail;
+                        if (email == null || email.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Kullanıcı e-posta adresi bulunamadı!'),
+                            ),
+                          );
+                          return;
+                        }
+                        showSavedDavalarDialog(context, email);
+                      },
                     ),
                   ),
                   GelenDavalarHeadlineRow(
                     menuButton: menuButton,
                     pendingRejectIds: _pendingRejectIds,
+                    userEmail: widget.userEmail,
                   ),
                 ],
               );
@@ -360,11 +372,13 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
 class GelenDavalarHeadlineRow extends StatelessWidget {
   final Widget menuButton;
   final Set<String> pendingRejectIds;
+  final String? userEmail;
 
   const GelenDavalarHeadlineRow({
     super.key,
     required this.menuButton,
     this.pendingRejectIds = const <String>{},
+    this.userEmail,
   });
 
   @override
@@ -385,7 +399,10 @@ class GelenDavalarHeadlineRow extends StatelessWidget {
                     style: palette.headline(weight: FontWeight.w600),
                   ),
                   const SizedBox(width: SeyirTokens.space2),
-                  _IncomingDavaCountBadge(pendingRejectIds: pendingRejectIds),
+                  _IncomingDavaCountBadge(
+                    pendingRejectIds: pendingRejectIds,
+                    userEmail: userEmail,
+                  ),
                 ],
               ),
             ),
@@ -437,9 +454,13 @@ class _GelenEmptyState extends StatelessWidget {
 
 /// Özet sayfasına giden, sayı rozeti taşıyan ikon.
 class _IncomingDavaCountBadge extends StatelessWidget {
-  const _IncomingDavaCountBadge({required this.pendingRejectIds});
+  const _IncomingDavaCountBadge({
+    required this.pendingRejectIds,
+    required this.userEmail,
+  });
 
   final Set<String> pendingRejectIds;
+  final String? userEmail;
 
   @override
   Widget build(BuildContext context) {
@@ -454,7 +475,7 @@ class _IncomingDavaCountBadge extends StatelessWidget {
             Navigator.push(
               context,
               MaterialPageRoute<void>(
-                builder: (context) => const GelenDavalarKactanePage(),
+                builder: (context) => GelenDavalarOzetPage(userEmail: userEmail),
               ),
             );
           },

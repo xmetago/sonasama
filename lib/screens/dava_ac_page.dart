@@ -18,6 +18,7 @@ import 'actigim_davalar_page.dart' hide Dava, FiveCardCaseInformation, TreeMenuP
 import '../utils/home_navigation.dart';
 import 'delilleri_incele_page.dart' hide Dava, FiveCardCaseInformation;
 import '../services/hive_database_service.dart';
+import '../services/incoming_role_assignment.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/dialog_utils.dart';
 import '../models/dava.dart' as dava_model; // Dava modeli için import eklendi (alias ile)
@@ -1409,6 +1410,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
         'lifecycleStatus': 'AwaitingRole',
         'isArchived': false,
         'isAppealable': false,
+        'grup': selectedGroup,
       }, openedDava.davaKategorisi));
 
       final String? openerEmail = widget.userEmail?.trim();
@@ -1455,7 +1457,12 @@ class _DavaAcPageState extends State<DavaAcPage> {
             'davaliEmail': davaliEmail.isNotEmpty ? davaliEmail : openedDava.davali,
             'displayName': openedDava.davaci, // ModernDavaCard için
             'userEmail': widget.userEmail ?? '', // ModernDavaCard için
-            'mevkii': selectedGroup, // bilgi amaçlı
+            ...IncomingRoleAssignment.fields(
+              recipientEmail: email,
+              openerEmail: widget.userEmail ?? '',
+              defendantEmail: davaliEmail.isNotEmpty ? davaliEmail : openedDava.davali,
+              groupName: selectedGroup,
+            ),
             'kalanSure': formattedDate,
             'profilResmi': openedDava.profilResmi,
             'openedAt': davaAcilisAni.toUtc().toIso8601String(),
