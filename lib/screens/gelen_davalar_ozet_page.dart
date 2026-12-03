@@ -13,23 +13,54 @@ import '../widgets/rol_hukum_kartlari_section.dart';
 /// Gelen dava sayısı rozetinin açtığı özet.
 /// Her gelen dava için Yargıla'daki dava künyesi düzeninde bir kart.
 class GelenDavalarOzetPage extends StatefulWidget {
-  const GelenDavalarOzetPage({super.key, this.userEmail});
+  const GelenDavalarOzetPage({
+    super.key,
+    this.userEmail,
+    this.pendingRejectIds = const <String>{},
+    this.pendingRejectListenable,
+  });
 
   final String? userEmail;
+
+  /// Geri alma penceresinde gizlenen davalar. Ana listeyle aynı küme.
+  final Set<String> pendingRejectIds;
+
+  /// Küme değişince özet yeniden süzülür.
+  final Listenable? pendingRejectListenable;
 
   @override
   State<GelenDavalarOzetPage> createState() => _GelenDavalarOzetPageState();
 }
 
 class _GelenDavalarOzetPageState extends State<GelenDavalarOzetPage> {
+  bool _loading = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final email = widget.userEmail;
-      if (!mounted || email == null || email.isEmpty) return;
-      context.read<DavaProvider>().reloadIncomingDavalar(email);
+      _reload();
     });
+  }
+
+  Future<void> _reload() async {
+    final email = widget.userEmail?.trim() ?? '';
+    try {
+      if (!mounted) return;
+      if (email.isNotEmpty) {
+        await context.read<DavaProvider>().reloadIncomingDavalar(email);
+      }
+    } finally {
+      if (mounted && _loading) setState(() => _loading = false);
+    }
+  }
+
+  List<Map<String, dynamic>> _visible(DavaProvider provider) {
+    final hidden = widget.pendingRejectIds;
+    return provider.incomingDavalar.where((dava) {
+      final id = (dava['id'] ?? dava['davaId'] ?? '').toString();
+      return id.isNotEmpty && !hidden.contains(id);
+    }).toList();
   }
 
   @override
@@ -50,52 +81,80 @@ class _GelenDavalarOzetPageState extends State<GelenDavalarOzetPage> {
       ),
       body: Consumer<DavaProvider>(
         builder: (context, provider, _) {
-          final items = provider.incomingDavalar.where((dava) {
-            final id = (dava['id'] ?? dava['davaId'] ?? '').toString();
-            return id.isNotEmpty;
-          }).toList();
-          if (items.isEmpty) {
-            return ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(SeyirTokens.space6),
-                  child: Text(
-                    'Gelen dava yok',
-                    textAlign: TextAlign.center,
-                    style: palette.title(color: palette.textSecondary),
-                  ),
-                ),
-              ],
-            );
-          }
-          return ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: SeyirTokens.space6),
-            itemCount: items.length,
-            itemBuilder: (context, index) {
-              final dava = items[index];
-              final id = (dava['id'] ?? dava['davaId'] ?? '').toString();
-              return GelenDavaOzetCard(
-                key: ValueKey('gelen-ozet-$id'),
-                dava: dava,
-                userEmail: widget.userEmail,
-              );
-            },
+          final listenable = widget.pendingRejectListenable;
+          if (listenable == null) return _body(palette, provider);
+          return AnimatedBuilder(
+            animation: listenable,
+            builder: (context, _) => _body(palette, provider),
           );
         },
       ),
+    );
+  }
+
+  Widget _body(SeyirPalette palette, DavaProvider provider) {
+    if (_loading) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(SeyirTokens.space6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              const SizedBox(height: SeyirTokens.space4),
+              Text(
+                'Davalar yükleniyor',
+                textAlign: TextAlign.center,
+                style: palette.title(color: palette.textSecondary),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final items = _visible(provider);
+    final Widget list;
+    if (items.isEmpty) {
+      list = ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(SeyirTokens.space6),
+            child: Text(
+              'Gelen dava yok',
+              textAlign: TextAlign.center,
+              style: palette.title(color: palette.textSecondary),
+            ),
+          ),
+        ],
+      );
+    } else {
+      list = ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(bottom: SeyirTokens.space6),
+        itemCount: items.length,
+        itemBuilder: (context, index) {
+          final dava = items[index];
+          final id = (dava['id'] ?? dava['davaId'] ?? '').toString();
+          return GelenDavaOzetCard(
+            key: ValueKey('gelen-ozet-$id'),
+            dava: dava,
+            userEmail: widget.userEmail,
+          );
+        },
+      );
+    }
+    return RefreshIndicator(
+      color: SeyirTokens.brand,
+      onRefresh: _reload,
+      child: list,
     );
   }
 }
 
 /// Bir gelen davanın künyesi, delil okuyucusu ve hüküm sonrası rol blokları.
 class GelenDavaOzetCard extends StatefulWidget {
-  const GelenDavaOzetCard({
-    super.key,
-    required this.dava,
-    this.userEmail,
-  });
+  const GelenDavaOzetCard({super.key, required this.dava, this.userEmail});
 
   final Map<String, dynamic> dava;
   final String? userEmail;
@@ -164,6 +223,7 @@ class _GelenDavaOzetCardState extends State<GelenDavaOzetCard> {
               davaId: _id,
               userEmail: widget.userEmail,
               userRole: gorev == 'Henüz seçilmedi' ? null : gorev,
+              countsFirst: true,
             ),
             const SizedBox(height: SeyirTokens.space3),
             _OzetRolSection(
@@ -201,7 +261,9 @@ class _GelenDavaOzetCardState extends State<GelenDavaOzetCard> {
             child: InkWell(
               onTap: () => setState(() => _kunyeExpanded = !_kunyeExpanded),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
+                constraints: const BoxConstraints(
+                  minHeight: SeyirTokens.tapTarget,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: SeyirTokens.space3,
@@ -251,7 +313,12 @@ class _GelenDavaOzetCardState extends State<GelenDavaOzetCard> {
               ),
               child: Column(
                 children: [
-                  _infoRow(palette, 'Göreviniz', gorev, MdiIcons.briefcaseOutline),
+                  _infoRow(
+                    palette,
+                    'Göreviniz',
+                    gorev,
+                    MdiIcons.briefcaseOutline,
+                  ),
                   _separator(palette),
                   _infoRow(palette, 'Dava Adı', adi, MdiIcons.gavel),
                   _separator(palette),
@@ -332,11 +399,14 @@ class _OzetRolSection extends StatefulWidget {
 
 class _OzetRolSectionState extends State<_OzetRolSection> {
   final Map<String, String> _rolHukumleri = <String, String>{};
-  final Map<String, HukumSentiment> _rolSentimentleri = <String, HukumSentiment>{};
+  final Map<String, HukumSentiment> _rolSentimentleri =
+      <String, HukumSentiment>{};
   final Map<String, String> _rolCezalari = <String, String>{};
   final Map<String, String> _rolMasraflari = <String, String>{};
   DavaConsensusEvaluation? _consensus;
   bool _loadingConsensus = true;
+  bool _open = false;
+  bool _choseExpansion = false;
 
   @override
   void initState() {
@@ -353,9 +423,12 @@ class _OzetRolSectionState extends State<_OzetRolSection> {
       final existing = await HiveDatabaseService.getHukumlerByDavaIdGrouped(
         widget.davaId,
       );
-      final cezalar = await HiveDatabaseService.getCezaMapForDavaId(widget.davaId);
-      final masraflar =
-          await HiveDatabaseService.getMasrafGiftLineMapForDavaId(widget.davaId);
+      final cezalar = await HiveDatabaseService.getCezaMapForDavaId(
+        widget.davaId,
+      );
+      final masraflar = await HiveDatabaseService.getMasrafGiftLineMapForDavaId(
+        widget.davaId,
+      );
       final evaluation = await DavaConsensusService.evaluateConsensus(
         davaId: widget.davaId,
         openedAt: widget.openedAt,
@@ -396,16 +469,31 @@ class _OzetRolSectionState extends State<_OzetRolSection> {
         }
         _consensus = evaluation;
         _loadingConsensus = false;
+        _applyInitialExpansion();
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _loadingConsensus = false);
+      setState(() {
+        _loadingConsensus = false;
+        _applyInitialExpansion();
+      });
     }
+  }
+
+  void _applyInitialExpansion() {
+    if (_choseExpansion) return;
+    final hasData = _rolHukumleri.isNotEmpty ||
+        _rolSentimentleri.isNotEmpty ||
+        _rolCezalari.isNotEmpty ||
+        _rolMasraflari.isNotEmpty;
+    _open = hasData;
+    _choseExpansion = true;
   }
 
   @override
   Widget build(BuildContext context) {
-    return RolHukumKartlariSection(
+    final palette = SeyirPalette.of(context);
+    final section = RolHukumKartlariSection(
       davaId: widget.davaId,
       openedAt: widget.openedAt,
       userEmail: widget.userEmail,
@@ -417,6 +505,67 @@ class _OzetRolSectionState extends State<_OzetRolSection> {
       consensusEvaluation: _consensus,
       consensusLoading: _loadingConsensus,
       onConsensusRefresh: widget.davaId.isEmpty ? null : _load,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: palette.card,
+          shape: RoundedRectangleBorder(
+            borderRadius: SeyirTokens.radiusMdAll,
+            side: BorderSide(color: palette.border),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: Key('gelen-ozet-hukum-${widget.davaId}'),
+            onTap: () => setState(() {
+              _open = !_open;
+              _choseExpansion = true;
+            }),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: SeyirTokens.tapTarget,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SeyirTokens.space3,
+                  vertical: SeyirTokens.space2,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Hükümler',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: palette.title(),
+                      ),
+                    ),
+                    AnimatedRotation(
+                      turns: _open ? 0.5 : 0,
+                      duration: SeyirTokens.motion,
+                      curve: Curves.easeOutCubic,
+                      child: Icon(
+                        Icons.expand_more,
+                        color: palette.textSecondary,
+                        size: 26,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Offstage(
+          offstage: !_open,
+          child: Padding(
+            padding: const EdgeInsets.only(top: SeyirTokens.space2),
+            child: section,
+          ),
+        ),
+      ],
     );
   }
 }

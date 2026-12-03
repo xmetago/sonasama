@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+
 import '../services/evidence_service.dart';
 import '../services/hive_database_service.dart';
 import '../models/evidence_model.dart';
 import '../screens/delil_detay_page.dart';
 import '../theme/seyir_tokens.dart';
 import 'delil_surface.dart';
+
 import 'package:its19/utils/app_logger.dart';
 
 /// Modern ve yeniden kullanılabilir Delil Görüntüleme Widget'ı
 /// Hem Seyir Defteri hem de Yargıla sayfasında kullanılabilir
-/// 
+///
 /// Özellikler:
 /// - 4 delil türü (Resim, Video, PDF, Link) için icon grid
 /// - Veritabanından senkronize delil listesi
@@ -19,24 +21,27 @@ import 'package:its19/utils/app_logger.dart';
 class EvidenceViewerWidget extends StatefulWidget {
   /// Delillerin ait olduğu dava ID'si
   final String davaId;
-  
+
   /// Kullanıcı e-posta adresi (opsiyonel)
   final String? userEmail;
 
   /// Kullanıcının bu davadaki rolü (opsiyonel)
   final String? userRole;
-  
+
   /// Widget başlığı (opsiyonel)
   final String? title;
-  
+
   /// Dava bilgilerini göster/gizle
   final bool showCaseInfo;
-  
+
   /// Dava bilgileri card'ı (opsiyonel)
   final Widget? caseInfoCard;
 
   /// Test: sayılar yüklenemesin.
   final bool forceLoadError;
+
+  /// Özet kartı: önce yalnızca toplam ("3 delil"), dokununca tam görüntüleyici.
+  final bool countsFirst;
 
   const EvidenceViewerWidget({
     super.key,
@@ -47,6 +52,7 @@ class EvidenceViewerWidget extends StatefulWidget {
     this.showCaseInfo = false,
     this.caseInfoCard,
     this.forceLoadError = false,
+    this.countsFirst = false,
   });
 
   @override
@@ -63,6 +69,7 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
   };
   bool _isLoading = true;
   String? _loadError;
+  bool _showDetails = false;
 
   @override
   void initState() {
@@ -82,6 +89,7 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
 
   /// Delil sayılarını veritabanından yükle
   Future<void> _loadEvidenceCounts() async {
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
       _loadError = null;
@@ -91,12 +99,14 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
         throw Exception('Delil sayıları yüklenemedi');
       }
       await _evidenceService.initialize();
+      if (!mounted) return;
       final counts = _evidenceService.loadEvidenceCounts(widget.davaId);
+      if (!mounted) return;
       setState(() {
         _evidenceCounts = counts;
         _isLoading = false;
       });
-      
+
       // Sadece sorun varsa log
       if (counts.values.every((count) => count == 0)) {
         appLog('⚠️ DavaId: ${widget.davaId} - Delil bulunamadı');
@@ -113,38 +123,103 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
 
   /// Delil türü için icon bilgisi
   List<EvidenceTypeInfo> get evidenceTypes => [
-    const EvidenceTypeInfo(
-      label: "Resim",
-      icon: Icons.camera_alt,
-      type: "image",
-      color: Colors.blue,
-      iconAsset: 'lib/icons/13_delilleri_incele_foto_icon.png',
-    ),
-    const EvidenceTypeInfo(
-      label: "Video",
-      icon: Icons.videocam,
-      type: "video",
-      color: Colors.deepPurple,
-      iconAsset: 'lib/icons/13_delilleri_incele_camera_icon.png',
-    ),
-    const EvidenceTypeInfo(
-      label: "PDF",
-      icon: Icons.picture_as_pdf,
-      type: "text",
-      color: Colors.red,
-      iconAsset: 'lib/icons/13_delilleri_incele_text_icon.png',
-    ),
-    const EvidenceTypeInfo(
-      label: "Link",
-      icon: Icons.link,
-      type: "link",
-      color: Colors.green,
-      iconAsset: 'lib/icons/13_delilleri_incele_link_icon.png',
-    ),
-  ];
+        const EvidenceTypeInfo(
+          label: "Resim",
+          icon: Icons.camera_alt,
+          type: "image",
+          color: Colors.blue,
+          iconAsset: 'lib/icons/13_delilleri_incele_foto_icon.png',
+        ),
+        const EvidenceTypeInfo(
+          label: "Video",
+          icon: Icons.videocam,
+          type: "video",
+          color: Colors.deepPurple,
+          iconAsset: 'lib/icons/13_delilleri_incele_camera_icon.png',
+        ),
+        const EvidenceTypeInfo(
+          label: "PDF",
+          icon: Icons.picture_as_pdf,
+          type: "text",
+          color: Colors.red,
+          iconAsset: 'lib/icons/13_delilleri_incele_text_icon.png',
+        ),
+        const EvidenceTypeInfo(
+          label: "Link",
+          icon: Icons.link,
+          type: "link",
+          color: Colors.green,
+          iconAsset: 'lib/icons/13_delilleri_incele_link_icon.png',
+        ),
+      ];
+
+  int get _totalEvidence =>
+      _evidenceCounts.values.fold<int>(0, (sum, count) => sum + count);
 
   @override
   Widget build(BuildContext context) {
+    final full = _buildFull(context);
+    if (!widget.countsFirst) return full;
+    final palette = SeyirPalette.of(context);
+    final showFull = _showDetails;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!showFull) _buildCountLine(palette),
+        Offstage(offstage: !showFull, child: full),
+      ],
+    );
+  }
+
+  Widget _buildCountLine(SeyirPalette palette) {
+    final label = _loadError ?? '$_totalEvidence delil';
+    return Material(
+      color: palette.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: SeyirTokens.radiusMdAll,
+        side: BorderSide(color: palette.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: const Key('gelen-ozet-delil-sayisi'),
+        onTap: () {
+          if (!mounted) return;
+          setState(() => _showDetails = true);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: SeyirTokens.space3,
+              vertical: SeyirTokens.space2,
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  MdiIcons.fileDocumentMultiple,
+                  size: 20,
+                  color: palette.textSecondary,
+                ),
+                const SizedBox(width: SeyirTokens.space2),
+                Expanded(
+                  child: Text(
+                    _isLoading ? 'Deliller yükleniyor' : label,
+                    key: const Key('gelen-ozet-delil-adet'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: palette.title(),
+                  ),
+                ),
+                Icon(Icons.expand_more, color: palette.textSecondary, size: 26),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFull(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -181,10 +256,7 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
       decoration: BoxDecoration(
         color: palette.card,
         borderRadius: BorderRadius.circular(SeyirTokens.radiusXl),
-        border: Border.all(
-          color: palette.border,
-          width: 1,
-        ),
+        border: Border.all(color: palette.border, width: 1),
         boxShadow: palette.cardShadow,
       ),
       child: Column(
@@ -209,7 +281,7 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
             ],
           ),
           const SizedBox(height: 16),
-          
+
           // Icon grid
           _isLoading
               ? const Center(
@@ -219,17 +291,17 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
                   ),
                 )
               : _loadError != null
-              ? DelilLoadError(
-                  message: _loadError!,
-                  onRetry: _loadEvidenceCounts,
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: evidenceTypes.map((typeInfo) {
-                    final count = _evidenceCounts[typeInfo.type] ?? 0;
-                    return _buildEvidenceTypeIcon(typeInfo, count);
-                  }).toList(),
-                ),
+                  ? DelilLoadError(
+                      message: _loadError!,
+                      onRetry: _loadEvidenceCounts,
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: evidenceTypes.map((typeInfo) {
+                        final count = _evidenceCounts[typeInfo.type] ?? 0;
+                        return _buildEvidenceTypeIcon(typeInfo, count);
+                      }).toList(),
+                    ),
           if (!_isLoading &&
               _loadError == null &&
               _evidenceCounts.values.every((count) => count == 0))
@@ -254,62 +326,64 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
             borderRadius: BorderRadius.circular(16),
             onTap: () => _openEvidenceList(typeInfo),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
-              child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12.0),
-              decoration: BoxDecoration(
-                color: typeInfo.color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: typeInfo.color.withValues(alpha: 0.3),
-                  width: 2,
-                ),
+              constraints: const BoxConstraints(
+                minHeight: SeyirTokens.tapTarget,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Icon (önce asset'i dene, yoksa Material icon kullan)
-                  _buildIcon(typeInfo),
-                  
-                  const SizedBox(height: 8),
-                  
-                  // Label
-                  Text(
-                    typeInfo.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: SeyirTokens.typeBody,
-                      fontWeight: FontWeight.w600,
-                      color: typeInfo.color,
-                    ),
-                    textAlign: TextAlign.center,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12.0),
+                decoration: BoxDecoration(
+                  color: typeInfo.color.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: typeInfo.color.withValues(alpha: 0.3),
+                    width: 2,
                   ),
-                  
-                  const SizedBox(height: 4),
-                  
-                  // Count badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8.0,
-                      vertical: 2.0,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Icon (önce asset'i dene, yoksa Material icon kullan)
+                    _buildIcon(typeInfo),
+
+                    const SizedBox(height: 8),
+
+                    // Label
+                    Text(
+                      typeInfo.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: SeyirTokens.typeBody,
+                        fontWeight: FontWeight.w600,
+                        color: typeInfo.color,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                    decoration: BoxDecoration(
-                      color: typeInfo.color,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '$count',
-                      style: const TextStyle(
-                        fontSize: SeyirTokens.typeCaption,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+
+                    const SizedBox(height: 4),
+
+                    // Count badge
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8.0,
+                        vertical: 2.0,
+                      ),
+                      decoration: BoxDecoration(
+                        color: typeInfo.color,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: const TextStyle(
+                          fontSize: SeyirTokens.typeCaption,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
             ),
           ),
         ),
@@ -325,11 +399,7 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
       height: 36,
       errorBuilder: (context, error, stackTrace) {
         // Asset bulunamazsa Material icon kullan
-        return Icon(
-          typeInfo.icon,
-          size: 36,
-          color: typeInfo.color,
-        );
+        return Icon(typeInfo.icon, size: 36, color: typeInfo.color);
       },
     );
   }
@@ -348,6 +418,7 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
       ),
     ).then((_) {
       // Geri dönüldüğünde sayıları yenile
+      if (!mounted) return;
       _loadEvidenceCounts();
     });
   }
@@ -403,33 +474,39 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
   }
 
   Future<void> _load() async {
+    if (!mounted) return;
     setState(() {
       _loading = true;
       _loadError = null;
     });
     try {
       await _service.initialize();
+      if (!mounted) return;
       await _syncVoteLockWithFinalizedHukum();
+      if (!mounted) return;
       final all = _service.loadAllEvidence();
       final targetType = widget.typeInfo.type;
-      
+
       // Filtreleme - trim ve case-insensitive karşılaştırma
       final normalizedDavaId = widget.davaId.trim().toLowerCase();
       final normalizedType = targetType.trim().toLowerCase();
       final filtered = all.where((e) {
-        return e.davaId.trim().toLowerCase() == normalizedDavaId && 
-               e.type.trim().toLowerCase() == normalizedType;
+        return e.davaId.trim().toLowerCase() == normalizedDavaId &&
+            e.type.trim().toLowerCase() == normalizedType;
       }).toList();
 
+      if (!mounted) return;
       setState(() {
         _items = filtered;
         _loading = false;
         _loadError = null;
       });
-      
+
       // Sadece sorun varsa log
       if (filtered.isEmpty && all.isNotEmpty) {
-        appLog('⚠️ ${widget.typeInfo.label}: DavaId eşleşmedi (${widget.davaId})');
+        appLog(
+          '⚠️ ${widget.typeInfo.label}: DavaId eşleşmedi (${widget.davaId})',
+        );
       }
     } catch (e) {
       appLog('❌ Hata: $e');
@@ -453,7 +530,9 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
   Future<void> _syncVoteLockWithFinalizedHukum() async {
     final userEmail = widget.userEmail?.trim() ?? '';
     final normalizedRole = _normalizeRole(widget.userRole ?? '');
-    if (userEmail.isEmpty || normalizedRole.isEmpty || widget.davaId.trim().isEmpty) {
+    if (userEmail.isEmpty ||
+        normalizedRole.isEmpty ||
+        widget.davaId.trim().isEmpty) {
       _isVoteLockedByFinalizedHukum = false;
       return;
     }
@@ -510,22 +589,16 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              palette.tint(widget.typeInfo.color),
-              palette.surface,
-            ],
+            colors: [palette.tint(widget.typeInfo.color), palette.surface],
           ),
         ),
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : _loadError != null
-                ? DelilLoadError(
-                    message: _loadError!,
-                    onRetry: _load,
-                  )
+                ? DelilLoadError(message: _loadError!, onRetry: _load)
                 : _items.isEmpty
-                ? _buildEmptyState()
-                : _buildList(),
+                    ? _buildEmptyState()
+                    : _buildList(),
       ),
     );
   }
@@ -537,7 +610,8 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
         padding: const EdgeInsets.all(SeyirTokens.space4),
         child: DelilSoftEmpty(
           title: 'Bu türde henüz delil yok',
-          message: '${widget.typeInfo.label} delilleri eklendiğinde burada görünecek',
+          message:
+              '${widget.typeInfo.label} delilleri eklendiğinde burada görünecek',
           icon: Icons.folder_off,
         ),
       ),
@@ -590,9 +664,9 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
                       color: widget.typeInfo.color,
                     ),
                   ),
-                  
+
                   const SizedBox(width: 16),
-                  
+
                   // Bilgiler
                   Expanded(
                     child: Column(
@@ -600,7 +674,9 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
                       children: [
                         // Başlık
                         Text(
-                          evidence.title.isNotEmpty ? evidence.title : 'Başlıksız',
+                          evidence.title.isNotEmpty
+                              ? evidence.title
+                              : 'Başlıksız',
                           style: const TextStyle(
                             fontSize: SeyirTokens.typeTitle,
                             fontWeight: FontWeight.bold,
@@ -608,21 +684,21 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        
+
                         const SizedBox(height: 4),
-                        
+
                         // Açıklama
                         Text(
                           evidence.description,
-                          style: SeyirPalette.of(context).body(
-                            color: SeyirPalette.of(context).textSecondary,
-                          ),
+                          style: SeyirPalette.of(
+                            context,
+                          ).body(color: SeyirPalette.of(context).textSecondary),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        
+
                         const SizedBox(height: 8),
-                        
+
                         // Tarih ve doğrulama durumu
                         Row(
                           children: [
@@ -678,19 +754,16 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
                       ],
                     ),
                   ),
-                  
+
                   const SizedBox(width: 8),
-                  
+
                   // Chevron
-                  Icon(
-                    Icons.chevron_right,
-                    color: Colors.grey[400],
-                  ),
+                  Icon(Icons.chevron_right, color: Colors.grey[400]),
                 ],
               ),
             ),
           ),
-          
+
           // Like/Dislike Butonları
           _buildEvidenceLikeBar(evidence),
         ],
@@ -699,7 +772,11 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
   }
 
   /// Seçimi kutuya yazar, çubuğu hemen günceller, sonra diske bırakır.
-  Future<void> _castVote(String evidenceId, String userEmail, String vote) async {
+  Future<void> _castVote(
+    String evidenceId,
+    String userEmail,
+    String vote,
+  ) async {
     await _service.initialize();
     final updated = _service.mutateUserToggle(evidenceId, userEmail, vote);
     _showStoredVotes();
@@ -727,16 +804,14 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
     final isLiked = vote == 'like';
     final isDisliked = vote == 'dislike';
     final isNeutral = vote == 'neutral';
-    
+
     final palette = SeyirPalette.of(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: palette.surfaceMuted,
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(16)),
-        border: Border(
-          top: BorderSide(color: palette.border, width: 1),
-        ),
+        border: Border(top: BorderSide(color: palette.border, width: 1)),
       ),
       child: Row(
         children: [
@@ -776,11 +851,7 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
               isActive: isLiked,
             ),
           ),
-          Container(
-            width: 1,
-            height: 24,
-            color: Colors.grey[300],
-          ),
+          Container(width: 1, height: 24, color: Colors.grey[300]),
           Expanded(
             child: _buildLikeButton(
               icon: Icons.remove,
@@ -817,11 +888,7 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
               isActive: isNeutral,
             ),
           ),
-          Container(
-            width: 1,
-            height: 24,
-            color: Colors.grey[300],
-          ),
+          Container(width: 1, height: 24, color: Colors.grey[300]),
           Expanded(
             child: _buildLikeButton(
               icon: Icons.thumb_down_rounded,
@@ -880,77 +947,78 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
       enabled: !isDisabled,
       label: label,
       child: InkWell(
-      onTap: isDisabled ? null : onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
-        child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isDisabled
-              ? palette.surfaceMuted
-              : isActive
-                  ? color.withValues(alpha: 0.15)
-                  : palette.card,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDisabled
-                ? palette.border
-                : isActive
-                    ? color
-                    : color.withValues(alpha: 0.3),
-            width: isActive ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 20,
+        onTap: isDisabled ? null : onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            decoration: BoxDecoration(
               color: isDisabled
-                  ? Colors.grey[500]
+                  ? palette.surfaceMuted
                   : isActive
-                      ? color
-                      : color.withValues(alpha: 0.7),
+                      ? color.withValues(alpha: 0.15)
+                      : palette.card,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: isDisabled
+                    ? palette.border
+                    : isActive
+                        ? color
+                        : color.withValues(alpha: 0.3),
+                width: isActive ? 2 : 1,
+              ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: SeyirTokens.typeCaption,
-                    color: isDisabled
-                        ? palette.textMuted
-                        : isActive
-                            ? color
-                            : palette.textSecondary,
-                    fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
-                  ),
+                Icon(
+                  icon,
+                  size: 20,
+                  color: isDisabled
+                      ? Colors.grey[500]
+                      : isActive
+                          ? color
+                          : color.withValues(alpha: 0.7),
                 ),
-                Text(
-                  count.toString(),
-                  style: TextStyle(
-                    fontSize: SeyirTokens.typeTitle,
-                    fontWeight: FontWeight.bold,
-                    color: isDisabled
-                        ? palette.textMuted
-                        : isActive
-                            ? color
-                            : color.withValues(alpha: 0.8),
-                  ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: SeyirTokens.typeCaption,
+                        color: isDisabled
+                            ? palette.textMuted
+                            : isActive
+                                ? color
+                                : palette.textSecondary,
+                        fontWeight:
+                            isActive ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      count.toString(),
+                      style: TextStyle(
+                        fontSize: SeyirTokens.typeTitle,
+                        fontWeight: FontWeight.bold,
+                        color: isDisabled
+                            ? palette.textMuted
+                            : isActive
+                                ? color
+                                : color.withValues(alpha: 0.8),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
-      ),
-    ),
     );
   }
 
@@ -958,7 +1026,7 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final difference = now.difference(date);
-    
+
     if (difference.inDays == 0) {
       return 'Bugün ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     } else if (difference.inDays == 1) {
@@ -976,10 +1044,8 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => DelilDetayPage(
-          userEmail: widget.userEmail,
-          evidence: fresh,
-        ),
+        builder: (context) =>
+            DelilDetayPage(userEmail: widget.userEmail, evidence: fresh),
       ),
     ).then((_) {
       if (!mounted) return;
@@ -987,4 +1053,3 @@ class _EvidenceListPageState extends State<_EvidenceListPage> {
     });
   }
 }
-

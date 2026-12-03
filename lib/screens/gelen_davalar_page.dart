@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+
 import 'dart:async';
+
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import 'package:provider/provider.dart';
+
 import '../widgets/common_header_widgets.dart';
 import '../widgets/delil_surface.dart';
 import '../widgets/seyir_defteri_menu_items.dart';
@@ -13,7 +16,8 @@ import '../theme/seyir_tokens.dart';
 import '../utils/dialog_utils.dart';
 import 'gelen_davalar_ozet_page.dart';
 
-export '../widgets/gelen_dava_card.dart' show Dava, FiveCardCaseInformation, DashedLinePainter;
+export '../widgets/gelen_dava_card.dart'
+    show Dava, FiveCardCaseInformation, DashedLinePainter;
 
 class GelenDavalarPage extends StatefulWidget {
   final String? userEmail; // Kullanıcı e-posta adresi
@@ -44,13 +48,18 @@ class _PendingGelenReject {
 }
 
 class _GelenDavalarPageState extends State<GelenDavalarPage> {
+  static const Duration _rejectUndoWindow = Duration(seconds: 5);
+
   DavaProvider? _davaProvider;
   bool _isLoading = true;
   String? _loadError;
   bool _bootstrapped = false;
   final Set<String> _pendingRejectIds = <String>{};
-  final Map<String, _PendingGelenReject> _pendingRejects = <String, _PendingGelenReject>{};
-  final GlobalKey<ScaffoldMessengerState> _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  final Map<String, _PendingGelenReject> _pendingRejects =
+      <String, _PendingGelenReject>{};
+  final ValueNotifier<int> _pendingRejectTick = ValueNotifier<int>(0);
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
 
   @override
   void initState() {
@@ -92,7 +101,12 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
       );
     }
     _davaProvider?.stopWatchingIncoming();
+    _pendingRejectTick.dispose();
     super.dispose();
+  }
+
+  void _notifyPendingRejects() {
+    _pendingRejectTick.value++;
   }
 
   Future<void> _load({bool refresh = false}) async {
@@ -174,30 +188,38 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
       davali: davaliRaw,
       mevkii: (safeMap['mevkii'] ?? '').toString(),
       kalanSure: (safeMap['kalanSure'] ?? '.../.../.....').toString(),
-      profilResmi: (safeMap['profilResmi'] ?? 'lib/icons/03_davala_ana_icon.png').toString(),
+      profilResmi:
+          (safeMap['profilResmi'] ?? 'lib/icons/03_davala_ana_icon.png')
+              .toString(),
       davaKonusu: (safeMap['davaKonusu'] ?? '').toString(),
       davaci: (safeMap['davaci'] ?? '').toString(),
       createdAt: createdAt,
       openedAt: openedAt,
       acceptedAt: acceptedAt,
-      lifecycleStatus: (safeMap['lifecycleStatus'] ?? DavaLifecycleStatuses.awaitingRole).toString(),
+      lifecycleStatus:
+          (safeMap['lifecycleStatus'] ?? DavaLifecycleStatuses.awaitingRole)
+              .toString(),
       davaliEmail: davaliEmailRaw.isNotEmpty
           ? davaliEmailRaw
           : (davaliRaw.contains('@') ? davaliRaw : null),
       isAppealJudgeAssignment: safeMap['isAppealJudgeAssignment'] == true,
       roleLocked: safeMap['roleLocked'] == true,
+      grup: (safeMap['grup'] ?? safeMap['groupName'] ?? '').toString(),
     );
   }
 
   List<Dava> _visibleDavalar(DavaProvider provider) {
     return provider.incomingDavalar
         .map(_davaFromMap)
-        .where((dava) => dava.id.isNotEmpty && !_pendingRejectIds.contains(dava.id))
+        .where(
+          (dava) => dava.id.isNotEmpty && !_pendingRejectIds.contains(dava.id),
+        )
         .toList();
   }
 
   void _queueReject(Dava dava) {
-    if (_pendingRejects.containsKey(dava.id) && !(_pendingRejects[dava.id]?.undone ?? false)) {
+    if (_pendingRejects.containsKey(dava.id) &&
+        !(_pendingRejects[dava.id]?.undone ?? false)) {
       return;
     }
     final pending = _PendingGelenReject(dava);
@@ -205,11 +227,13 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
       _pendingRejectIds.add(dava.id);
       _pendingRejects[dava.id] = pending;
     });
+    _notifyPendingRejects();
 
     final scheme = Theme.of(context).colorScheme;
     final messenger = _messengerKey.currentState;
+    final undoSeconds = _rejectUndoWindow.inSeconds;
     if (messenger == null) {
-      Future<void>.delayed(const Duration(seconds: 5), () {
+      Future<void>.delayed(_rejectUndoWindow, () {
         if (pending.settled || pending.undone) return;
         pending.settled = true;
         unawaited(_finishReject(pending));
@@ -219,8 +243,9 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
     final controller = messenger.showSnackBar(
       seyirNoticeSnackBar(
         scheme: scheme,
-        message: 'Dava reddedildi',
-        duration: const Duration(seconds: 5),
+        message:
+            'Dava reddedildi. $undoSeconds saniye içinde geri alabilirsin.',
+        duration: _rejectUndoWindow,
         actionLabel: 'Geri al',
         onAction: () {
           pending.undone = true;
@@ -230,6 +255,7 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
             _pendingRejectIds.remove(dava.id);
             _pendingRejects.remove(dava.id);
           });
+          _notifyPendingRejects();
         },
       ),
     );
@@ -255,6 +281,7 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
       _pendingRejectIds.remove(pending.dava.id);
       _pendingRejects.remove(pending.dava.id);
     });
+    _notifyPendingRejects();
   }
 
   Widget _scrollable({required Widget child}) {
@@ -276,24 +303,34 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
               context,
               userEmail: widget.userEmail,
             ),
-            headerBuilder: (BuildContext context, Widget menuButton, VoidCallback toggle, bool isOpen) {
+            headerBuilder: (
+              BuildContext context,
+              Widget menuButton,
+              VoidCallback toggle,
+              bool isOpen,
+            ) {
               return Column(
                 children: [
                   ZeroWhoboomSearchMessage(userEmail: widget.userEmail),
                   Padding(
                     padding: kSeyirFriendRowPadding,
-                    child: OneFriendPhoneBellMenu(userEmail: widget.userEmail),
+                    child: OneFriendPhoneBellMenu(
+                      userEmail: widget.userEmail,
+                    ),
                   ),
                   Padding(
                     padding: kSeyirProfilePadding,
-                    child: SecondProfileJudgenameIconknifeEnergyPicturePokeSueChant(
+                    child:
+                        SecondProfileJudgenameIconknifeEnergyPicturePokeSueChant(
                       userEmail: widget.userEmail,
                       onShowSavedDavalar: () {
                         final email = widget.userEmail;
                         if (email == null || email.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Kullanıcı e-posta adresi bulunamadı!'),
+                              content: Text(
+                                'Kullanıcı e-posta adresi bulunamadı!',
+                              ),
                             ),
                           );
                           return;
@@ -305,6 +342,7 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
                   GelenDavalarHeadlineRow(
                     menuButton: menuButton,
                     pendingRejectIds: _pendingRejectIds,
+                    pendingRejectListenable: _pendingRejectTick,
                     userEmail: widget.userEmail,
                   ),
                 ],
@@ -313,10 +351,22 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
             body: Consumer<DavaProvider>(
               builder: (context, provider, _) {
                 if (widget.forceLoading || (_isLoading && _loadError == null)) {
-                  return const Center(
+                  final palette = SeyirPalette.of(context);
+                  return Center(
                     child: Padding(
-                      padding: EdgeInsets.all(SeyirTokens.space6),
-                      child: CircularProgressIndicator(),
+                      padding: const EdgeInsets.all(SeyirTokens.space6),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(),
+                          const SizedBox(height: SeyirTokens.space4),
+                          Text(
+                            'Davalar yükleniyor',
+                            textAlign: TextAlign.center,
+                            style: palette.title(color: palette.textSecondary),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }
@@ -338,9 +388,7 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
                   return _scrollable(
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      children: const [
-                        _GelenEmptyState(),
-                      ],
+                      children: const [_GelenEmptyState()],
                     ),
                   );
                 }
@@ -372,12 +420,14 @@ class _GelenDavalarPageState extends State<GelenDavalarPage> {
 class GelenDavalarHeadlineRow extends StatelessWidget {
   final Widget menuButton;
   final Set<String> pendingRejectIds;
+  final Listenable? pendingRejectListenable;
   final String? userEmail;
 
   const GelenDavalarHeadlineRow({
     super.key,
     required this.menuButton,
     this.pendingRejectIds = const <String>{},
+    this.pendingRejectListenable,
     this.userEmail,
   });
 
@@ -401,6 +451,7 @@ class GelenDavalarHeadlineRow extends StatelessWidget {
                   const SizedBox(width: SeyirTokens.space2),
                   _IncomingDavaCountBadge(
                     pendingRejectIds: pendingRejectIds,
+                    pendingRejectListenable: pendingRejectListenable,
                     userEmail: userEmail,
                   ),
                 ],
@@ -424,11 +475,7 @@ class _GelenEmptyState extends StatelessWidget {
       padding: const EdgeInsets.all(SeyirTokens.space6),
       child: Column(
         children: [
-          Icon(
-            Icons.folder_open,
-            size: 64,
-            color: palette.textMuted,
-          ),
+          Icon(Icons.folder_open, size: 64, color: palette.textMuted),
           const SizedBox(height: SeyirTokens.space4),
           Text(
             'Gelen dava yok',
@@ -457,88 +504,108 @@ class _IncomingDavaCountBadge extends StatelessWidget {
   const _IncomingDavaCountBadge({
     required this.pendingRejectIds,
     required this.userEmail,
+    this.pendingRejectListenable,
   });
 
   final Set<String> pendingRejectIds;
+  final Listenable? pendingRejectListenable;
   final String? userEmail;
+
+  int _visibleCount(DavaProvider davaProvider) {
+    final incomingIds = davaProvider.incomingDavalar
+        .map((dava) => (dava['id'] ?? dava['davaId'] ?? '').toString())
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    final hidden = pendingRejectIds.where(incomingIds.contains).length;
+    final count = davaProvider.incomingDavaCount - hidden;
+    return count < 0 ? 0 : count;
+  }
 
   @override
   Widget build(BuildContext context) {
     final palette = SeyirPalette.of(context);
     return Tooltip(
       message: 'Gelen dava özeti',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(SeyirTokens.radiusXl),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute<void>(
-                builder: (context) => GelenDavalarOzetPage(userEmail: userEmail),
-              ),
-            );
-          },
-          child: SizedBox(
-            width: SeyirTokens.tapTarget,
-            height: SeyirTokens.tapTarget,
-            child: Center(
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    MdiIcons.briefcaseArrowLeftRightOutline,
-                    size: 26,
-                    color: palette.textSecondary,
-                  ),
-                  Positioned(
-                    right: -6,
-                    top: -6,
-                    child: Consumer<DavaProvider>(
-                      builder: (context, davaProvider, child) {
-                        final incomingIds = davaProvider.incomingDavalar
-                            .map((dava) => (dava['id'] ?? dava['davaId'] ?? '').toString())
-                            .where((id) => id.isNotEmpty)
-                            .toSet();
-                        final hidden = pendingRejectIds.where(incomingIds.contains).length;
-                        final count = davaProvider.incomingDavaCount - hidden;
-                        if (count <= 0) return const SizedBox.shrink();
-                        return Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SeyirTokens.space2,
-                            vertical: SeyirTokens.space1,
-                          ),
-                          decoration: BoxDecoration(
-                            color: SeyirTokens.brand,
-                            borderRadius: SeyirTokens.radiusSmAll,
-                            boxShadow: [
-                              BoxShadow(
-                                color: palette.shadow,
-                                blurRadius: 3,
-                                offset: const Offset(0, 1),
+      child: Consumer<DavaProvider>(
+        builder: (context, davaProvider, _) {
+          final count = _visibleCount(davaProvider);
+          final label =
+              count > 0 ? 'Gelen dava özeti, $count' : 'Gelen dava özeti';
+          return Semantics(
+            button: true,
+            label: label,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(SeyirTokens.radiusXl),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (context) => GelenDavalarOzetPage(
+                        userEmail: userEmail,
+                        pendingRejectIds: pendingRejectIds,
+                        pendingRejectListenable: pendingRejectListenable,
+                      ),
+                    ),
+                  );
+                },
+                child: SizedBox(
+                  width: SeyirTokens.tapTarget,
+                  height: SeyirTokens.tapTarget,
+                  child: Center(
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Icon(
+                          MdiIcons.briefcaseArrowLeftRightOutline,
+                          size: 26,
+                          color: palette.textSecondary,
+                        ),
+                        if (count > 0)
+                          Positioned(
+                            right: -6,
+                            top: -6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: SeyirTokens.space2,
+                                vertical: SeyirTokens.space1,
                               ),
-                            ],
-                          ),
-                          constraints: const BoxConstraints(minWidth: 18, minHeight: 16),
-                          child: Text(
-                            count > 99 ? '99+' : count.toString(),
-                            style: TextStyle(
-                              color: palette.onSolid(SeyirTokens.brand),
-                              fontSize: SeyirTokens.typeCaption,
-                              fontWeight: FontWeight.bold,
-                              height: 1.1,
+                              decoration: BoxDecoration(
+                                color: SeyirTokens.brand,
+                                borderRadius: SeyirTokens.radiusSmAll,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: palette.shadow,
+                                    blurRadius: 3,
+                                    offset: const Offset(0, 1),
+                                  ),
+                                ],
+                              ),
+                              constraints: const BoxConstraints(
+                                minWidth: 18,
+                                minHeight: 16,
+                              ),
+                              child: Text(
+                                count > 99 ? '99+' : count.toString(),
+                                style: TextStyle(
+                                  color: palette.onSolid(SeyirTokens.brand),
+                                  fontSize: SeyirTokens.typeCaption,
+                                  fontWeight: FontWeight.bold,
+                                  height: 1.1,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
                             ),
-                            textAlign: TextAlign.center,
                           ),
-                        );
-                      },
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
