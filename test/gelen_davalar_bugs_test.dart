@@ -22,9 +22,9 @@ void main() {
     Directory('/tmp/gelen-davalar-bugs-hive').createSync(recursive: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (MethodCall call) async => '/tmp/gelen-davalar-bugs-hive',
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (MethodCall call) async => '/tmp/gelen-davalar-bugs-hive',
+        );
     await HiveDatabaseService.initialize();
   });
 
@@ -157,7 +157,7 @@ void main() {
     },
   );
 
-  testWidgets('alınmış mevki seçim listesinde görünmez', (tester) async {
+  testWidgets('alınmış mevki listede Alındı olarak durur', (tester) async {
     const id = 'taken-role-1';
     await HiveDatabaseService.markDavaParticipantStatus(
       davaId: id,
@@ -184,7 +184,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Yargıç'), findsNothing);
+    expect(find.text('Yargıç'), findsOneWidget);
+    expect(find.text('Alındı'), findsOneWidget);
+    expect(find.textContaining('gizleniyor'), findsNothing);
     expect(find.text('1.Jüri'), findsOneWidget);
     expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsOneWidget);
     await _release(tester);
