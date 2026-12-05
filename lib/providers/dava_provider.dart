@@ -508,8 +508,23 @@ class DavaProvider extends BaseProvider {
     }
   }
 
-  /// Dava kabul et - gelen davalardan kaldır ve kabul edilenlere ekle
+  /// Kabul kaydındaki mevki. Boşluk ve eksik alan kabul sayılmaz.
+  static String _acceptedRole(Map<String, dynamic> dava) {
+    for (final key in const ['userRole', 'mevkii']) {
+      final value = dava[key]?.toString().trim() ?? '';
+      if (value.isNotEmpty) return value;
+    }
+    return '';
+  }
+
+  /// Dava kabul et - gelen davalardan kaldır ve kabul edilenlere ekle.
+  /// Boş mevki ile kayıt yazılmaz; damga sırasında rol silinse bile kabul olmaz.
   Future<bool> acceptDava(Map<String, dynamic> dava) async {
+    final role = _acceptedRole(dava);
+    if (role.isEmpty) {
+      appLog('❌ [DavaProvider] acceptDava: boş mevki ile kabul edilmez');
+      return false;
+    }
     return await executeAsync(
       () async {
         // Dava verilerini güncelle

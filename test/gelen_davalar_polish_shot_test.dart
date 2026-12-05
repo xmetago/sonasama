@@ -28,9 +28,9 @@ void main() {
     Directory('/tmp/gelen-davalar-hive').createSync(recursive: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (MethodCall call) async => '/tmp/gelen-davalar-hive',
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (MethodCall call) async => '/tmp/gelen-davalar-hive',
+        );
     await HiveDatabaseService.initialize();
     await _register(_email, 'Ayşe Demir', 'polish-ayse');
     await _register(_other, 'Mehmet Kaya', 'polish-mehmet');
@@ -76,8 +76,9 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final ThemeData base =
-        brightness == Brightness.dark ? WhoBoomTheme.dark : WhoBoomTheme.light;
+    final ThemeData base = brightness == Brightness.dark
+        ? WhoBoomTheme.dark
+        : WhoBoomTheme.light;
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -183,7 +184,8 @@ void main() {
     await tester.tap(find.byKey(const Key('gelen-kabul')));
     await flush(tester);
     expect(find.text('Yargıç'), findsOneWidget);
-    expect(find.text('Görevi onayla'), findsOneWidget);
+    expect(find.text('Mevkiyi onayla'), findsOneWidget);
+    expect(find.text('Görevi onayla'), findsNothing);
 
     ElevatedButton confirmButton() {
       return tester.widget<ElevatedButton>(
@@ -202,23 +204,23 @@ void main() {
 
     expect(confirmButton().onPressed, isNotNull);
     expect(
-      tester.widget<Text>(find.text('Görevi onayla')).style?.fontSize,
+      tester.widget<Text>(find.text('Mevkiyi onayla')).style?.fontSize,
       SeyirTokens.typeTitle,
     );
     final confirmSize = tester.getSize(find.byKey(const Key('gorevi-onayla')));
     expect(confirmSize.height, greaterThanOrEqualTo(SeyirTokens.tapTarget));
 
-    final roleFill = tester
-        .widgetList<Container>(
+    final roleDecoration = tester
+        .widget<AnimatedContainer>(
           find.descendant(
             of: find.byKey(const Key('gelen-role-Yargıç')),
-            matching: find.byType(Container),
+            matching: find.byType(AnimatedContainer),
           ),
         )
-        .map((container) => container.decoration)
-        .whereType<BoxDecoration>()
-        .first
-        .color;
+        .decoration;
+    final roleFill = roleDecoration is BoxDecoration
+        ? roleDecoration.color
+        : null;
     final palette = SeyirPalette(
       WhoBoomTheme.dark.colorScheme,
       Brightness.dark,

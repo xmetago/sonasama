@@ -8,6 +8,7 @@ import 'package:its19/screens/gelen_davalar_ozet_page.dart';
 import 'package:its19/screens/gelen_davalar_page.dart';
 import 'package:its19/services/hive_database_service.dart';
 import 'package:its19/theme/app_theme.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 import 'package:provider/provider.dart';
 
 const _email = 'ux.gelen@example.com';
@@ -82,6 +83,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('gelen-kabul')));
     await tester.pump();
+    await tester.pump(SeyirTokens.motion);
 
     expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsNothing);
     expect(_buttonText(tester, const Key('gelen-kabul')), 'Kabul et');

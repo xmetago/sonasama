@@ -262,6 +262,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   bool _showStamp = false;
   bool _pulseWanted = false;
   DateTime? _acceptedAt;
+  final GlobalKey _confirmButtonKey = GlobalKey();
   bool _hasExistingRole = false;
   String? _existingRole;
   Set<String> _takenRoleCompacts = <String>{};
@@ -399,7 +400,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   }
 
   Future<void> _startAcceptFlow({bool haptic = true}) async {
-    if (_isInviteExpired()) return;
+    if (_isInviteExpired() || _confirmingRole) return;
     if (haptic) HapticFeedback.lightImpact();
     if (isAccepted && showRoleSelection) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -438,9 +439,63 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         selectedRole = _isRoleTaken(appeal) ? null : appeal;
       }
     });
+    _revealConfirmButton();
+  }
+
+  /// Liste açılınca onay düğmesi kadrajda kalsın.
+  void _revealConfirmButton() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _ensureConfirmVisible();
+    });
+  }
+
+  void _ensureConfirmVisible() {
+    if (!mounted || !showRoleSelection || _confirmingRole) return;
+    final target = _confirmButtonKey.currentContext;
+    if (target == null) return;
+    final reduceMotion = MediaQuery.disableAnimationsOf(target);
+    Scrollable.ensureVisible(
+      target,
+      alignment: 1,
+      duration: reduceMotion ? Duration.zero : SeyirTokens.motion,
+      curve: Curves.easeOut,
+    );
+    if (reduceMotion) return;
+    Future<void>.delayed(SeyirTokens.motion, () {
+      if (!mounted || !showRoleSelection || _confirmingRole) return;
+      final settled = _confirmButtonKey.currentContext;
+      if (settled == null || !settled.mounted) return;
+      Scrollable.ensureVisible(settled, alignment: 1);
+    });
+  }
+
+  Widget _buildRoleSection(
+    SeyirPalette palette, {
+    required bool open,
+    required bool disableAnimations,
+  }) {
+    final panel = open
+        ? _buildRolePanel(palette)
+        : const SizedBox(
+            key: ValueKey<String>('mevki-kapali'),
+            width: double.infinity,
+          );
+    if (disableAnimations) return panel;
+    return AnimatedSize(
+      duration: SeyirTokens.motion,
+      curve: Curves.easeOut,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: SeyirTokens.motion,
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeOut,
+        child: panel,
+      ),
+    );
   }
 
   Future<void> _onRejectPressed() async {
+    if (_confirmingRole || _isInviteExpired()) return;
     final ok = await _askConfirm(
       'Bu davayı reddetmek istediğine emin misin?',
       'Reddet',
@@ -453,6 +508,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   }
 
   Future<bool> _confirmSwipe(DismissDirection direction) async {
+    if (_confirmingRole) return false;
     if (direction == DismissDirection.startToEnd) {
       // Kaydırma yalnızca mevki listesini açar; onay görev seçiminde.
       if (!mounted || _isInviteExpired()) return false;
@@ -486,11 +542,12 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         : DavaTimerService.buildIncomingListCountdown(openedAt: openedInstant);
     final expired = _isInviteExpired();
 
+    final deciding = _confirmingRole || _showStamp;
     return Semantics(
-      customSemanticsActions: expired
+      customSemanticsActions: expired || deciding
           ? null
           : <CustomSemanticsAction, VoidCallback>{
-              const CustomSemanticsAction(label: 'Sağa kaydır, kabul et'): () {
+              const CustomSemanticsAction(label: 'Mevki seçimini aç'): () {
                 _startAcceptFlow();
               },
               const CustomSemanticsAction(label: 'Sola kaydır, reddet'): () {
@@ -499,8 +556,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
             },
       child: Dismissible(
         key: ValueKey('gelen-dismiss-${widget.dava.id}'),
-        direction:
-            expired ? DismissDirection.none : DismissDirection.horizontal,
+        direction: expired || deciding
+            ? DismissDirection.none
+            : DismissDirection.horizontal,
         confirmDismiss: _confirmSwipe,
         onDismissed: (_) => widget.onRejectQueued?.call(),
         background: _swipeBackground(accept: true),
@@ -541,64 +599,18 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                       missingDate: openedInstant == null,
                     ),
                     const SizedBox(height: SeyirTokens.space6),
-                    if (!expired) _buildActionButtons(),
-                    if (!expired && showRoleSelection && isAccepted) ...[
-                      const SizedBox(height: SeyirTokens.space6),
-                      _buildDashedLine(),
-                      Center(
-                        child: Text(
-                          _isAppealJudgeAssignmentCard()
-                              ? 'TEMYİZ HAKİMLİĞİ GÖREVİ'
-                              : 'MEVKİNİZİ SEÇİNİZ',
-                          textAlign: TextAlign.center,
-                          style: palette
-                              .headline(color: SeyirTokens.brand)
-                              .copyWith(letterSpacing: 1),
-                        ),
-                      ),
-                      if (_isAppealJudgeAssignmentCard()) ...[
-                        const SizedBox(height: SeyirTokens.space2),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: SeyirTokens.space3,
-                          ),
-                          child: Text(
-                            'Görevi seçip "Görevi onayla" ile kabul edin; ardından 8-Hüküm sayfasında karar verin. '
-                            'Kabul etmezseniz görev başkasına verilmez, dava mevcut haliyle sonuçlanır.',
-                            textAlign: TextAlign.center,
-                            style: palette
-                                .body(
-                                  weight: FontWeight.w400,
-                                  color: palette.textSecondary,
-                                )
-                                .copyWith(height: 1.4),
-                          ),
-                        ),
-                      ],
-                      _buildCaseInfoSeparator(),
-                      const SizedBox(height: SeyirTokens.space2),
-                      _buildRoleSelection(),
-                    ],
-                    if (isRoleConfirmed && selectedRole != null) ...[
-                      const SizedBox(height: SeyirTokens.space6),
-                      _buildDashedLine(),
-                      Center(
-                        child: Text(
-                          'SEÇİLEN MEVKİ',
-                          style: TextStyle(
-                            fontSize: SeyirTokens.typeHeadline,
-                            fontWeight: FontWeight.bold,
-                            color: palette.textPrimary,
-                            letterSpacing: 1,
-                          ),
-                        ),
-                      ),
-                      _buildCaseInfoSeparator(),
+                    if (!expired && !deciding) _buildActionButtons(),
+                    _buildRoleSection(
+                      palette,
+                      open: !expired && showRoleSelection && isAccepted,
+                      disableAnimations: disableAnimations,
+                    ),
+                    if (isRoleConfirmed &&
+                        (selectedRole?.trim().isNotEmpty ?? false)) ...[
                       const SizedBox(height: SeyirTokens.space4),
                       _buildSelectedRoleDisplay(),
-                      _buildCaseInfoSeparator(),
-                      const SizedBox(height: SeyirTokens.space4),
-                      if (_acceptedAt != null)
+                      if (_acceptedAt != null) ...[
+                        const SizedBox(height: SeyirTokens.space4),
                         CountdownTimerWidget(
                           startTime: _acceptedAt!,
                           totalDuration: _isAppealJudgeAssignmentCard()
@@ -617,6 +629,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                             );
                           },
                         ),
+                      ],
                     ],
                   ],
                 ),
@@ -677,7 +690,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     final color = accept ? SeyirTokens.accept : SeyirTokens.reject;
     final action = accept ? 'Kabul et' : 'Reddet';
     return Semantics(
-      label: accept ? 'Sağa kaydır, kabul et' : 'Sola kaydır, reddet',
+      label: accept ? 'Mevki seçimini aç' : 'Sola kaydır, reddet',
       child: Container(
         margin: const EdgeInsets.symmetric(
           vertical: SeyirTokens.space3,
@@ -709,17 +722,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         painter: DashedLinePainter(
           color: palette.tintBorder(SeyirTokens.brand),
         ),
-        child: const SizedBox(height: 1, width: double.infinity),
-      ),
-    );
-  }
-
-  Widget _buildCaseInfoSeparator() {
-    final palette = SeyirPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: SeyirTokens.space1),
-      child: CustomPaint(
-        painter: DashedLinePainter(color: palette.border),
         child: const SizedBox(height: 1, width: double.infinity),
       ),
     );
@@ -1028,6 +1030,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   }
 
   Widget _buildActionButtons() {
+    final choosing = showRoleSelection && isAccepted;
     return Row(
       children: [
         Expanded(
@@ -1042,24 +1045,29 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
         Expanded(
           child: _buildActionButton(
             key: const Key('gelen-kabul'),
-            label: showRoleSelection ? 'Vazgeç' : 'Kabul et',
+            label: choosing ? 'Vazgeç' : 'Kabul et',
             isReject: false,
-            onPressed: () {
-              if (isAccepted || showRoleSelection) {
-                setState(() {
-                  isAccepted = false;
-                  showRoleSelection = false;
-                  isRoleConfirmed = false;
-                  selectedRole = null;
-                });
-                return;
-              }
-              _startAcceptFlow();
-            },
+            calm: choosing,
+            onPressed: _onDecisionAccept,
           ),
         ),
       ],
     );
+  }
+
+  /// Onay sürerken rolü silmez; liste açıkken yalnızca seçimi kapatır.
+  void _onDecisionAccept() {
+    if (_confirmingRole) return;
+    if (isAccepted || showRoleSelection) {
+      setState(() {
+        isAccepted = false;
+        showRoleSelection = false;
+        isRoleConfirmed = false;
+        selectedRole = null;
+      });
+      return;
+    }
+    _startAcceptFlow();
   }
 
   Widget _buildActionButton({
@@ -1067,14 +1075,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     required String label,
     required bool isReject,
     required VoidCallback onPressed,
+    bool calm = false,
   }) {
-    final isSelected = isReject ? isRejected : isAccepted;
+    final isSelected = isReject ? isRejected : (isAccepted && !calm);
     final Color tone = isReject ? SeyirTokens.reject : SeyirTokens.accept;
     return _GelenDecisionButton(
       key: key,
       label: label,
       tone: tone,
       selected: isSelected,
+      calm: calm,
       onPressed: onPressed,
     );
   }
@@ -1149,6 +1159,41 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     }
   }
 
+  Widget _buildRolePanel(SeyirPalette palette) {
+    final appeal = _isAppealJudgeAssignmentCard();
+    return Column(
+      key: const ValueKey<String>('mevki-acik'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: SeyirTokens.space6),
+        _buildDashedLine(),
+        Text(
+          appeal ? 'TEMYİZ HAKİMLİĞİ GÖREVİ' : 'MEVKİNİZİ SEÇİNİZ',
+          textAlign: TextAlign.center,
+          style: palette
+              .headline(color: palette.foreground(SeyirTokens.brand))
+              .copyWith(letterSpacing: 1),
+        ),
+        const SizedBox(height: SeyirTokens.space2),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: SeyirTokens.space3),
+          child: Text(
+            appeal
+                ? 'Görevi seçip "Mevkiyi onayla" ile kabul edin; ardından 8-Hüküm sayfasında karar verin. '
+                    'Kabul etmezseniz görev başkasına verilmez, dava mevcut haliyle sonuçlanır.'
+                : 'Seçimin, onayladığında kaydedilir.',
+            textAlign: TextAlign.center,
+            style: palette
+                .body(weight: FontWeight.w400, color: palette.textSecondary)
+                .copyWith(height: 1.4),
+          ),
+        ),
+        const SizedBox(height: SeyirTokens.space2),
+        _buildRoleSelection(),
+      ],
+    );
+  }
+
   Widget _buildRoleSelection() {
     final List<Map<String, String>> roles;
     final locked = widget.dava.mevkii.trim();
@@ -1169,13 +1214,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           .toList();
     }
 
-    final available =
-        roles.where((role) => !_isRoleTaken(role['label'] ?? '')).toList();
     final palette = SeyirPalette.of(context);
+    final noneLeft = roles.every((role) => _isRoleTaken(role['label'] ?? ''));
+    final reserved = widget.dava.roleLocked &&
+        locked.isNotEmpty &&
+        selectedRole == locked &&
+        !_isRoleTaken(locked);
 
     return Column(
       children: [
-        if (available.isEmpty)
+        if (noneLeft)
           Padding(
             padding: const EdgeInsets.only(bottom: SeyirTokens.space2),
             child: Text(
@@ -1183,91 +1231,138 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
               textAlign: TextAlign.center,
               style: palette.body(color: palette.textSecondary),
             ),
-          )
-        else
-          ...available.map(_buildRoleRow),
+          ),
+        if (reserved)
+          Padding(
+            padding: const EdgeInsets.only(bottom: SeyirTokens.space2),
+            child: Text(
+              'Bu mevki size ayrıldı',
+              key: const Key('gelen-mevki-ayrildi'),
+              textAlign: TextAlign.center,
+              style: palette.caption(color: palette.textSecondary),
+            ),
+          ),
+        ...roles.map(_buildRoleRow),
         _buildConfirmTaskButton(),
       ],
+    );
+  }
+
+  void _notifyRoleTaken() {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (messenger == null) return;
+    messenger.showSnackBar(
+      seyirNoticeSnackBar(
+        scheme: Theme.of(context).colorScheme,
+        message: 'Bu mevki başka bir katılımcı tarafından alındı.',
+        duration: const Duration(seconds: 4),
+      ),
     );
   }
 
   Widget _buildRoleRow(Map<String, String> role) {
     final palette = SeyirPalette.of(context);
     final label = role['label'] ?? '';
-    final isSelected = selectedRole == label;
-    final isDisabled = _hasExistingRole;
-    final Color borderColor = isDisabled
+    final taken = _isRoleTaken(label);
+    final isSelected = !taken && selectedRole == label;
+    final dimmed = taken || _hasExistingRole;
+    final interactive = !dimmed && !_confirmingRole;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final Color borderColor = dimmed
         ? palette.border
         : (isSelected ? SeyirTokens.brand : palette.border);
-    final Color fill = isDisabled
+    final Color fill = dimmed
         ? palette.surfaceMuted
         : (isSelected ? palette.brandSoft : palette.card);
-    final Color ink = isDisabled
+    final Color ink = dimmed
         ? palette.textMuted
         : (isSelected
             ? palette.foreground(SeyirTokens.brand)
             : palette.textPrimary);
 
-    return Container(
+    return Semantics(
       key: Key('gelen-role-$label'),
-      margin: const EdgeInsets.only(bottom: SeyirTokens.space2),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(SeyirTokens.radiusSm),
-          onTap: isDisabled
-              ? null
-              : () {
-                  setState(() {
-                    selectedRole = label;
-                  });
-                },
-          child: Container(
-            constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
-            padding: const EdgeInsets.symmetric(
-              horizontal: SeyirTokens.space3,
-              vertical: SeyirTokens.space2,
-            ),
-            decoration: BoxDecoration(
-              color: fill,
+      button: true,
+      enabled: interactive,
+      selected: isSelected,
+      label: taken ? '$label, Alındı' : label,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: SeyirTokens.space2),
+        child: ExcludeSemantics(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
               borderRadius: BorderRadius.circular(SeyirTokens.radiusSm),
-              border: Border.all(color: borderColor),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 20,
-                  height: 20,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isDisabled
-                          ? palette.border
-                          : (isSelected ? SeyirTokens.brand : palette.border),
-                      width: 2,
-                    ),
-                    color: isDisabled
-                        ? palette.surfaceMuted
-                        : (isSelected ? SeyirTokens.brand : Colors.transparent),
-                  ),
-                  child: isDisabled
-                      ? Icon(Icons.block, size: 12, color: palette.textMuted)
-                      : (isSelected
+              onTap: !interactive
+                  ? (taken ? _notifyRoleTaken : null)
+                  : () => setState(() => selectedRole = label),
+              child: AnimatedContainer(
+                duration:
+                    disableAnimations ? Duration.zero : SeyirTokens.motion,
+                curve: Curves.easeOut,
+                constraints: const BoxConstraints(
+                  minHeight: SeyirTokens.tapTarget,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SeyirTokens.space3,
+                  vertical: SeyirTokens.space2,
+                ),
+                decoration: BoxDecoration(
+                  color: fill,
+                  borderRadius: BorderRadius.circular(SeyirTokens.radiusSm),
+                  border: Border.all(color: borderColor),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: dimmed
+                              ? palette.border
+                              : (isSelected
+                                  ? SeyirTokens.brand
+                                  : palette.border),
+                          width: 2,
+                        ),
+                        color: dimmed
+                            ? palette.surfaceMuted
+                            : (isSelected
+                                ? SeyirTokens.brand
+                                : Colors.transparent),
+                      ),
+                      child: isSelected
                           ? Icon(
                               Icons.check,
                               size: 12,
                               color: palette.onSolid(SeyirTokens.brand),
                             )
-                          : null),
+                          : null,
+                    ),
+                    const SizedBox(width: SeyirTokens.space3),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: palette.title(
+                          weight: FontWeight.w600,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                    if (taken)
+                      Text(
+                        'Alındı',
+                        style: palette.caption(
+                          weight: FontWeight.w700,
+                          color: palette.textMuted,
+                        ),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: SeyirTokens.space3),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: palette.title(weight: FontWeight.w600, color: ink),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -1277,33 +1372,44 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
 
   Widget _buildConfirmTaskButton() {
     final palette = SeyirPalette.of(context);
-    final enabled =
-        selectedRole != null && !_hasExistingRole && !_confirmingRole;
+    final role = selectedRole?.trim() ?? '';
+    final enabled = role.isNotEmpty &&
+        !_hasExistingRole &&
+        !_confirmingRole &&
+        !_isRoleTaken(role);
     return Padding(
       padding: const EdgeInsets.only(top: SeyirTokens.space2),
-      child: SizedBox(
+      child: Semantics(
         key: const Key('gorevi-onayla'),
-        width: double.infinity,
-        height: SeyirTokens.tapTarget,
-        child: ElevatedButton(
-          onPressed: enabled ? _confirmSelectedRole : null,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size.fromHeight(SeyirTokens.tapTarget),
-            backgroundColor: SeyirTokens.brand,
-            disabledBackgroundColor: palette.surfaceMuted,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SeyirTokens.radiusMd),
-            ),
-          ),
-          child: Text(
-            'Görevi onayla',
-            style: TextStyle(
-              fontSize: SeyirTokens.typeTitle,
-              fontWeight: FontWeight.bold,
-              color: enabled
-                  ? palette.onSolid(SeyirTokens.brand)
-                  : palette.textMuted,
+        button: true,
+        enabled: enabled,
+        label: 'Mevkiyi onayla',
+        child: ExcludeSemantics(
+          child: SizedBox(
+            key: _confirmButtonKey,
+            width: double.infinity,
+            height: SeyirTokens.tapTarget,
+            child: ElevatedButton(
+              onPressed: enabled ? _confirmSelectedRole : null,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(SeyirTokens.tapTarget),
+                backgroundColor: SeyirTokens.brand,
+                disabledBackgroundColor: palette.surfaceMuted,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(SeyirTokens.radiusMd),
+                ),
+              ),
+              child: Text(
+                'Mevkiyi onayla',
+                style: TextStyle(
+                  fontSize: SeyirTokens.typeTitle,
+                  fontWeight: FontWeight.bold,
+                  color: enabled
+                      ? palette.onSolid(SeyirTokens.brand)
+                      : palette.textMuted,
+                ),
+              ),
             ),
           ),
         ),
@@ -1312,7 +1418,8 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   }
 
   Future<void> _confirmSelectedRole() async {
-    if (selectedRole == null || _confirmingRole) return;
+    final role = selectedRole?.trim() ?? '';
+    if (role.isEmpty || _confirmingRole) return;
     final email = widget.userEmail;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -1320,18 +1427,23 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     final provider = Provider.of<DavaProvider>(context, listen: false);
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
+    // Damga ve kayıt bitene kadar Kabul/Reddet kapanır; rol bu yerel değerde kalır.
+    setState(() {
+      _confirmingRole = true;
+      selectedRole = role;
+    });
+
     if (email != null && email.isNotEmpty) {
       try {
         final participants = await HiveDatabaseService.getDavaParticipants(
           widget.dava.id,
         );
         if (!mounted) return;
-        if (selectedRole != null &&
-            DavaAutoAssignService.roleTakenByOtherAccepted(
-              participants: participants,
-              role: selectedRole!,
-              actorEmail: email,
-            )) {
+        if (DavaAutoAssignService.roleTakenByOtherAccepted(
+          participants: participants,
+          role: role,
+          actorEmail: email,
+        )) {
           messenger.showSnackBar(
             seyirNoticeSnackBar(
               scheme: scheme,
@@ -1340,7 +1452,12 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
             ),
           );
           await _refreshTakenRoles();
-          if (mounted) setState(() => selectedRole = null);
+          if (mounted) {
+            setState(() {
+              _confirmingRole = false;
+              if (selectedRole == role) selectedRole = null;
+            });
+          }
           return;
         }
         final existingParticipant = participants.firstWhere(
@@ -1361,6 +1478,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 duration: const Duration(seconds: 4),
               ),
             );
+            if (mounted) setState(() => _confirmingRole = false);
             return;
           }
         }
@@ -1370,10 +1488,14 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     }
 
     if (!mounted) return;
-    _confirmingRole = true;
+    if (role.isEmpty) {
+      setState(() => _confirmingRole = false);
+      return;
+    }
     final acceptedTime = DateTime.now();
     HapticFeedback.mediumImpact();
     setState(() {
+      selectedRole = role;
       isRoleConfirmed = true;
       showRoleSelection = false;
       _acceptedAt = acceptedTime;
@@ -1383,10 +1505,19 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       try {
         await _stampController.forward(from: 0);
       } catch (_) {}
-      if (mounted) setState(() => _showStamp = false);
     }
 
-    final role = selectedRole;
+    if (!mounted) return;
+    if (role.isEmpty) {
+      setState(() {
+        _confirmingRole = false;
+        _showStamp = false;
+        isRoleConfirmed = false;
+        showRoleSelection = true;
+      });
+      return;
+    }
+
     final davaData = {
       'id': widget.dava.id,
       'davaId': widget.dava.id,
@@ -1422,6 +1553,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       );
       if (mounted) {
         setState(() {
+          _showStamp = false;
           isRoleConfirmed = false;
           showRoleSelection = true;
         });
@@ -1444,7 +1576,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       ),
     );
     widget.onDavaRejected?.call();
-    _confirmingRole = false;
 
     try {
       await _persistAcceptedRole(
@@ -1534,32 +1665,11 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       ),
       child: Column(
         children: [
-          Icon(Icons.check_circle, size: 48, color: tone),
-          const SizedBox(height: SeyirTokens.space3),
           Text('Seçilen Mevki:', style: palette.headline(color: tone)),
           const SizedBox(height: SeyirTokens.space2),
           Text(
             selectedRole ?? '',
             style: palette.display(color: palette.textPrimary),
-          ),
-          const SizedBox(height: SeyirTokens.space3),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: SeyirTokens.space4,
-              vertical: SeyirTokens.space2,
-            ),
-            decoration: BoxDecoration(
-              color: SeyirTokens.brand,
-              borderRadius: BorderRadius.circular(SeyirTokens.radiusXl),
-            ),
-            child: Text(
-              'Mevki Onaylandı',
-              style: TextStyle(
-                color: palette.onSolid(SeyirTokens.brand),
-                fontWeight: FontWeight.bold,
-                fontSize: SeyirTokens.typeBody,
-              ),
-            ),
           ),
         ],
       ),
@@ -1575,12 +1685,16 @@ class _GelenDecisionButton extends StatefulWidget {
     required this.tone,
     required this.selected,
     required this.onPressed,
+    this.calm = false,
   });
 
   final String label;
   final Color tone;
   final bool selected;
   final VoidCallback onPressed;
+
+  /// Liste açıkken Vazgeç: yeşil dolgu yerine sakin çerçeve.
+  final bool calm;
 
   @override
   State<_GelenDecisionButton> createState() => _GelenDecisionButtonState();
@@ -1629,8 +1743,18 @@ class _GelenDecisionButtonState extends State<_GelenDecisionButton>
     final motion = disableAnimations ? Duration.zero : SeyirTokens.motion;
     final tone = widget.tone;
     final selected = widget.selected;
-    final fill = selected ? tone : palette.tint(tone);
-    final ink = selected ? palette.onSolid(tone) : palette.foreground(tone);
+    final Color fill;
+    final Color ink;
+    final Color borderColor;
+    if (widget.calm) {
+      fill = Colors.transparent;
+      ink = palette.textSecondary;
+      borderColor = palette.border;
+    } else {
+      fill = selected ? tone : palette.tint(tone);
+      ink = selected ? palette.onSolid(tone) : palette.foreground(tone);
+      borderColor = tone;
+    }
 
     return Semantics(
       button: true,
@@ -1645,7 +1769,7 @@ class _GelenDecisionButtonState extends State<_GelenDecisionButton>
           decoration: BoxDecoration(
             color: fill,
             borderRadius: SeyirTokens.radiusMdAll,
-            border: Border.all(color: tone),
+            border: Border.all(color: borderColor),
           ),
           child: Material(
             color: Colors.transparent,
