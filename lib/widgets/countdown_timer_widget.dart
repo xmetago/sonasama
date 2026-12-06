@@ -28,6 +28,9 @@ class CountdownTimerWidget extends StatefulWidget {
   /// Faz rengi. Verilmezse süreye göre Seyir paleti kullanılır.
   final Color? accentColor;
 
+  /// Süre bitince görünen metin. Varsayılan diğer ekranlarla aynıdır.
+  final String timeUpLabel;
+
   const CountdownTimerWidget({
     super.key,
     required this.startTime,
@@ -35,6 +38,7 @@ class CountdownTimerWidget extends StatefulWidget {
     this.onTimeUp,
     this.showHourglass = true,
     this.accentColor,
+    this.timeUpLabel = 'SÜRE DOLDU!',
   });
 
   @override
@@ -191,7 +195,9 @@ class _CountdownTimerWidgetState extends State<CountdownTimerWidget>
                   const SizedBox(width: SeyirTokens.space2),
                 ],
                 Text(
-                  _isTimeUp ? 'SÜRE DOLDU!' : _formatDuration(_remainingTime),
+                  _isTimeUp
+                      ? widget.timeUpLabel
+                      : _formatDuration(_remainingTime),
                   style: TextStyle(
                     color: _getTimerColor(),
                     fontWeight: FontWeight.bold,

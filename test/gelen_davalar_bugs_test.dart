@@ -22,9 +22,9 @@ void main() {
     Directory('/tmp/gelen-davalar-bugs-hive').createSync(recursive: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (MethodCall call) async => '/tmp/gelen-davalar-bugs-hive',
-        );
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (MethodCall call) async => '/tmp/gelen-davalar-bugs-hive',
+    );
     await HiveDatabaseService.initialize();
   });
 
@@ -188,7 +188,8 @@ void main() {
     expect(find.text('Alındı'), findsOneWidget);
     expect(find.textContaining('gizleniyor'), findsNothing);
     expect(find.text('1.Jüri'), findsOneWidget);
-    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsOneWidget);
+    expect(find.text('Mevkinizi seçin'), findsOneWidget);
+    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsNothing);
     await _release(tester);
   });
 
