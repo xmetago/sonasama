@@ -55,6 +55,14 @@ void main() {
     );
     expect(find.text('Arkadaşlar'), findsOneWidget);
     expect(find.byKey(const Key('gelen-grup-ux-grup')), findsOneWidget);
+    final grupChip = tester.widget<Container>(
+      find.byKey(const Key('gelen-grup-ux-grup')),
+    );
+    expect(grupChip.decoration, isA<BoxDecoration>());
+    expect(
+      tester.getTopLeft(find.byKey(const Key('gelen-grup-ux-grup'))).dy,
+      lessThan(tester.getTopLeft(find.text('Gruplu')).dy),
+    );
 
     await _pumpCard(
       tester,
@@ -79,13 +87,14 @@ void main() {
     await _waitFor(tester, 'Vazgeç');
 
     expect(_buttonText(tester, const Key('gelen-kabul')), 'Vazgeç');
-    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsOneWidget);
+    expect(find.text('Mevkinizi seçin'), findsOneWidget);
+    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsNothing);
 
     await tester.tap(find.byKey(const Key('gelen-kabul')));
     await tester.pump();
     await tester.pump(SeyirTokens.motion);
 
-    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsNothing);
+    expect(find.text('Mevkinizi seçin'), findsNothing);
     expect(_buttonText(tester, const Key('gelen-kabul')), 'Kabul et');
     await _release(tester);
   });
@@ -105,14 +114,15 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    await _waitFor(tester, 'MEVKİNİZİ SEÇİNİZ');
+    await _waitFor(tester, 'Mevkinizi seçin');
 
     expect(
       find.text('Bu davayı kabul etmek istediğine emin misin?'),
       findsNothing,
     );
     expect(find.text('Emin misin?'), findsNothing);
-    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsOneWidget);
+    expect(find.text('Mevkinizi seçin'), findsOneWidget);
+    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsNothing);
     await _release(tester);
   });
 

@@ -306,7 +306,8 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Dava Adı'), findsOneWidget);
+    expect(find.text('Dava Adı'), findsNothing);
+    expect(find.text('Davacı'), findsOneWidget);
     expect(find.text('Davalı'), findsOneWidget);
     if (_after) {
       expect(find.text('Gelen Davalar'), findsOneWidget);

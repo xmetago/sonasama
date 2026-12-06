@@ -86,9 +86,11 @@ void main() {
       WhoBoomTheme.light.colorScheme,
       Brightness.light,
     );
-    final header = tester.widget<Text>(find.text('MEVKİNİZİ SEÇİNİZ'));
+    final header = tester.widget<Text>(find.text('Mevkinizi seçin'));
     expect(header.style?.color, palette.foreground(SeyirTokens.brand));
     expect(header.style?.color, isNot(SeyirTokens.brand));
+    expect(header.style?.letterSpacing ?? 0, 0);
+    expect(find.text('MEVKİNİZİ SEÇİNİZ'), findsNothing);
 
     final vazgec = tester.widget<AnimatedContainer>(
       find.descendant(
@@ -240,8 +242,17 @@ void main() {
       expect(find.byKey(const Key('gelen-kabul')), findsNothing);
       expect(find.byKey(const Key('gelen-reddet')), findsNothing);
       expect(find.text(title), findsOneWidget);
-      expect(find.text('Seçilen Mevki:'), findsOneWidget);
+      expect(find.text('Seçilen Mevki:'), findsNothing);
       expect(find.text('SEÇİLEN MEVKİ'), findsNothing);
+      final chosen = find.byKey(const Key('secilen-mevki'));
+      expect(
+        find.descendant(of: chosen, matching: find.byType(Text)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: chosen, matching: find.text('Yargıç')),
+        findsOneWidget,
+      );
       expect(find.text('Mevki Onaylandı'), findsNothing);
       expect(find.text('Yargıç'), findsWidgets);
     }

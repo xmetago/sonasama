@@ -28,9 +28,9 @@ void main() {
     Directory('/tmp/gelen-davalar-hive').createSync(recursive: true);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/path_provider'),
-          (MethodCall call) async => '/tmp/gelen-davalar-hive',
-        );
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (MethodCall call) async => '/tmp/gelen-davalar-hive',
+    );
     await HiveDatabaseService.initialize();
     await _register(_email, 'Ayşe Demir', 'polish-ayse');
     await _register(_other, 'Mehmet Kaya', 'polish-mehmet');
@@ -76,9 +76,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final ThemeData base = brightness == Brightness.dark
-        ? WhoBoomTheme.dark
-        : WhoBoomTheme.light;
+    final ThemeData base =
+        brightness == Brightness.dark ? WhoBoomTheme.dark : WhoBoomTheme.light;
     await tester.pumpWidget(
       MultiProvider(
         providers: [
@@ -218,14 +217,9 @@ void main() {
           ),
         )
         .decoration;
-    final roleFill = roleDecoration is BoxDecoration
-        ? roleDecoration.color
-        : null;
-    final palette = SeyirPalette(
-      WhoBoomTheme.dark.colorScheme,
-      Brightness.dark,
-    );
-    expect(roleFill, palette.brandSoft);
+    final roleFill =
+        roleDecoration is BoxDecoration ? roleDecoration.color : null;
+    expect(roleFill, SeyirTokens.brand);
     expect(roleFill, isNot(Colors.white));
     expect(roleFill, isNot(const Color(0xFFE8F5E9)));
 
@@ -366,10 +360,16 @@ void main() {
       disableAnimations: true,
     );
     await waitForText(tester, 'Bahçe duvarı');
-    expect(
-      find.textContaining(RegExp(r'Karar için \d+ saat kaldı')),
-      findsOneWidget,
+    expect(find.textContaining('Karar için'), findsNothing);
+    expect(find.text('Kalan Süre'), findsNothing);
+    final sure = tester.widget<Text>(
+      find.descendant(
+        of: find.byKey(const Key('gelen-sure-polish-urgent-1')),
+        matching: find.byType(Text),
+      ),
     );
+    expect(sure.data, matches(RegExp(r'^\d+s( \d+dk)?$')));
+    expect(sure.style?.color, SeyirTokens.warning);
     await release(tester);
   });
 
