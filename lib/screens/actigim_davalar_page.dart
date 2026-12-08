@@ -235,13 +235,13 @@ class _ActigimDavalarPageState extends State<ActigimDavalarPage> {
                         'Onay butonları testi (KURAL SETİ — 4 durum)',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 13,
+                          fontSize: SeyirTokens.typeBody,
                           color: Colors.amber.shade900,
                         ),
                       ),
                       Text(
                         'D1 HAKLI+ÜYE · D2 HAKLI+ÜYESİZ · D3 HAKSIZ+ÜYE · D4 HAKSIZ+ÜYESİZ',
-                        style: TextStyle(fontSize: 11, color: Colors.amber.shade800),
+                        style: TextStyle(fontSize: SeyirTokens.typeCaption, color: Colors.amber.shade800),
                       ),
                     ],
                   ),
@@ -457,7 +457,7 @@ class _ActigimDavalarPageState extends State<ActigimDavalarPage> {
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: color,
-                    foregroundColor: Colors.white,
+                    foregroundColor: SeyirTokens.neutral0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

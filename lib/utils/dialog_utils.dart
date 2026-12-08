@@ -4,6 +4,7 @@ import '../models/dava.dart' as dava_model;
 import '../services/hive_database_service.dart';
 import '../screens/dava_ac_page.dart';
 import '../widgets/shared/app_dialog_frame.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 // Uygulama yeşil tonu paleti (#169371 ana yeşil)
 const _kPrimaryDark = Color(0xFF169371);   // Ana yeşil
@@ -59,7 +60,7 @@ Widget _buildEmptyState() {
         Text(
           'Henüz dava kaydedilmedi',
           style: TextStyle(
-            fontSize: 18,
+            fontSize: SeyirTokens.typeHeadline,
             fontWeight: FontWeight.w700,
             color: _kTextPrimary,
           ),
@@ -93,7 +94,7 @@ Widget _buildSavedDavalarList(BuildContext context, List<dava_model.Dava> savedD
               SlidableAction(
                 onPressed: (_) => _showDeleteConfirmation(context, dava, userEmail),
                 backgroundColor: Colors.red.shade600,
-                foregroundColor: Colors.white,
+                foregroundColor: SeyirTokens.neutral0,
                 icon: Icons.delete_rounded,
                 label: 'Sil',
               ),
@@ -106,7 +107,7 @@ Widget _buildSavedDavalarList(BuildContext context, List<dava_model.Dava> savedD
               SlidableAction(
                 onPressed: (_) => _navigateToEdit(context, dava, userEmail),
                 backgroundColor: _kPrimaryDark,
-                foregroundColor: Colors.white,
+                foregroundColor: SeyirTokens.neutral0,
                 icon: Icons.edit_rounded,
                 label: 'Düzenle',
               ),
@@ -217,7 +218,7 @@ Widget _buildDavaCard(BuildContext context, dava_model.Dava dava, String userEma
                         Text(
                           'Sağa kaydır --> : Sil \n Sola kaydır: <--Düzenle',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: SeyirTokens.typeCaption,
                             color: _kTextSecondary.withOpacity(0.8),
                           ),
                         ),
@@ -292,7 +293,7 @@ Future<void> _showDeleteConfirmation(BuildContext context, dava_model.Dava dava,
           padding: const EdgeInsets.all(28),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            color: Colors.white,
+            color: SeyirTokens.neutral0,
             boxShadow: [
               BoxShadow(
                 color: _kPrimaryDark.withOpacity(0.12),
@@ -316,7 +317,7 @@ Future<void> _showDeleteConfirmation(BuildContext context, dava_model.Dava dava,
               Text(
                 'Dava Silinecek',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: SeyirTokens.typeHeadline,
                   fontWeight: FontWeight.w700,
                   color: Colors.red.shade700,
                 ),
@@ -352,7 +353,7 @@ Future<void> _showDeleteConfirmation(BuildContext context, dava_model.Dava dava,
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red.shade600,
-                        foregroundColor: Colors.white,
+                        foregroundColor: SeyirTokens.neutral0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 0,

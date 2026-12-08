@@ -5,6 +5,7 @@ import '../services/hive_database_service.dart';
 import 'comment_section.dart';
 import 'content_report_menu.dart';
 import 'shared/app_snack.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class ModernDavaCard extends StatefulWidget {
   final String userEmail;
@@ -144,7 +145,7 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
             Text(
               count,
               style: TextStyle(
-                fontSize: 13,
+                fontSize: SeyirTokens.typeBody,
                 color: isActive ? color : color.withOpacity(0.7),
                 fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               ),
@@ -203,7 +204,7 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
                         const Text(
                           'Yorum Yap',
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: SeyirTokens.typeHeadline,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -354,6 +355,7 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
                         );
                       }
                       
+                      if (!context.mounted) return;
                       widget.onYorum?.call(yorumMetni);
                       Navigator.of(context).pop();
                       showAppSnack(context, '💬 Yorum eklendi: "$yorumMetni"${isGizliTanik ? ' (Gizli Tanık olarak)' : ''}', backgroundColor: Colors.green[600], duration: const Duration(seconds: 3));
@@ -361,7 +363,7 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue[600],
-                    foregroundColor: Colors.white,
+                    foregroundColor: SeyirTokens.neutral0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
                     ),
@@ -392,7 +394,7 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
         label: Text(text),
         style: ElevatedButton.styleFrom(
           backgroundColor: color,
-          foregroundColor: Colors.white,
+          foregroundColor: SeyirTokens.neutral0,
           elevation: 2,
           padding: const EdgeInsets.symmetric(vertical: 12),
           shape: RoundedRectangleBorder(
@@ -445,7 +447,7 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
                   child: Text(
                     "Davacı: ${widget.davaci?.isNotEmpty == true ? widget.davaci : widget.displayName}",
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: SeyirTokens.typeTitle,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

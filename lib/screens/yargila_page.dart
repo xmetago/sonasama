@@ -501,7 +501,7 @@ class _YargilaPageState extends State<YargilaPage> {
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                   backgroundColor: Colors.green.shade700,
-                  foregroundColor: Colors.white,
+                  foregroundColor: SeyirTokens.neutral0,
                   minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
                   padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -510,7 +510,7 @@ class _YargilaPageState extends State<YargilaPage> {
                 icon: const Icon(Icons.send_rounded),
                 label: Text(
                   'Hükmümü Kayda Geçir',
-                  style: palette.title(color: Colors.white),
+                  style: palette.title(color: SeyirTokens.neutral0),
                 ),
               ),
             ],

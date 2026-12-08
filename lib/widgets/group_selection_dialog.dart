@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 // GroupOption model sınıfı
 class GroupOption {
@@ -46,7 +47,7 @@ class _GroupSelectionDialogState extends State<GroupSelectionDialog> {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: SeyirTokens.neutral0,
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
@@ -98,7 +99,7 @@ class _GroupSelectionDialogState extends State<GroupSelectionDialog> {
                         : null,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: selectedGroups.isNotEmpty ? Colors.blue : Colors.grey,
-                      foregroundColor: Colors.white,
+                      foregroundColor: SeyirTokens.neutral0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),

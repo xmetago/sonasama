@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // TextInputFormatter için
 import 'package:its19/utils/feather_icons.dart';
@@ -8,6 +11,7 @@ import 'package:its19/screens/privacy_policy_page.dart';
 import 'package:flutter/gestures.dart';
 import 'package:its19/screens/terms_conditions_page.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:its19/services/error_log_service.dart';
 import 'package:its19/services/hive_database_service.dart';
 import 'package:its19/services/friend_category_service.dart';
 import 'package:its19/services/chat_service.dart';
@@ -29,10 +33,57 @@ import 'package:its19/services/password_hasher.dart';
 import 'package:its19/utils/debug_seed_gate.dart';
 import 'package:its19/utils/app_logger.dart';
 
-void main() async {
-  // Flutter binding'i başlat (dosya sistemi ve async işlemler için gerekli)
-  WidgetsFlutterBinding.ensureInitialized();
-  
+void main() {
+  runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    _installGlobalErrorHandlers();
+    await _startApp();
+  }, (error, stack) {
+    ErrorLogService.record(error, stack, source: 'zone');
+  });
+}
+
+void _installGlobalErrorHandlers() {
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    ErrorLogService.record(
+      details.exception,
+      details.stack ?? StackTrace.empty,
+      source: 'flutter',
+    );
+  };
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    ErrorLogService.record(error, stack, source: 'platform');
+    return true;
+  };
+  if (kReleaseMode) {
+    ErrorWidget.builder = _releaseErrorWidget;
+  }
+}
+
+Widget _releaseErrorWidget(FlutterErrorDetails details) {
+  appLog(details.exceptionAsString());
+  return const Directionality(
+    textDirection: TextDirection.ltr,
+    child: ColoredBox(
+      color: SeyirTokens.neutral50,
+      child: Center(
+        child: Text(
+          'Bir şeyler ters gitti',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: SeyirTokens.neutral900,
+            fontSize: SeyirTokens.typeHeadline,
+            fontWeight: FontWeight.w600,
+            decoration: TextDecoration.none,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _startApp() async {
   // Firebase'i başlat (opsiyonel - Firebase yapılandırması yoksa hata vermez)
   try {
     await Firebase.initializeApp();
@@ -44,6 +95,11 @@ void main() async {
   
   // Hive veritabanını başlat
   await HiveDatabaseService.initialize();
+  try {
+    await ErrorLogService.initialize();
+  } catch (e) {
+    appLog('Hata günlüğü açılamadı: $e');
+  }
   
   // FriendCategoryService'i başlat
   await FriendCategoryService.initialize();

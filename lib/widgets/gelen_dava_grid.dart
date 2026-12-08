@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/hive_database_service.dart';
 import 'ilgililerin_seyir_defteri_widgeti.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Gelen davalar listesini grid yapısında sunar ve her dava için izleme aksiyonu sağlar.
 class GelenDavaGrid extends StatefulWidget {
@@ -97,7 +98,7 @@ class GelenDavaIconTile extends StatelessWidget {
     final caseName = _extractCaseName();
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -113,10 +114,10 @@ class GelenDavaIconTile extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 24,
-            backgroundColor: const Color(0xFF34dfae).withOpacity(0.15),
+            backgroundColor: SeyirTokens.brand.withOpacity(0.15),
             child: const Icon(
               Icons.cases_outlined,
-              color: Color(0xFF34dfae),
+              color: SeyirTokens.brand,
               size: 26,
             ),
           ),
@@ -136,8 +137,8 @@ class GelenDavaIconTile extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton(
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF34dfae),
-                side: const BorderSide(color: Color(0xFF34dfae)),
+                foregroundColor: SeyirTokens.brand,
+                side: const BorderSide(color: SeyirTokens.brand),
                 padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -188,7 +189,7 @@ class GelenDavaIconTile extends StatelessWidget {
           builder: (sheetContext, scrollController) {
             return Container(
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: SeyirTokens.neutral0,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -232,7 +233,7 @@ class _EmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade200),
       ),
@@ -257,7 +258,7 @@ class _EmptyState extends StatelessWidget {
           Text(
             message,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: SeyirTokens.typeBody,
               color: Colors.grey.shade600,
             ),
             textAlign: TextAlign.center,

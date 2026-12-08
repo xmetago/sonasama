@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_pdfview/flutter_pdfview.dart';
 import 'dart:io';
 import 'package:its19/utils/app_logger.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class CustomPdfViewer extends StatefulWidget {
   final String pdfPath;
@@ -76,15 +77,15 @@ class _CustomPdfViewerState extends State<CustomPdfViewer> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: SeyirTokens.neutral0,
       appBar: AppBar(
         title: Text(
           widget.title,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: SeyirTokens.neutral0),
         ),
         backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: SeyirTokens.neutral0,
+        iconTheme: const IconThemeData(color: SeyirTokens.neutral0),
       ),
       body: _buildBody(),
     );

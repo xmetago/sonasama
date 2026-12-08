@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Uzun yorum metinlerini kırpar; gerektiğinde "Daha fazla gör" bağlantısı gösterir.
 class ExpandableCommentText extends StatefulWidget {
@@ -92,7 +93,7 @@ class _ExpandableCommentTextState extends State<ExpandableCommentText> {
                   child: Text(
                     _isExpanded ? widget.collapseLabel : widget.expandLabel,
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: SeyirTokens.typeBody,
                       fontWeight: FontWeight.w600,
                       color: linkColor,
                     ),

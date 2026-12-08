@@ -626,7 +626,7 @@ class _HukumGiftSelectionPageState extends State<HukumGiftSelectionPage> {
                                                 style: FilledButton.styleFrom(
                                                   backgroundColor:
                                                       const Color(0xFF6A1B9A),
-                                                  foregroundColor: Colors.white,
+                                                  foregroundColor: SeyirTokens.neutral0,
                                                   minimumSize: const Size(0, SeyirTokens.tapTarget),
                                                   padding: const EdgeInsets.symmetric(
                                                       vertical: 14),
@@ -787,7 +787,7 @@ class _MasrafCongratsOverlay extends StatelessWidget {
                                 offset: const Offset(8, 14),
                               ),
                               BoxShadow(
-                                color: Colors.white.withValues(alpha: 0.35),
+                                color: SeyirTokens.neutral0.withValues(alpha: 0.35),
                                 blurRadius: 0,
                                 offset: const Offset(-2, -2),
                               ),
@@ -823,7 +823,7 @@ class _MasrafCongratsOverlay extends StatelessWidget {
                         style: theme.textTheme.titleSmall?.copyWith(
                           height: 1.5,
                           fontWeight: FontWeight.w600,
-                          fontSize: 15,
+                          fontSize: SeyirTokens.typeTitle,
                           color: SeyirPalette.of(context).textPrimary,
                         ),
                       ),
@@ -849,7 +849,7 @@ class _MasrafCongratsOverlay extends StatelessWidget {
                               offset: const Offset(3, 7),
                             ),
                             BoxShadow(
-                              color: Colors.white.withValues(alpha: 0.45),
+                              color: SeyirTokens.neutral0.withValues(alpha: 0.45),
                               blurRadius: 0,
                               offset: const Offset(-1.5, -1.5),
                             ),
@@ -859,7 +859,7 @@ class _MasrafCongratsOverlay extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           child: Icon(
                             MdiIcons.giftOutline,
-                            color: Colors.white,
+                            color: SeyirTokens.neutral0,
                             size: 28,
                           ),
                         ),

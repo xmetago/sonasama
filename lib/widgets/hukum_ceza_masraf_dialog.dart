@@ -122,8 +122,8 @@ class _AnimatedGradientButtonState extends State<AnimatedGradientButton>
                   setState(() => _isPressed = false);
                 },
                 borderRadius: BorderRadius.circular(16),
-                splashColor: Colors.white.withOpacity(0.3),
-                highlightColor: Colors.white.withOpacity(0.1),
+                splashColor: SeyirTokens.neutral0.withOpacity(0.3),
+                highlightColor: SeyirTokens.neutral0.withOpacity(0.1),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                   child: Row(
@@ -135,7 +135,7 @@ class _AnimatedGradientButtonState extends State<AnimatedGradientButton>
                           scale: 1.0 + (_glowAnimation.value * 0.1),
                           child: Icon(
                             widget.icon,
-                            color: Colors.white,
+                            color: SeyirTokens.neutral0,
                             size: 28,
                           ),
                         ),
@@ -145,8 +145,8 @@ class _AnimatedGradientButtonState extends State<AnimatedGradientButton>
                         child: Text(
                           widget.label,
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
+                            color: SeyirTokens.neutral0,
+                            fontSize: SeyirTokens.typeTitle,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
                             shadows: [
@@ -349,12 +349,12 @@ class _HukumCezaMasrafDialogState extends State<HukumCezaMasrafDialog>
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: SeyirTokens.neutral0.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       MdiIcons.gavel,
-                      color: Colors.white,
+                      color: SeyirTokens.neutral0,
                       size: 28,
                     ),
                   ),
@@ -366,8 +366,8 @@ class _HukumCezaMasrafDialogState extends State<HukumCezaMasrafDialog>
                         const Text(
                           'Hüküm Verilmeden Önce Zorunludur',
                           style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
+                            color: SeyirTokens.neutral0,
+                            fontSize: SeyirTokens.typeHeadline,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
                             shadows: [
@@ -383,7 +383,7 @@ class _HukumCezaMasrafDialogState extends State<HukumCezaMasrafDialog>
                         Text(
                           widget.rolAdi,
                           style: TextStyle(
-                            color: Colors.white.withOpacity(0.95),
+                            color: SeyirTokens.neutral0.withOpacity(0.95),
                             fontSize: SeyirTokens.typeBody,
                             fontWeight: FontWeight.w500,
                           ),
@@ -400,12 +400,12 @@ class _HukumCezaMasrafDialogState extends State<HukumCezaMasrafDialog>
                       child: Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: SeyirTokens.neutral0.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Icon(
                           Icons.close,
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                           size: 20,
                         ),
                       ),

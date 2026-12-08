@@ -7,6 +7,7 @@ import '../services/hive_database_service.dart';
 import '../utils/map_safety.dart';
 import 'content_report_menu.dart';
 import 'twitter_feed_poll_section.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Twitter/X benzeri post kartı widget'ı
 class TwitterPostCard extends StatelessWidget {
@@ -55,7 +56,7 @@ class TwitterPostCard extends StatelessWidget {
 
     return Container(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         border: Border(
           bottom: BorderSide(color: Colors.grey, width: 0.2),
         ),
@@ -109,7 +110,7 @@ class TwitterPostCard extends StatelessWidget {
                       Text(
                         userName,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: SeyirTokens.typeTitle,
                           fontWeight: FontWeight.bold,
                           color: Colors.black,
                         ),
@@ -117,7 +118,7 @@ class TwitterPostCard extends StatelessWidget {
                       Text(
                         '@$userEmail',
                         style: TextStyle(
-                          fontSize: 15,
+                          fontSize: SeyirTokens.typeTitle,
                           color: Colors.grey[600],
                         ),
                       ),
@@ -140,7 +141,7 @@ class TwitterPostCard extends StatelessWidget {
             Text(
               content,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: SeyirTokens.typeTitle,
                 height: 1.3,
                 color: Colors.black,
               ),
@@ -183,7 +184,7 @@ class TwitterPostCard extends StatelessWidget {
                     icon: FontAwesomeIcons.retweet,
                     count: retweets,
                     isActive: userRetweeted,
-                    activeColor: const Color(0xFF00BA7C),
+                    activeColor: SeyirTokens.engageRetweet,
                     onPressed: onRetweet,
                   ),
                 ),

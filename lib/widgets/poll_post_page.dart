@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'twitter_post_composer.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Anket paylaşımı — tam sayfa route (dialog/sheet çakışması yok).
 class PollPostPage extends StatelessWidget {
@@ -11,9 +12,9 @@ class PollPostPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: SeyirTokens.neutral0,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: SeyirTokens.neutral0,
         foregroundColor: Colors.black,
         elevation: 0,
         centerTitle: true,

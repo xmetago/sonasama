@@ -4,6 +4,7 @@ import '../models/dava_halk_karari_result.dart';
 import '../services/dava_halk_karari_service.dart';
 import '../services/dava_hukum_service.dart';
 import '../services/hive_database_service.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Hüküm alanının hemen altında halk kararını gösteren tablı widget.
 class HalkKarariTabView extends StatefulWidget {
@@ -134,7 +135,7 @@ class _HalkKarariTabViewState extends State<HalkKarariTabView>
       length: 2,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: SeyirTokens.neutral0,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFDCE7E1)),
           boxShadow: [
@@ -170,7 +171,7 @@ class _HalkKarariTabViewState extends State<HalkKarariTabView>
                                 ' Halk Kararı ',
                                 textAlign: TextAlign.left,
                                 style: TextStyle(
-                                  fontSize: 15,
+                                  fontSize: SeyirTokens.typeTitle,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.2,
                                   color: Color(0xFF1B2A23),
@@ -354,7 +355,7 @@ class _HalkKarariTabViewState extends State<HalkKarariTabView>
           Text(
             'Destek: ${result.totalSupport}  •  Kına: ${result.totalCondemn}',
             style: TextStyle(
-              fontSize: 13,
+              fontSize: SeyirTokens.typeBody,
               fontWeight: FontWeight.w600,
               color: Colors.grey.shade900,
             ),
@@ -406,7 +407,7 @@ class _HalkKarariTabViewState extends State<HalkKarariTabView>
                 ? 'Herkes destek veya kınama seçebilir. ${DavaHukumService.hukumSuresiGun} gün dolana kadar seçiminizi değiştirebilirsiniz.'
                 : '${DavaHukumService.hukumSuresiGun} gün doldu. Oylar kilitlendi.',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: SeyirTokens.typeCaption,
               height: 1.35,
               color: canVote ? Colors.grey.shade700 : Colors.orange.shade800,
             ),
@@ -489,7 +490,7 @@ class _HalkKarariTabViewState extends State<HalkKarariTabView>
     final Color borderColor =
         isActive ? color.shade600 : const Color(0xFFDCE7E1);
     final Color backgroundColor =
-        isActive ? color.withOpacity(0.12) : Colors.white;
+        isActive ? color.withOpacity(0.12) : SeyirTokens.neutral0;
 
     return Material(
       color: backgroundColor,
@@ -530,7 +531,7 @@ class _HalkKarariTabViewState extends State<HalkKarariTabView>
               Text(
                 '$count',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: SeyirTokens.typeBody,
                   fontWeight: FontWeight.w800,
                   color: enabled ? color.shade700 : Colors.grey.shade500,
                 ),
@@ -569,7 +570,7 @@ class _HalkKarariTabViewState extends State<HalkKarariTabView>
           Text(
             value,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: SeyirTokens.typeBody,
               fontWeight: FontWeight.bold,
               color: color.shade700,
             ),

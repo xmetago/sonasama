@@ -472,7 +472,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
         } : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: canAdd ? color : AppTheme.dividerColor,
-          foregroundColor: Colors.white,
+          foregroundColor: SeyirTokens.neutral0,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -517,7 +517,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
             '${request['requesterName']} Arkadaşlık İsteği',
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              fontSize: 18,
+              fontSize: SeyirTokens.typeHeadline,
             ),
           ),
           content: Column(
@@ -752,7 +752,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
         child: Text(
           initial,
           style: TextStyle(
-            color: Colors.white,
+            color: SeyirTokens.neutral0,
             fontSize: size * 0.45,
             fontWeight: FontWeight.bold,
           ),
@@ -1585,7 +1585,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
               'Kullanıcıyı Sil',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 18,
+                fontSize: SeyirTokens.typeHeadline,
               ),
             ),
             content: Text(
@@ -1676,7 +1676,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
               'Kullanıcıyı Engelle',
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 18,
+                fontSize: SeyirTokens.typeHeadline,
               ),
             ),
             content: Column(
@@ -1782,7 +1782,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
             borderRadius: BorderRadius.circular(10),
           ), action: SnackBarAction(
             label: 'Engeli Kaldır',
-            textColor: Colors.white,
+            textColor: SeyirTokens.neutral0,
             onPressed: () => _unblockUser(user),
           ));
     } catch (e) {

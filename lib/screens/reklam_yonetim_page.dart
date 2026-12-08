@@ -165,13 +165,13 @@ class _ReklamYonetimPageState extends State<ReklamYonetimPage> {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: Text('Reklam Yönetimi', style: palette.headline(color: Colors.white)),
+        title: Text('Reklam Yönetimi', style: palette.headline(color: SeyirTokens.neutral0)),
         backgroundColor: const Color(0xFF059669),
-        foregroundColor: Colors.white,
+        foregroundColor: SeyirTokens.neutral0,
         actions: [
           if (_authorized)
             IconButton(
-              style: _iconTap(Colors.white),
+              style: _iconTap(SeyirTokens.neutral0),
               icon: const Icon(FeatherIcons.refreshCw),
               onPressed: _loadReklamlar,
               tooltip: 'Yenile',
@@ -282,7 +282,7 @@ class _ReklamYonetimPageState extends State<ReklamYonetimPage> {
           ? FloatingActionButton.extended(
               onPressed: _addNewReklam,
               backgroundColor: const Color(0xFF059669),
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
               extendedPadding: const EdgeInsets.symmetric(
                 horizontal: SeyirTokens.space4,
               ),
@@ -391,7 +391,7 @@ class _ReklamYonetimPageState extends State<ReklamYonetimPage> {
                 : durum == 'pasif'
                     ? Icons.cancel
                     : Icons.edit,
-            color: Colors.white,
+            color: SeyirTokens.neutral0,
           ),
         ),
         title: Text(
@@ -548,36 +548,33 @@ class _ReklamYonetimPageState extends State<ReklamYonetimPage> {
           ElevatedButton(
             onPressed: () async {
               final reklamId = reklam['id'] as String?;
-              if (reklamId != null) {
-                try {
-                  await HiveDatabaseService.deleteReklam(reklamId);
-                  
-                  Navigator.pop(context);
-                  _loadReklamlar();
-                  
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('$reklamBasligi silindi'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Reklam silinirken hata: $e'),
-                        backgroundColor: Colors.red,
-                      ),
-                    );
-                  }
-                }
+              if (reklamId == null) return;
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await HiveDatabaseService.deleteReklam(reklamId);
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                if (!mounted) return;
+                _loadReklamlar();
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text('$reklamBasligi silindi'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              } catch (e) {
+                if (!mounted) return;
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text('Reklam silinirken hata: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
               }
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
             child: const Text('Sil'),
@@ -804,6 +801,7 @@ class _ReklamYonetimPageState extends State<ReklamYonetimPage> {
               ),
               ElevatedButton(
                 onPressed: () async {
+                  final messenger = ScaffoldMessenger.of(context);
                   if (reklamAdiController.text.isEmpty ||
                       reklamBasligiController.text.isEmpty) {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -849,22 +847,20 @@ class _ReklamYonetimPageState extends State<ReklamYonetimPage> {
                   };
                   
                   await HiveDatabaseService.saveReklam(reklamData);
-                  
+                  if (!context.mounted) return;
                   Navigator.pop(context);
+                  if (!mounted) return;
                   _loadReklamlar();
-                  
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(isEdit ? 'Reklam güncellendi' : 'Reklam eklendi'),
-                        backgroundColor: const Color(0xFF059669),
-                      ),
-                    );
-                  }
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(isEdit ? 'Reklam güncellendi' : 'Reklam eklendi'),
+                      backgroundColor: const Color(0xFF059669),
+                    ),
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF059669),
-                  foregroundColor: Colors.white,
+                  foregroundColor: SeyirTokens.neutral0,
                   minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
                 ),
                 child: Text(isEdit ? 'Kaydet' : 'Ekle'),

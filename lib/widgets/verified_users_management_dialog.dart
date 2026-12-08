@@ -49,6 +49,7 @@ class _VerifiedUsersManagementDialogState extends State<VerifiedUsersManagementD
 
     try {
       await VerifiedUsersService.setVerified(judgeName.trim(), verified);
+      if (!mounted) return;
       _loadVerifiedUsers();
       _judgeNameController.clear();
       
@@ -59,13 +60,16 @@ class _VerifiedUsersManagementDialogState extends State<VerifiedUsersManagementD
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Hata: $e')),
       );
     } finally {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 

@@ -253,14 +253,14 @@ class _HaykirislarimPageState extends State<HaykirislarimPage> {
                                     Icon(
                                       Icons.campaign,
                                       size: 18,
-                                      color: isHaykirislarim ? Colors.white : palette.textSecondary,
+                                      color: isHaykirislarim ? SeyirTokens.neutral0 : palette.textSecondary,
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
                                       'HAYKIRIŞLARIM',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: isHaykirislarim ? Colors.white : palette.textSecondary,
+                                        color: isHaykirislarim ? SeyirTokens.neutral0 : palette.textSecondary,
                                         fontWeight: FontWeight.bold,
                                         fontSize: SeyirTokens.typeBody,
                                         letterSpacing: 0.5,
@@ -290,7 +290,7 @@ class _HaykirislarimPageState extends State<HaykirislarimPage> {
                                 decoration: BoxDecoration(
                                   gradient: !isHaykirislarim
                                       ? const LinearGradient(
-                                          colors: [Color(0xFF1A1A1A), Color(0xFF374151)],
+                                          colors: [SeyirTokens.neutral900, SeyirTokens.neutral700],
                                           begin: Alignment.topLeft,
                                           end: Alignment.bottomRight,
                                         )
@@ -316,14 +316,14 @@ class _HaykirislarimPageState extends State<HaykirislarimPage> {
                                     Icon(
                                       Icons.group,
                                       size: 18,
-                                      color: !isHaykirislarim ? Colors.white : palette.textSecondary,
+                                      color: !isHaykirislarim ? SeyirTokens.neutral0 : palette.textSecondary,
                                     ),
                                     const SizedBox(width: 6),
                                     Text(
                                       'KATILDIĞIM',
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
-                                        color: !isHaykirislarim ? Colors.white : palette.textSecondary,
+                                        color: !isHaykirislarim ? SeyirTokens.neutral0 : palette.textSecondary,
                                         fontWeight: FontWeight.bold,
                                         fontSize: SeyirTokens.typeBody,
                                         letterSpacing: 0.5,
@@ -395,7 +395,7 @@ class _HaykirislarimPageState extends State<HaykirislarimPage> {
                                         ),
                                         style: FilledButton.styleFrom(
                                           backgroundColor: Colors.orange.shade600,
-                                          foregroundColor: Colors.white,
+                                          foregroundColor: SeyirTokens.neutral0,
                                           minimumSize: const Size(0, SeyirTokens.tapTarget),
                                         ),
                                       ),

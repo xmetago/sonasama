@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class TutorialCasePage extends StatefulWidget {
   const TutorialCasePage({
@@ -243,18 +244,18 @@ class _CaseHeader extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               'İLK DAVA: ${TutorialCasePage.tutorialDavaAdi.toUpperCase()}',
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              style: const TextStyle(fontSize: SeyirTokens.typeHeadline, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
             Text(
               'Kategori: ${TutorialCasePage.tutorialKategori}\n'
               'Dava açılışı: ${TutorialCasePage.tutorialAcilisTarihiDisplay()}',
-              style: TextStyle(fontSize: 13, color: Colors.grey.shade800, height: 1.35),
+              style: TextStyle(fontSize: SeyirTokens.typeBody, color: Colors.grey.shade800, height: 1.35),
             ),
             const SizedBox(height: 8),
             Text(
               'Benim görevim: $gorev',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: SeyirTokens.typeTitle, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -351,7 +352,7 @@ class _ClosingText extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey.shade300),
       ),
@@ -421,7 +422,7 @@ class _DecisionArea extends StatelessWidget {
           onPressed: onPressed,
           style: ElevatedButton.styleFrom(
             backgroundColor: bgColor,
-            foregroundColor: Colors.white,
+            foregroundColor: SeyirTokens.neutral0,
             elevation: 0,
             padding: const EdgeInsets.symmetric(vertical: _ctaPaddingVertical),
             shape: RoundedRectangleBorder(
@@ -498,7 +499,7 @@ class _DecisionArea extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.transparent,
                   shadowColor: Colors.transparent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: SeyirTokens.neutral0,
                   padding: const EdgeInsets.symmetric(vertical: 18),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(_ctaBorderRadius),

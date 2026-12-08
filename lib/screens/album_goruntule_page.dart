@@ -226,7 +226,7 @@ class _AlbumGoruntulePageState extends State<AlbumGoruntulePage> {
                             return const Center(
                               child: Icon(
                                 Icons.broken_image,
-                                color: Colors.white,
+                                color: SeyirTokens.neutral0,
                                 size: 64,
                               ),
                             );
@@ -235,7 +235,7 @@ class _AlbumGoruntulePageState extends State<AlbumGoruntulePage> {
                       : const Center(
                           child: Icon(
                             Icons.image,
-                            color: Colors.white,
+                            color: SeyirTokens.neutral0,
                             size: 64,
                           ),
                         ),
@@ -252,7 +252,7 @@ class _AlbumGoruntulePageState extends State<AlbumGoruntulePage> {
                 children: [
                   IconButton(
                     tooltip: 'Geri',
-                    style: delilIconButtonStyle(foreground: Colors.white),
+                    style: delilIconButtonStyle(foreground: SeyirTokens.neutral0),
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -260,7 +260,7 @@ class _AlbumGoruntulePageState extends State<AlbumGoruntulePage> {
                     child: Text(
                       title,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                         fontSize: SeyirTokens.typeHeadline,
                         fontWeight: FontWeight.w800,
                       ),
@@ -297,7 +297,7 @@ class _AlbumGoruntulePageState extends State<AlbumGoruntulePage> {
                     Text(
                       '${_currentIndex + 1} / ${_images.length}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                         fontSize: SeyirTokens.typeTitle,
                         fontWeight: FontWeight.bold,
                       ),
@@ -309,7 +309,7 @@ class _AlbumGoruntulePageState extends State<AlbumGoruntulePage> {
                         child: Text(
                           _images[_currentIndex].title!,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: SeyirTokens.neutral0,
                             fontSize: SeyirTokens.typeBody,
                           ),
                           maxLines: 1,

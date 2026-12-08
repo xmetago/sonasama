@@ -59,7 +59,7 @@ class _HukumConsensusBadgeState extends State<HukumConsensusBadge> {
                               ' Çoğunluk Kararı',
                               textAlign: TextAlign.left,
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: SeyirTokens.typeTitle,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.2,
                                 color: SeyirPalette.of(context).textPrimary,
@@ -223,7 +223,7 @@ class _HukumConsensusBadgeState extends State<HukumConsensusBadge> {
                 child: Text(
                   statusText,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontSize: 15,
+                        fontSize: SeyirTokens.typeTitle,
                         fontWeight: FontWeight.w700,
                         color: badgeColor,
                       ),

@@ -49,7 +49,7 @@ class _TestNotificationsPageState extends State<TestNotificationsPage> {
     final inherited = Theme.of(context).textTheme.labelLarge;
     return ElevatedButton.styleFrom(
       backgroundColor: background,
-      foregroundColor: Colors.white,
+      foregroundColor: SeyirTokens.neutral0,
       minimumSize: const Size(double.infinity, SeyirTokens.tapTarget),
       padding: const EdgeInsets.symmetric(vertical: SeyirTokens.space3),
       textStyle: TextStyle(
@@ -103,7 +103,7 @@ class _TestNotificationsPageState extends State<TestNotificationsPage> {
       return Scaffold(
         backgroundColor: palette.surface,
         appBar: AppBar(
-          title: Text('Test Sayfası', style: palette.headline(color: Colors.white)),
+          title: Text('Test Sayfası', style: palette.headline(color: SeyirTokens.neutral0)),
           backgroundColor: orange,
           foregroundColor: palette.onSolid(orange),
         ),
@@ -121,7 +121,7 @@ class _TestNotificationsPageState extends State<TestNotificationsPage> {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: Text('Test Sayfası', style: palette.headline(color: Colors.white)),
+        title: Text('Test Sayfası', style: palette.headline(color: SeyirTokens.neutral0)),
         backgroundColor: orange,
         foregroundColor: palette.onSolid(orange),
       ),

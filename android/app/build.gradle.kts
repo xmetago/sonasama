@@ -85,7 +85,8 @@ android {
 
     lint {
         disable.add("InvalidPackage")
-        checkReleaseBuilds = false
+        checkReleaseBuilds = true
+        abortOnError = false
     }
 }
 

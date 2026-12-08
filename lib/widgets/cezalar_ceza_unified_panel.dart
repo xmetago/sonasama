@@ -511,7 +511,7 @@ class _CezalarCezaUnifiedPanelState extends State<CezalarCezaUnifiedPanel>
               Text(
                 '8-HÜKÜM',
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: SeyirTokens.typeCaption,
                   fontWeight: FontWeight.w800,
                   color: _MahkemeRenkler.accent(context),
                   letterSpacing: 0.2,
@@ -591,7 +591,7 @@ class _CezalarCezaUnifiedPanelState extends State<CezalarCezaUnifiedPanel>
                             (widget.davaId == null || widget.davaId!.trim().isEmpty
                                 ? 'Bu dava için hüküm kaydı yüklemek üzere dava kimliği gerekir. Yargıla ekranındaki görev rozetinden devam edin.'
                                 : 'Bu görev için henüz kayıtlı hüküm metni bulunamadı veya yükleniyor…'),
-                        style: TextStyle(fontSize: 13, height: 1.45, color: SeyirPalette.of(context).textPrimary),
+                        style: TextStyle(fontSize: SeyirTokens.typeBody, height: 1.45, color: SeyirPalette.of(context).textPrimary),
                       ),
                     ),
                   ),
@@ -911,7 +911,7 @@ class _CezalarCezaUnifiedPanelState extends State<CezalarCezaUnifiedPanel>
                               '|| Dava Künyesi ||',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 15,
+                                fontSize: SeyirTokens.typeTitle,
                                 fontWeight: FontWeight.w800,
                                 letterSpacing: 0.2,
                                 color: SeyirPalette.of(context).textPrimary,

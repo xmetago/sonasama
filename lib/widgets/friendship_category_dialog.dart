@@ -66,12 +66,12 @@ class FriendshipCategoryDialog extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: SeyirTokens.neutral0.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: const Icon(
                         Icons.person_add,
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                         size: 20,
                       ),
                     ),
@@ -83,7 +83,7 @@ class FriendshipCategoryDialog extends StatelessWidget {
                           Text(
                             targetUser.judgeName,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: SeyirTokens.neutral0,
                               fontSize: SeyirTokens.typeTitle,
                               fontWeight: FontWeight.bold,
                             ),
@@ -231,7 +231,7 @@ class FriendshipCategoryDialog extends StatelessWidget {
               color: canSelect ? null : palette.surfaceMuted,
               borderRadius: BorderRadius.circular(16),
               border: isCurrentCategory
-                  ? Border.all(color: Colors.white, width: 2)
+                  ? Border.all(color: SeyirTokens.neutral0, width: 2)
                   : null,
               boxShadow: canSelect ? [
                 BoxShadow(
@@ -250,14 +250,14 @@ class FriendshipCategoryDialog extends StatelessWidget {
                      child: Icon(
                        category['icon'] as IconData,
                        size: 40,
-                       color: Colors.white.withOpacity(0.1),
+                       color: SeyirTokens.neutral0.withOpacity(0.1),
                      ),
                    ),
                  if (isCurrentCategory)
                    Positioned(
                      top: 8,
                      right: 8,
-                     child: Icon(Icons.check_circle, color: Colors.white, size: 18),
+                     child: Icon(Icons.check_circle, color: SeyirTokens.neutral0, size: 18),
                    ),
 
                                  // İçerik
@@ -273,25 +273,25 @@ class FriendshipCategoryDialog extends StatelessWidget {
                            Container(
                              padding: const EdgeInsets.all(6),
                              decoration: BoxDecoration(
-                               color: Colors.white.withOpacity(0.2),
+                               color: SeyirTokens.neutral0.withOpacity(0.2),
                                borderRadius: BorderRadius.circular(6),
                              ),
                              child: Icon(
                                category['icon'] as IconData,
-                               color: Colors.white,
+                               color: SeyirTokens.neutral0,
                                size: 16,
                              ),
                            ),
                            Container(
                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                              decoration: BoxDecoration(
-                               color: Colors.white.withOpacity(0.2),
+                               color: SeyirTokens.neutral0.withOpacity(0.2),
                                borderRadius: BorderRadius.circular(8),
                              ),
                              child: Text(
                                limitText,
                                style: const TextStyle(
-                                 color: Colors.white,
+                                 color: SeyirTokens.neutral0,
                                  fontSize: SeyirTokens.typeCaption,
                                  fontWeight: FontWeight.bold,
                                ),
@@ -306,7 +306,7 @@ class FriendshipCategoryDialog extends StatelessWidget {
                        Text(
                          category['title'] as String,
                          style: const TextStyle(
-                           color: Colors.white,
+                           color: SeyirTokens.neutral0,
                            fontSize: SeyirTokens.typeBody,
                            fontWeight: FontWeight.bold,
                          ),
@@ -318,7 +318,7 @@ class FriendshipCategoryDialog extends StatelessWidget {
                        Text(
                          category['description'] as String,
                          style: TextStyle(
-                           color: Colors.white.withOpacity(0.8),
+                           color: SeyirTokens.neutral0.withOpacity(0.8),
                            fontSize: SeyirTokens.typeCaption,
                          ),
                          maxLines: 1,
@@ -338,7 +338,7 @@ class FriendshipCategoryDialog extends StatelessWidget {
                     child: const Center(
                       child: Icon(
                         Icons.lock,
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                         size: 24,
                       ),
                     ),

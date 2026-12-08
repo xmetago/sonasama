@@ -156,7 +156,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                             onPressed: () {},
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green,
-                              foregroundColor: Colors.white,
+                              foregroundColor: SeyirTokens.neutral0,
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               textStyle: const TextStyle(
                                 fontSize: SeyirTokens.typeCaption,

@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../widgets/masraflar_case_card.dart';
 import 'package:its19/utils/app_logger.dart';
 export '../widgets/masraflar_case_card.dart' show Dava, FiveCardCaseInformation;
+import 'package:its19/theme/seyir_tokens.dart';
 
 // Masraflar Sayfası
 class MasraflarPage extends StatefulWidget {
@@ -311,7 +312,7 @@ class _MasraflarPageState extends State<MasraflarPage> {
                                 style: ElevatedButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                   backgroundColor: Colors.lightGreen, // Buton arka plan rengi
-                                  foregroundColor: Colors.white, // Yazı rengi
+                                  foregroundColor: SeyirTokens.neutral0, // Yazı rengi
                                   textStyle: const TextStyle(fontSize: 12),
                                   minimumSize: const Size(60, 30),
                                 ),
@@ -414,7 +415,7 @@ class InstaAdCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               adTitle,
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.black87),
+                              style: const TextStyle(fontSize: SeyirTokens.typeBody, fontWeight: FontWeight.bold, color: Colors.black87),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -456,7 +457,7 @@ class InstaAdCard extends StatelessWidget {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF0095f6),
-                  foregroundColor: Colors.white,
+                  foregroundColor: SeyirTokens.neutral0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                   padding: const EdgeInsets.symmetric(vertical: 10),
                 ),

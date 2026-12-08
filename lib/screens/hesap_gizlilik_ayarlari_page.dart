@@ -813,7 +813,7 @@ class _HesapGizlilikAyarlariPageState extends State<HesapGizlilikAyarlariPage> {
   }
 
   Color _tealBorder(SeyirPalette palette) {
-    return palette.isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E);
+    return palette.isDark ? const Color(0xFF5EEAD4) : SeyirTokens.sectionPenaltyVote;
   }
 
   TextStyle _inputStyle(SeyirPalette palette) {
@@ -950,7 +950,7 @@ class _HesapGizlilikAyarlariPageState extends State<HesapGizlilikAyarlariPage> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.photo_library, color: Color(0xFF2563EB)),
+                leading: const Icon(Icons.photo_library, color: SeyirTokens.sectionPeople),
                 title: const Text('Galeriden Seç'),
                 onTap: () {
                   Navigator.pop(context);

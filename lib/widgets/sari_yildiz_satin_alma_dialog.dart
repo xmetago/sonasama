@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/play_billing_service.dart';
 import '../services/star_purchase_credit.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// KURAL 4: Sarı yıldız satın alma süreci.
 ///
@@ -166,7 +167,7 @@ class _SariYildizSatinAlmaDialogState extends State<SariYildizSatinAlmaDialog> {
                     color: Colors.amber.shade100,
                     shape: BoxShape.circle,
                   ),
-                  child: const Text('🟡', style: TextStyle(fontSize: 22)),
+                  child: const Text('🟡', style: TextStyle(fontSize: SeyirTokens.typeDisplay)),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -272,7 +273,7 @@ class _SariYildizSatinAlmaDialogState extends State<SariYildizSatinAlmaDialog> {
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: SeyirTokens.neutral0,
                             ),
                           )
                         : const Icon(Icons.shopping_cart_checkout),
@@ -283,7 +284,7 @@ class _SariYildizSatinAlmaDialogState extends State<SariYildizSatinAlmaDialog> {
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange.shade700,
-                      foregroundColor: Colors.white,
+                      foregroundColor: SeyirTokens.neutral0,
                       minimumSize: const Size(0, 48),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       padding: const EdgeInsets.symmetric(
@@ -327,7 +328,7 @@ class _PaketSecimKarti extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: secili ? Colors.orange.shade50 : Colors.white,
+      color: secili ? Colors.orange.shade50 : SeyirTokens.neutral0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(

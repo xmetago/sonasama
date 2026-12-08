@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 // Dava modeli (dava_ac_page.dart ile uyumlu)
 class Dava {
@@ -93,7 +94,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: [
-                      Colors.white,
+                      SeyirTokens.neutral0,
                       Colors.grey.withOpacity(0.02),
                     ],
                   ),
@@ -549,7 +550,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                               Text(
                                 isExpanded ? 'Detayları Gizle' : 'Detayları Göster',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: SeyirTokens.typeBody,
                                   color: Colors.blue[700],
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -587,7 +588,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: SeyirTokens.neutral0,
                                   borderRadius: BorderRadius.circular(8),
                                   border: Border.all(
                                     color: Colors.blue.withOpacity(0.2),
@@ -647,7 +648,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                                           child: Text(
                                             'ID: ${widget.dava.id}',
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: SeyirTokens.typeCaption,
                                               color: Colors.grey[600],
                                               fontFamily: 'monospace',
                                             ),
@@ -678,7 +679,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                                           child: Text(
                                             'Dava Açıldı',
                                             style: TextStyle(
-                                              fontSize: 11,
+                                              fontSize: SeyirTokens.typeCaption,
                                               fontWeight: FontWeight.bold,
                                               color: Colors.green[600],
                                             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:its19/screens/actigim_davalar_page.dart';
 import 'fireworks_celebration_widget.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Dava başarıyla açıldığında gösterilen onay dialog'u.
 class DavaOpenedSuccessDialog extends StatelessWidget {
@@ -56,7 +57,7 @@ class DavaOpenedSuccessDialog extends StatelessWidget {
           width: w,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            color: Colors.white,
+            color: SeyirTokens.neutral0,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.1),
@@ -93,9 +94,9 @@ class DavaOpenedSuccessDialog extends StatelessWidget {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.white.withOpacity(0.0),
-                          Colors.white.withOpacity(0.75),
-                          Colors.white,
+                          SeyirTokens.neutral0.withOpacity(0.0),
+                          SeyirTokens.neutral0.withOpacity(0.75),
+                          SeyirTokens.neutral0,
                         ],
                         stops: const [0.0, 0.45, 1.0],
                       ),
@@ -251,7 +252,7 @@ class DavaOpenedSuccessDialog extends StatelessWidget {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green.shade600,
-                              foregroundColor: Colors.white,
+                              foregroundColor: SeyirTokens.neutral0,
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),

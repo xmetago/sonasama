@@ -3,6 +3,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 
 import '../services/masraf_onay_service.dart';
 import 'sari_yildiz_satin_alma_dialog.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// KURAL SETİ'ni eksiksiz uygulayan akıllı panel.
 ///
@@ -587,11 +588,11 @@ class _GradientButtonState extends State<_GradientButton>
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: widget.enabled
-                              ? Colors.white.withOpacity(0.25)
+                              ? SeyirTokens.neutral0.withOpacity(0.25)
                               : Colors.grey.withOpacity(0.2),
                           border: Border.all(
                             color: widget.enabled
-                                ? Colors.white.withOpacity(0.8)
+                                ? SeyirTokens.neutral0.withOpacity(0.8)
                                 : Colors.grey.withOpacity(0.5),
                             width: 1.2,
                           ),
@@ -603,7 +604,7 @@ class _GradientButtonState extends State<_GradientButton>
                                 height: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: SeyirTokens.neutral0,
                                 ),
                               )
                             : SizedBox(
@@ -620,7 +621,7 @@ class _GradientButtonState extends State<_GradientButton>
                                           Icons.warning_amber_rounded,
                                           size: 11,
                                           color: widget.enabled
-                                              ? Colors.white
+                                              ? SeyirTokens.neutral0
                                               : Colors.grey.shade600,
                                         ),
                                       ),
@@ -639,7 +640,7 @@ class _GradientButtonState extends State<_GradientButton>
                                           widget.icon,
                                           size: 20,
                                           color: widget.enabled
-                                              ? Colors.white
+                                              ? SeyirTokens.neutral0
                                               : Colors.grey.shade600,
                                         ),
                                       ),
@@ -656,7 +657,7 @@ class _GradientButtonState extends State<_GradientButton>
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                             color: widget.enabled
-                                ? Colors.white
+                                ? SeyirTokens.neutral0
                                 : Colors.grey.shade600,
                             shadows: widget.enabled
                                 ? <Shadow>[

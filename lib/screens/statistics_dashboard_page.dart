@@ -799,7 +799,7 @@ class _StatisticsDashboardPageState extends State<StatisticsDashboardPage> {
                                 SnackBar(
                                   content: Row(
                                     children: [
-                                      const Icon(Icons.check_circle, color: Colors.white),
+                                      const Icon(Icons.check_circle, color: SeyirTokens.neutral0),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text('"${insight.title}" seyir defterinize eklendi'),
@@ -827,7 +827,7 @@ class _StatisticsDashboardPageState extends State<StatisticsDashboardPage> {
                                 SnackBar(
                                   content: Row(
                                     children: [
-                                      const Icon(Icons.error, color: Colors.white),
+                                      const Icon(Icons.error, color: SeyirTokens.neutral0),
                                       const SizedBox(width: 8),
                                       Expanded(
                                         child: Text('Hata: ${e.toString()}'),
@@ -850,7 +850,7 @@ class _StatisticsDashboardPageState extends State<StatisticsDashboardPage> {
                         style: ElevatedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
+                          foregroundColor: SeyirTokens.neutral0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -1248,7 +1248,7 @@ class _SummaryCard extends StatelessWidget {
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: SeyirTokens.typeCaption,
                   color: SeyirPalette.of(context).textSecondary,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1462,9 +1462,9 @@ class _CaseTile extends StatelessWidget {
                       child: Text(
                         badge!,
                         style: const TextStyle(
-                          fontSize: 11,
+                          fontSize: SeyirTokens.typeCaption,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                         ),
                       ),
                     ),
@@ -1578,7 +1578,7 @@ class _DetailStatCard extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: SeyirTokens.typeCaption,
               color: SeyirPalette.of(context).textSecondary,
               fontWeight: FontWeight.w500,
             ),

@@ -51,7 +51,7 @@ class DavetCard extends StatelessWidget {
                     child: Text(
                       davet['groupName'] ?? 'Davet',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                         fontSize: SeyirTokens.typeCaption,
                         fontWeight: FontWeight.bold,
                       ),

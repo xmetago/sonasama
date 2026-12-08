@@ -105,7 +105,7 @@ class HukumSentimentSelector extends StatelessWidget {
                 sentiment.icon,
                 size: 28,
                 color: isSelected
-                    ? Colors.white
+                    ? SeyirTokens.neutral0
                     : (disabled ? baseColor.withOpacity(0.5) : baseColor),
               ),
               const SizedBox(width: 10),
@@ -119,7 +119,7 @@ class HukumSentimentSelector extends StatelessWidget {
                       style: Theme.of(context).textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: isSelected
-                                ? Colors.white
+                                ? SeyirTokens.neutral0
                                 : (disabled ? baseColor.withOpacity(0.6) : baseColor),
                           ),
                     ),
@@ -131,7 +131,7 @@ class HukumSentimentSelector extends StatelessWidget {
                             : 'Davalı Haklı',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: isSelected
-                                  ? Colors.white.withOpacity(0.9)
+                                  ? SeyirTokens.neutral0.withOpacity(0.9)
                                   : (disabled
                                       ? Colors.grey.shade500
                                       : Colors.grey.shade700),

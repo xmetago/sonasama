@@ -405,7 +405,7 @@ class _ChatPageState extends State<ChatPage> {
                       child: Text(
                         'SOHBETLER (${friends.length}/19)',
                         textAlign: TextAlign.center,
-                        style: palette.title(color: Colors.white),
+                        style: palette.title(color: SeyirTokens.neutral0),
                       ),
                     ),
                   ),

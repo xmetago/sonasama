@@ -20,6 +20,7 @@ import 'expandable_comment_text.dart';
 import 'masraf_onay_panel.dart';
 import 'rol_hukum_kartlari_section.dart';
 import 'package:its19/utils/app_logger.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 Map<String, Map<String, dynamic>> _mergeKatildigimHukumlerGroupedMaps(
   List<Map<String, Map<String, dynamic>>> parts,
@@ -531,7 +532,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 child: Container(
                   margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: SeyirTokens.neutral0,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: const Color(0xFFDDE9E2),
@@ -675,7 +676,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                                   Container(
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
+                                      color: SeyirTokens.neutral0,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: Colors.green.withOpacity(0.2),
@@ -707,7 +708,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                                         Text(
                                           widget.davaData['davaKonusu'] ?? '',
                                           style: const TextStyle(
-                                            fontSize: 13,
+                                            fontSize: SeyirTokens.typeBody,
                                             color: Colors.black87,
                                             height: 1.5,
                                           ),
@@ -826,7 +827,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                                         child: Text(
                                           'ID: ${widget.davaData['id'] ?? widget.davaData['davaId'] ?? 'Bilinmeyen'}',
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: SeyirTokens.typeCaption,
                                             color: Colors.grey.shade600,
                                             fontFamily: 'monospace',
                                           ),
@@ -868,7 +869,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: kunyeBorder),
       ),
@@ -889,7 +890,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                         '|| Dava Künyesi ||',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: SeyirTokens.typeTitle,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.2,
                           color: Color(0xFF1B2A23),
@@ -923,7 +924,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                           Text(
                             isActive ? 'Aktif' : 'Beklemede',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: SeyirTokens.typeCaption,
                               fontWeight: FontWeight.w800,
                               color: isActive
                                   ? Colors.green.shade700
@@ -1233,7 +1234,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           Text(
             '$count',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: SeyirTokens.typeHeadline,
               fontWeight: FontWeight.bold,
               color: displayColor,
             ),
@@ -1311,7 +1312,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: SeyirTokens.neutral0,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: cardColor.withOpacity(0.2),
@@ -1333,7 +1334,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                   Text(
                     hukumAciklamasi,
                     style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: SeyirTokens.typeBody,
                       color: Colors.black87,
                       height: 1.5,
                     ),
@@ -1519,7 +1520,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 Text(
                   '$count',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: SeyirTokens.typeCaption,
                     fontWeight: FontWeight.w600,
                     color: iconColor,
                   ),
@@ -2095,7 +2096,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: isEnabled ? Colors.white : Colors.grey.shade600,
+                            color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                           ),
                         ),
                       ),
@@ -2107,7 +2108,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isEnabled ? Colors.white : Colors.grey.shade600,
+                      color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -2243,13 +2244,13 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: isEnabled ? Colors.white.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
+                          color: isEnabled ? SeyirTokens.neutral0.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
                           MdiIcons.giftOpenOutline,
                           size: 24,
-                          color: isEnabled ? Colors.white : Colors.grey.shade600,
+                          color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -2259,7 +2260,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: isEnabled ? Colors.white : Colors.grey.shade600,
+                            color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                           ),
                         ),
                       ),
@@ -2326,7 +2327,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isEnabled ? Colors.white : Colors.grey.shade600,
+                      color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -2360,10 +2361,10 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       duration: const Duration(milliseconds: 140),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: isEnabled ? Colors.white.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
+        color: isEnabled ? SeyirTokens.neutral0.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isEnabled ? Colors.white.withOpacity(0.85) : Colors.grey.withOpacity(0.5),
+          color: isEnabled ? SeyirTokens.neutral0.withOpacity(0.85) : Colors.grey.withOpacity(0.5),
           width: 1.2,
         ),
       ),
@@ -2380,7 +2381,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 child: Icon(
                   Icons.warning_amber_rounded,
                   size: 11,
-                  color: isEnabled ? Colors.white : Colors.grey.shade600,
+                  color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                 ),
               ),
             ),
@@ -2396,7 +2397,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 child: Icon(
                   icon,
                   size: 18,
-                  color: isEnabled ? Colors.white : Colors.grey.shade600,
+                  color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                 ),
               ),
             ),
@@ -2436,13 +2437,13 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: isEnabled ? Colors.white.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
+                color: isEnabled ? SeyirTokens.neutral0.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 MdiIcons.giftOpenOutline,
                 size: 24,
-                color: isEnabled ? Colors.white : Colors.grey.shade600,
+                color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
               ),
             ),
             const SizedBox(width: 10),
@@ -2452,7 +2453,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: isEnabled ? Colors.white : Colors.grey.shade600,
+                  color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                 ),
               ),
             ),
@@ -2514,7 +2515,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red.shade700,
-                foregroundColor: Colors.white,
+                foregroundColor: SeyirTokens.neutral0,
               ),
               child: const Text('Onayla'),
             ),
@@ -2573,7 +2574,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.purple.shade700,
-                foregroundColor: Colors.white,
+                foregroundColor: SeyirTokens.neutral0,
               ),
               child: const Text('Onayla'),
             ),
@@ -2803,7 +2804,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 child: const Icon(
                   Icons.comment,
                   size: 20,
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                 ),
               ),
               const SizedBox(width: 12),
@@ -2824,7 +2825,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                       Text(
                         _formatCommentDate(yorumTarihi),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: SeyirTokens.typeCaption,
                           color: Colors.blue.shade600,
                           fontStyle: FontStyle.italic,
                         ),
@@ -2839,14 +2840,14 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.blue.shade200),
             ),
             child: ExpandableCommentText(
               text: yorumMetni,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: SeyirTokens.typeBody,
                 color: Colors.black87,
                 height: 1.4,
               ),
@@ -2932,7 +2933,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                 child: Icon(
                   MdiIcons.fileCheck,
                   size: 20,
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                 ),
               ),
               const SizedBox(width: 12),
@@ -2980,7 +2981,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.green.shade200),
             ),
@@ -2989,7 +2990,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                   ? '${userHukum.substring(0, 150)}...' 
                   : userHukum,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: SeyirTokens.typeBody,
                 color: Colors.black87,
                 height: 1.4,
               ),
@@ -3117,7 +3118,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                     child: Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: Colors.green.shade200),
                       ),
@@ -3141,18 +3142,18 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
                         Navigator.of(context).pop();
                         _navigateToSekizHukumPage();
                       },
-                      icon: const Icon(Icons.edit, color: Colors.white),
+                      icon: const Icon(Icons.edit, color: SeyirTokens.neutral0),
                       label: const Text(
                         'Kararı Düzenle',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green.shade700,
-                        foregroundColor: Colors.white,
+                        foregroundColor: SeyirTokens.neutral0,
                         padding: const EdgeInsets.symmetric(vertical: 16),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),

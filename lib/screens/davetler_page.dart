@@ -280,6 +280,7 @@ class _DavetlerPageState extends State<DavetlerPage> {
       }
     } catch (_) {}
 
+    if (!mounted) return;
     setState(() {
       final targetId = (davet['davaId'] ?? davet['id'])?.toString();
       davetler.removeWhere((e) =>
@@ -479,6 +480,7 @@ class _DavetlerPageState extends State<DavetlerPage> {
               
               // ✅ Katıldığım HAYKIR'lar sayfasından da kaldır
               await HiveDatabaseService.removeKatildigimHaykir(widget.userEmail!, haykirId);
+              if (!mounted) return;
               
               showAppSnack(context, '🔄 HAYKIR paylaşımı geri alındı: ${davet['davaAdi'] ?? davet['haykirAdi'] ?? 'HAYKIR'}', backgroundColor: Colors.grey, duration: const Duration(seconds: 2));
             } catch (e) {
@@ -509,12 +511,14 @@ class _DavetlerPageState extends State<DavetlerPage> {
             
             // ✅ HAYKIR için Katıldığım HAYKIR'lar sayfasına ekle
             await _addToKatildigimHaykirler(davet);
+            if (!mounted) return;
             
             showAppSnack(context, '🔄 HAYKIR daveti Seyir Defteri\'nde paylaşıldı ve Katıldığım HAYKIR\'lar\'a eklendi: ${davet['davaAdi'] ?? davet['haykirAdi'] ?? 'HAYKIR'}', backgroundColor: Colors.orange, duration: const Duration(seconds: 3));
           }
         }
       } catch (e) {
         appLog('❌ HAYKIR retweet hatası: $e');
+        if (!mounted) return;
         showAppSnack(context, '❌ HAYKIR paylaşım hatası: $e', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
       }
       return;
@@ -537,6 +541,7 @@ class _DavetlerPageState extends State<DavetlerPage> {
           
           // ✅ Katıldığım Davalar sayfasından da kaldır
           await HiveDatabaseService.removeKatildigimDava(widget.userEmail!, davaId);
+          if (!mounted) return;
           
           showAppSnack(context, '🔄 Davet paylaşımı geri alındı: ${davet['davaAdi']}', backgroundColor: Colors.grey, duration: const Duration(seconds: 2));
         } else {
@@ -563,15 +568,18 @@ class _DavetlerPageState extends State<DavetlerPage> {
           
           // ✅ YENİ: Katıldığım Davalar sayfasına da ekle
           await _addToKatildigimDavalar(davet);
+          if (!mounted) return;
           
           showAppSnack(context, '🔄 Davet Seyir Defteri\'nde paylaşıldı ve Katıldığım Davalar\'a eklendi: ${davet['davaAdi']}', backgroundColor: const Color(0xFF10B981), duration: const Duration(seconds: 3));
         }
       } else {
         appLog('⚠️ Dava ID bulunamadı, Seyir Defteri\'ne eklenemedi');
+        if (!mounted) return;
         showAppSnack(context, '⚠️ Dava ID bulunamadı, paylaşılamadı', backgroundColor: Colors.orange, duration: Duration(seconds: 2));
       }
     } catch (e) {
       appLog('❌ Seyir Defteri paylaşım hatası: $e');
+      if (!mounted) return;
       showAppSnack(context, '❌ Paylaşım hatası: $e', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
     }
   }
@@ -1126,7 +1134,7 @@ class _DavetEtListesiSayfasiState extends State<DavetEtListesiSayfasi> {
             end: Alignment.bottomCenter,
             colors: [
               Colors.grey[50]!,
-              Colors.white,
+              SeyirTokens.neutral0,
             ],
           ),
         ),

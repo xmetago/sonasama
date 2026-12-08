@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 
 import '../screens/yargila_page.dart' hide Dava, FiveCardCaseInformation, DashedLinePainter;
+import 'package:its19/theme/seyir_tokens.dart';
 
 // Model class for Dava
 class Dava {
@@ -158,7 +159,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green,
-                              foregroundColor: Colors.white,
+                              foregroundColor: SeyirTokens.neutral0,
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
                               minimumSize: const Size(60, 30),

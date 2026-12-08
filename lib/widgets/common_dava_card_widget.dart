@@ -3,6 +3,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import '../widgets/countdown_timer_widget.dart';
 import '../services/dava_timer_service.dart';
 import '../utils/app_theme.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Ortak dava kartı widget'ı - Gelen Davalar ve Katıldığım Davalar için
 class CommonDavaCardWidget extends StatelessWidget {
@@ -56,7 +57,7 @@ class CommonDavaCardWidget extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Colors.white,
+              SeyirTokens.neutral0,
               Colors.grey.shade50,
             ],
           ),

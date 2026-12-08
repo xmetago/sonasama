@@ -294,7 +294,7 @@ class _RolHukumKartlariSectionState extends State<RolHukumKartlariSection> {
                       hasHukum ? Colors.green.shade700 : Colors.grey.shade600,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, color: Colors.white, size: 24),
+                child: Icon(icon, color: SeyirTokens.neutral0, size: 24),
               ),
             ),
           ),
@@ -438,7 +438,7 @@ class _RolHukumKartlariSectionState extends State<RolHukumKartlariSection> {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(32),
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                   boxShadow: <BoxShadow>[
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.2),
@@ -470,7 +470,7 @@ class _RolHukumKartlariSectionState extends State<RolHukumKartlariSection> {
                               Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: SeyirTokens.neutral0,
                                   shape: BoxShape.circle,
                                   border: Border.all(
                                     color: sentimentColor.withValues(
@@ -493,9 +493,9 @@ class _RolHukumKartlariSectionState extends State<RolHukumKartlariSection> {
                                     Text(
                                       canonical.toUpperCase(),
                                       style: const TextStyle(
-                                        fontSize: 18,
+                                        fontSize: SeyirTokens.typeHeadline,
                                         fontWeight: FontWeight.w900,
-                                        color: Color(0xFF1A1A1A),
+                                        color: SeyirTokens.neutral900,
                                         letterSpacing: -0.5,
                                       ),
                                       overflow: TextOverflow.ellipsis,
@@ -684,7 +684,7 @@ class _RolHukumKartlariSectionState extends State<RolHukumKartlariSection> {
                 SelectableText(
                   value,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: SeyirTokens.typeTitle,
                     color: SeyirPalette.of(context).textPrimary,
                     height: 1.5,
                     fontWeight: FontWeight.w500,
@@ -802,7 +802,7 @@ class _RolHukumKartlariSectionState extends State<RolHukumKartlariSection> {
       SnackBar(
         content: Row(
           children: <Widget>[
-            Icon(icon, color: Colors.white, size: 20),
+            Icon(icon, color: SeyirTokens.neutral0, size: 20),
             const SizedBox(width: 12),
             Expanded(child: Text(message)),
           ],

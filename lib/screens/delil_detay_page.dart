@@ -479,7 +479,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
           label: const Text('Tam Ekran Görüntüle'),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.blue,
-            foregroundColor: Colors.white,
+            foregroundColor: SeyirTokens.neutral0,
           ),
         ),
       ],
@@ -516,11 +516,11 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.video_library, size: 48, color: Colors.white),
+                      Icon(Icons.video_library, size: 48, color: SeyirTokens.neutral0),
                       SizedBox(height: 8),
                       Text(
                         'Video Önizlemesi',
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(color: SeyirTokens.neutral0),
                       ),
                     ],
                   ),
@@ -537,7 +537,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
                   onPressed: () => _openVideoPlayer(),
                   icon: const Icon(
                     Icons.play_arrow,
-                    color: Colors.white,
+                    color: SeyirTokens.neutral0,
                     size: 48,
                   ),
                 ),
@@ -555,7 +555,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
                 label: const Text('Videoyu Oynat'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red,
-                  foregroundColor: Colors.white,
+                  foregroundColor: SeyirTokens.neutral0,
                 ),
               ),
             ),
@@ -566,7 +566,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
               label: const Text('Bilgi'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
+                foregroundColor: SeyirTokens.neutral0,
               ),
             ),
           ],
@@ -629,7 +629,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
                     onPressed: () => _openPdfViewer(),
                     icon: const Icon(
                       Icons.open_in_new,
-                      color: Colors.white,
+                      color: SeyirTokens.neutral0,
                       size: 24,
                     ),
                   ),
@@ -648,7 +648,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
                 label: const Text('PDF\'i Aç'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.orange,
-                  foregroundColor: Colors.white,
+                  foregroundColor: SeyirTokens.neutral0,
                 ),
               ),
             ),
@@ -659,7 +659,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
               label: const Text('Bilgi'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.blue,
-                foregroundColor: Colors.white,
+                foregroundColor: SeyirTokens.neutral0,
               ),
             ),
           ],
@@ -708,7 +708,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
           label: const Text('Linki Aç'),
           style: ElevatedButton.styleFrom(
             backgroundColor: Colors.green,
-            foregroundColor: Colors.white,
+            foregroundColor: SeyirTokens.neutral0,
           ),
         ),
       ],
@@ -761,7 +761,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
           appBar: AppBar(
             title: Text(_evidence.title),
             backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
+            foregroundColor: SeyirTokens.neutral0,
           ),
           body: Container(
             color: Colors.black,
@@ -1007,6 +1007,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
         
         if (result) {
           appLog('✅ Link başarıyla açıldı');
+          if (!mounted) return;
           showAppSnack(
           context,
           '✅ Link açıldı',
@@ -1015,6 +1016,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
         );
         } else {
           appLog('❌ Link açılamadı');
+          if (!mounted) return;
           showAppSnack(
           context,
           '❌ Link açılamadı',
@@ -1023,6 +1025,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
         }
       } else {
         appLog('❌ URL açılamaz');
+        if (!mounted) return;
         showAppSnack(
           context,
           '❌ Bu link açılamaz: ${_evidence.url}',
@@ -1031,6 +1034,7 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
       }
     } catch (e) {
       appLog('❌ Link açılırken hata: $e');
+      if (!mounted) return;
       showAppSnack(
           context,
           '❌ Link açılırken hata: $e',

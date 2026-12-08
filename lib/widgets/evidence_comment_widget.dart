@@ -817,7 +817,7 @@ class _CommentDialogState extends State<_CommentDialog> {
           onPressed: _isSaving ? null : _saveComment,
           style: ElevatedButton.styleFrom(
             backgroundColor: widget.role.color,
-            foregroundColor: Colors.white,
+            foregroundColor: SeyirTokens.neutral0,
           ),
           child: _isSaving
               ? const SizedBox(
@@ -825,7 +825,7 @@ class _CommentDialogState extends State<_CommentDialog> {
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    valueColor: AlwaysStoppedAnimation<Color>(SeyirTokens.neutral0),
                   ),
                 )
               : Text(widget.hasComment ? 'Güncelle' : 'Kaydet'),
@@ -963,6 +963,7 @@ class _CommentDialogState extends State<_CommentDialog> {
         );
         widget.onCommentSaved();
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['error'] ?? 'Yorum kaydedilemedi'),
@@ -971,6 +972,7 @@ class _CommentDialogState extends State<_CommentDialog> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Hata: $e'),

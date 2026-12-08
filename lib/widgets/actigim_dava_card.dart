@@ -21,6 +21,7 @@ import 'countdown_timer_widget.dart';
 import 'masraf_onay_panel.dart';
 import 'rol_hukum_kartlari_section.dart';
 import 'package:its19/utils/app_logger.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class ActigimDavaCard extends StatefulWidget {
   final Dava dava;
@@ -517,7 +518,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
             child: Container(
               margin: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: SeyirTokens.neutral0,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: const Color(0xFFDDE9E2),
@@ -643,7 +644,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: SeyirTokens.neutral0,
                                   borderRadius: BorderRadius.circular(12),
                                   border: Border.all(
                                     color: const Color(0xFFDCE7E1),
@@ -675,7 +676,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                                     Text(
                                       widget.dava.davaKonusu,
                                       style: const TextStyle(
-                                        fontSize: 13,
+                                        fontSize: SeyirTokens.typeBody,
                                         color: Colors.black87,
                                         height: 1.5,
                                       ),
@@ -795,7 +796,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                                     child: Text(
                                       'ID: ${widget.dava.id}',
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: SeyirTokens.typeCaption,
                                         color: Colors.grey.shade600,
                                         fontFamily: 'monospace',
                                       ),
@@ -828,7 +829,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: kunyeBorder),
       ),
@@ -856,7 +857,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                         '|| Dava Künyesi ||',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          fontSize: 15,
+                          fontSize: SeyirTokens.typeTitle,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.2,
                           color: Color(0xFF1B2A23),
@@ -890,7 +891,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                           Text(
                             widget.dava.isOpened ? 'Aktif' : 'Beklemede',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: SeyirTokens.typeCaption,
                               fontWeight: FontWeight.w800,
                               color: widget.dava.isOpened
                                   ? Colors.green.shade700
@@ -1152,7 +1153,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
           Text(
             '$count',
             style: TextStyle(
-              fontSize: 18,
+              fontSize: SeyirTokens.typeHeadline,
               fontWeight: FontWeight.bold,
               color: displayColor,
             ),
@@ -1728,7 +1729,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: isEnabled ? Colors.white : Colors.grey.shade600,
+                      color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                       shadows: isEnabled
                           ? [
                               Shadow(
@@ -1811,7 +1812,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isEnabled ? Colors.white : Colors.grey.shade600,
+                      color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                     ),
                   ),
                 ),
@@ -1822,7 +1823,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
                 color: isEnabled
-                    ? Colors.white.withOpacity(0.2)
+                    ? SeyirTokens.neutral0.withOpacity(0.2)
                     : Colors.grey.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -1834,7 +1835,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                         : Icons.block,
                     size: 16,
                     color: isEnabled
-                        ? (hasCeza ? Colors.white : Colors.white70)
+                        ? (hasCeza ? SeyirTokens.neutral0 : Colors.white70)
                         : Colors.grey.shade600,
                   ),
                   const SizedBox(width: 6),
@@ -1844,7 +1845,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: isEnabled ? Colors.white : Colors.grey.shade600,
+                        color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -1870,10 +1871,10 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
       duration: const Duration(milliseconds: 140),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: isEnabled ? Colors.white.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
+        color: isEnabled ? SeyirTokens.neutral0.withOpacity(0.3) : Colors.grey.withOpacity(0.2),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isEnabled ? Colors.white.withOpacity(0.85) : Colors.grey.withOpacity(0.5),
+          color: isEnabled ? SeyirTokens.neutral0.withOpacity(0.85) : Colors.grey.withOpacity(0.5),
           width: 1.2,
         ),
       ),
@@ -1890,7 +1891,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                 child: Icon(
                   Icons.warning_amber_rounded,
                   size: 11,
-                  color: isEnabled ? Colors.white : Colors.grey.shade600,
+                  color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                 ),
               ),
             ),
@@ -1906,7 +1907,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                 child: Icon(
                   icon,
                   size: 24,
-                  color: isEnabled ? Colors.white : Colors.grey.shade600,
+                  color: isEnabled ? SeyirTokens.neutral0 : Colors.grey.shade600,
                 ),
               ),
             ),
@@ -1969,7 +1970,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.red.shade700,
-                foregroundColor: Colors.white,
+                foregroundColor: SeyirTokens.neutral0,
               ),
               child: const Text('Onayla'),
             ),
@@ -2159,7 +2160,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                     Expanded(
                       child: ElevatedButton(
                         onPressed: () async {
-                          // Dialog'u önce kapat
+                          final messenger = ScaffoldMessenger.of(context);
                           Navigator.of(context).pop();
                           
                           await HiveDatabaseService.saveHediyeDurumu(
@@ -2168,7 +2169,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                             evetTiklandi: true,
                           );
                           
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          messenger.showSnackBar(
                             const SnackBar(
                               content: Text('✅ Hediye alındı olarak işaretlendi'),
                               backgroundColor: Colors.green,
@@ -2177,7 +2178,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green.shade600,
-                          foregroundColor: Colors.white,
+                          foregroundColor: SeyirTokens.neutral0,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -2197,7 +2198,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                     Expanded(
                       child: ElevatedButton(
                         onPressed: uyarButonuAktif ? () async {
-                          // Dialog'u önce kapat
+                          final messenger = ScaffoldMessenger.of(context);
                           Navigator.of(context).pop();
                           
                           final success = await HiveDatabaseService.sendUyari(
@@ -2214,7 +2215,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                           );
                           
                           if (success) {
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               const SnackBar(
                                 content: Text('✅ Uyarı gönderildi'),
                                 backgroundColor: Colors.orange,
@@ -2223,14 +2224,14 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                           } else {
                             if (sonUyariTarihi != null) {
                               final kalanGun = 19 - DateTime.now().difference(sonUyariTarihi).inDays;
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              messenger.showSnackBar(
                                 SnackBar(
                                   content: Text('⚠️ 19 günlük cooldown aktif, kalan gün: $kalanGun'),
                                   backgroundColor: Colors.orange,
                                 ),
                               );
                             } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
+                              messenger.showSnackBar(
                                 const SnackBar(
                                   content: Text('❌ Uyarı gönderilemedi'),
                                   backgroundColor: Colors.red,
@@ -2243,7 +2244,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                           backgroundColor: uyarButonuAktif 
                               ? Colors.orange.shade600 
                               : Colors.grey.shade400,
-                          foregroundColor: Colors.white,
+                          foregroundColor: SeyirTokens.neutral0,
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -2316,7 +2317,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
             child: Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: SeyirTokens.neutral0,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(color: Colors.orange.shade300),
               ),
@@ -2335,7 +2336,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                         Text(
                           delil.title,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: SeyirTokens.typeBody,
                             fontWeight: FontWeight.w600,
                           ),
                           maxLines: 1,
@@ -2345,7 +2346,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                           Text(
                             delil.description,
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: SeyirTokens.typeCaption,
                               color: Colors.grey.shade600,
                             ),
                             maxLines: 1,

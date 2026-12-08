@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:its19/utils/feather_icons.dart';
 import 'package:its19/services/content_report_store.dart';
+import 'package:its19/services/error_log_service.dart';
 import 'package:its19/services/hive_database_service.dart';
 import 'package:its19/services/verified_users_service.dart';
 import 'package:its19/models/registration_model.dart';
@@ -35,6 +36,7 @@ class _AdminPageState extends State<AdminPage> {
   List<Map<String, dynamic>> filteredDavalar = [];
   Map<String, int> databaseStats = {};
   List<Map<String, dynamic>> _contentReports = [];
+  List<Map<String, dynamic>> _errorLogs = [];
   
   // Arama ve filtreleme kontrolcüleri
   final TextEditingController _userSearchController = TextEditingController();
@@ -72,6 +74,57 @@ class _AdminPageState extends State<AdminPage> {
     _categorySearchController.dispose();
     _davaSearchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _clearErrorLogs() async {
+    await ErrorLogService.clear();
+    if (!mounted) return;
+    setState(() => _errorLogs = []);
+  }
+
+  Widget _buildErrorLogCard() {
+    final palette = SeyirPalette.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(SeyirTokens.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text('Son hatalar', style: palette.title())),
+                TextButton(
+                  onPressed: _errorLogs.isEmpty ? null : _clearErrorLogs,
+                  child: const Text('Temizle'),
+                ),
+              ],
+            ),
+            if (_errorLogs.isEmpty)
+              Text('Kayıtlı hata yok.', style: palette.body())
+            else
+              for (final entry in _errorLogs)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: SeyirTokens.space3),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${entry['source'] ?? ''} · ${entry['timestamp'] ?? ''}',
+                        style: palette.caption(color: palette.textMuted),
+                      ),
+                      Text(
+                        entry['message']?.toString() ?? '',
+                        style: palette.body(),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildContentReportsCard() {
@@ -160,7 +213,12 @@ class _AdminPageState extends State<AdminPage> {
         _loading = false;
         _loadError = 'Veriler yüklenemedi.';
       });
+      return;
     }
+    if (!kDebugMode) return;
+    final errors = await ErrorLogService.recent();
+    if (!mounted) return;
+    setState(() => _errorLogs = errors);
   }
 
   /// Kullanıcıları arama ve filtre kriterlerine göre filtreler
@@ -270,7 +328,7 @@ class _AdminPageState extends State<AdminPage> {
     final inherited = Theme.of(context).textTheme.labelLarge;
     return ElevatedButton.styleFrom(
       backgroundColor: const Color(0xFF059669),
-      foregroundColor: Colors.white,
+      foregroundColor: SeyirTokens.neutral0,
       minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
       padding: const EdgeInsets.symmetric(
         horizontal: SeyirTokens.space3,
@@ -322,13 +380,13 @@ class _AdminPageState extends State<AdminPage> {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: Text('Admin Paneli', style: palette.headline(color: Colors.white)),
+        title: Text('Admin Paneli', style: palette.headline(color: SeyirTokens.neutral0)),
         backgroundColor: const Color(0xFF059669),
-        foregroundColor: Colors.white,
+        foregroundColor: SeyirTokens.neutral0,
         actions: [
           if (_authorized)
             IconButton(
-              style: _iconTap(Colors.white),
+              style: _iconTap(SeyirTokens.neutral0),
               icon: const Icon(FeatherIcons.refreshCw),
               onPressed: _loadData,
               tooltip: 'Yenile',
@@ -429,6 +487,10 @@ class _AdminPageState extends State<AdminPage> {
 
               const SizedBox(height: 16),
               _buildContentReportsCard(),
+              if (kDebugMode) ...[
+                const SizedBox(height: 16),
+                _buildErrorLogCard(),
+              ],
               const SizedBox(height: 16),
 
               // Reklam Yönetimi Butonu
@@ -622,7 +684,7 @@ class _AdminPageState extends State<AdminPage> {
                                   backgroundColor: category.isActive ? const Color(0xFF059669) : Colors.grey,
                                   child: Text(
                                     '${index + 1}',
-                                    style: const TextStyle(color: Colors.white),
+                                    style: const TextStyle(color: SeyirTokens.neutral0),
                                   ),
                                 ),
                                 title: Text(
@@ -782,7 +844,7 @@ class _AdminPageState extends State<AdminPage> {
                                             : Colors.orange,
                                         child: Icon(
                                           isOpened ? Icons.check_circle : Icons.save,
-                                          color: Colors.white,
+                                          color: SeyirTokens.neutral0,
                                           size: 20,
                                         ),
                                       ),
@@ -1106,7 +1168,7 @@ class _AdminPageState extends State<AdminPage> {
                                             : Colors.green,
                                         child: Icon(
                                           user.isAdmin ? Icons.admin_panel_settings : Icons.person,
-                                          color: Colors.white,
+                                          color: SeyirTokens.neutral0,
                                         ),
                                       ),
                                 onTap: _isSelectionMode
@@ -1139,7 +1201,7 @@ class _AdminPageState extends State<AdminPage> {
                                             ),
                                             child: const Text(
                                               'ADMIN',
-                                              style: TextStyle(color: Colors.white, fontSize: SeyirTokens.typeCaption),
+                                              style: TextStyle(color: SeyirTokens.neutral0, fontSize: SeyirTokens.typeCaption),
                                             ),
                                           ),
                                         if (user.isEmailVerified)
@@ -1152,7 +1214,7 @@ class _AdminPageState extends State<AdminPage> {
                                             ),
                                             child: const Text(
                                               'DOĞRULANDI',
-                                              style: TextStyle(color: Colors.white, fontSize: SeyirTokens.typeCaption),
+                                              style: TextStyle(color: SeyirTokens.neutral0, fontSize: SeyirTokens.typeCaption),
                                             ),
                                           ),
                                       ],
@@ -1520,7 +1582,7 @@ class _AdminPageState extends State<AdminPage> {
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF059669),
-                  foregroundColor: Colors.white,
+                  foregroundColor: SeyirTokens.neutral0,
                 
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
@@ -1647,7 +1709,7 @@ class _AdminPageState extends State<AdminPage> {
             label: const Text('Düzenle'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF059669),
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
             
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
@@ -1802,7 +1864,7 @@ class _AdminPageState extends State<AdminPage> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
             child: const Text('Sil'),
@@ -1905,7 +1967,7 @@ class _AdminPageState extends State<AdminPage> {
             label: const Text('Sil'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
             
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
@@ -1975,7 +2037,7 @@ class _AdminPageState extends State<AdminPage> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
             
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
@@ -2161,7 +2223,7 @@ class _AdminPageState extends State<AdminPage> {
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: lock ? Colors.red : Colors.orange,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
             
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
@@ -2217,7 +2279,7 @@ class _AdminPageState extends State<AdminPage> {
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: activate ? Colors.green : Colors.grey,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
             
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
@@ -2321,10 +2383,10 @@ class _AdminPageState extends State<AdminPage> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
-            child: const Text('Sil', style: TextStyle(color: Colors.white)),
+            child: const Text('Sil', style: TextStyle(color: SeyirTokens.neutral0)),
           ),
         ],
       ),
@@ -2354,7 +2416,7 @@ class _AdminPageState extends State<AdminPage> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
               minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
             child: const Text('Sil'),

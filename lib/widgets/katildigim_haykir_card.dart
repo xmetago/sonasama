@@ -134,7 +134,7 @@ class _KatildigimHaykirCardState extends State<KatildigimHaykirCard> {
 
   Widget _buildDetaylarBox(String detaylar) {
     final palette = SeyirPalette.of(context);
-    const teal = Color(0xFF0F766E);
+    const teal = SeyirTokens.sectionPenaltyVote;
     final ink = palette.foreground(teal);
     return Container(
       width: double.infinity,

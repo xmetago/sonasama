@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'; // TextInputFormatter için
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// 🎨 Modern Dava Formu Widget'ları
 /// Sıcak renkler ve eğlenceli tasarım
@@ -59,7 +60,7 @@ class _ModernTextFieldState extends State<ModernTextField> {
                 child: Icon(
                   widget.icon,
                   size: 14,
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                 ),
               ),
               const SizedBox(width: 8),
@@ -67,7 +68,7 @@ class _ModernTextFieldState extends State<ModernTextField> {
             Text(
               widget.label,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: SeyirTokens.typeTitle,
                 fontWeight: FontWeight.bold,
                 color: Colors.grey[800],
               ),
@@ -117,7 +118,7 @@ class _ModernTextFieldState extends State<ModernTextField> {
               onChanged: widget.onChanged,
               // Türkçe karakter desteği - inputFormatter kaldırıldı, tüm karakterler kabul ediliyor
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: SeyirTokens.typeTitle,
                 fontWeight: FontWeight.w500,
                 height: 1.5,
               ),
@@ -128,7 +129,7 @@ class _ModernTextFieldState extends State<ModernTextField> {
                   fontSize: 14,
                 ),
                 filled: true,
-                fillColor: widget.enabled ? Colors.white : Colors.grey[100],
+                fillColor: widget.enabled ? SeyirTokens.neutral0 : Colors.grey[100],
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide(color: Colors.grey[300]!),
@@ -189,7 +190,7 @@ class ModernDavaContainer extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Colors.white,
+            SeyirTokens.neutral0,
             accent.withValues(alpha: 0.05),
           ],
         ),
@@ -232,17 +233,17 @@ class ModernDavaContainer extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: SeyirTokens.neutral0.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(icon, color: Colors.white, size: 18),
+              child: Icon(icon, color: SeyirTokens.neutral0, size: 18),
             ),
             const SizedBox(width: 10),
           ],
           Text(
             title!,
             style: const TextStyle(
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               fontSize: 17,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.5,
@@ -314,14 +315,14 @@ class ModernActionButton extends StatelessWidget {
               children: [
                 Icon(
                   icon,
-                  color: isOutlined ? buttonColor : Colors.white,
+                  color: isOutlined ? buttonColor : SeyirTokens.neutral0,
                   size: 22,
                 ),
                 const SizedBox(width: 10),
                 Text(
                   label,
                   style: TextStyle(
-                    color: isOutlined ? buttonColor : Colors.white,
+                    color: isOutlined ? buttonColor : SeyirTokens.neutral0,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.5,
@@ -383,7 +384,7 @@ class UserSuggestionChip extends StatelessWidget {
                     userName,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 15,
+                      fontSize: SeyirTokens.typeTitle,
                     ),
                   ),
                   Text(
@@ -556,7 +557,7 @@ class ModernCategoryBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Colors.white, size: 20),
+          Icon(icon, color: SeyirTokens.neutral0, size: 20),
           const SizedBox(width: 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -565,8 +566,8 @@ class ModernCategoryBadge extends StatelessWidget {
               Text(
                 category,
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
+                  color: SeyirTokens.neutral0,
+                  fontSize: SeyirTokens.typeTitle,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -575,7 +576,7 @@ class ModernCategoryBadge extends StatelessWidget {
                 Text(
                   subCategory!,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: SeyirTokens.neutral0.withValues(alpha: 0.9),
                     fontSize: 12,
                   ),
                 ),
@@ -632,7 +633,7 @@ class ModernSectionHeader extends StatelessWidget {
             child: Text(
               title,
               style: TextStyle(
-                fontSize: 18,
+                fontSize: SeyirTokens.typeHeadline,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),
@@ -702,11 +703,11 @@ class _FunFloatingButtonState extends State<FunFloatingButton>
         child: FloatingActionButton.extended(
           onPressed: widget.onTap,
           backgroundColor: widget.color,
-          icon: Icon(widget.icon, color: Colors.white),
+          icon: Icon(widget.icon, color: SeyirTokens.neutral0),
           label: Text(
             widget.label,
             style: const TextStyle(
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               fontWeight: FontWeight.bold,
               fontSize: 16,
             ),
@@ -757,10 +758,10 @@ class PlayfulInfoCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.3),
+              color: SeyirTokens.neutral0.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon, color: Colors.white, size: 28),
+            child: Icon(icon, color: SeyirTokens.neutral0, size: 28),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -770,8 +771,8 @@ class PlayfulInfoCard extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    fontSize: 13,
+                    color: SeyirTokens.neutral0.withValues(alpha: 0.9),
+                    fontSize: SeyirTokens.typeBody,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -779,8 +780,8 @@ class PlayfulInfoCard extends StatelessWidget {
                 Text(
                   value,
                   style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
+                    color: SeyirTokens.neutral0,
+                    fontSize: SeyirTokens.typeHeadline,
                     fontWeight: FontWeight.bold,
                   ),
                 ),

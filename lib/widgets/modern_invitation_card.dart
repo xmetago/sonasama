@@ -232,7 +232,7 @@ class _ModernInvitationCardState extends State<ModernInvitationCard>
                   style: const TextStyle(
                     fontSize: SeyirTokens.typeTitle,
                     fontWeight: FontWeight.w600,
-                    color: Colors.white,
+                    color: SeyirTokens.neutral0,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -244,7 +244,7 @@ class _ModernInvitationCardState extends State<ModernInvitationCard>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.25),
+              color: SeyirTokens.neutral0.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Row(
@@ -252,14 +252,14 @@ class _ModernInvitationCardState extends State<ModernInvitationCard>
               children: [
                 Icon(
                   isHaykir ? Icons.campaign : Icons.gavel,
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                   size: 18,
                 ),
                 const SizedBox(width: 6),
                 Text(
                   widget.davaKategori,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: SeyirTokens.neutral0,
                     fontSize: SeyirTokens.typeCaption,
                     fontWeight: FontWeight.bold,
                   ),
@@ -279,12 +279,12 @@ class _ModernInvitationCardState extends State<ModernInvitationCard>
                 height: SeyirTokens.tapTarget,
                 child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: SeyirTokens.neutral0.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   isExpanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                   size: 20,
                 ),
                 ),
@@ -727,12 +727,12 @@ class _ModernInvitationCardState extends State<ModernInvitationCard>
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: Colors.white, size: 18),
+              Icon(icon, color: SeyirTokens.neutral0, size: 18),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                   fontSize: SeyirTokens.typeBody,
                   fontWeight: FontWeight.bold,
                 ),

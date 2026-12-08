@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Sayfa başlığı ve sağda yenile düğmesi.
 ///
@@ -25,7 +26,7 @@ class AppRefreshTitleBar extends StatelessWidget {
             title,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
-              fontSize: 22,
+              fontSize: SeyirTokens.typeDisplay,
             ),
           ),
           const Spacer(),

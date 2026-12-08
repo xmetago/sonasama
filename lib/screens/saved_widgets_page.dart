@@ -5,6 +5,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import '../services/hive_database_service.dart';
 import '../widgets/common_header_widgets.dart';
 import '../widgets/shared/shared.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// ✅ Step-3: Kaydedilen widget'ları gösteren sayfa
 /// ✅ Veritabanına kaydediliyor
@@ -243,7 +244,7 @@ class _SavedWidgetTile extends StatelessWidget {
                           label,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 18,
+                            fontSize: SeyirTokens.typeHeadline,
                             color: Colors.grey[900],
                             height: 1.3,
                           ),
@@ -262,7 +263,7 @@ class _SavedWidgetTile extends StatelessWidget {
                               child: Text(
                                 sourcePage.replaceAll('_', ' ').toUpperCase(),
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: SeyirTokens.typeCaption,
                                   color: Colors.purple[700],
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -279,7 +280,7 @@ class _SavedWidgetTile extends StatelessWidget {
                                 child: Text(
                                   'Sayı: $count',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: SeyirTokens.typeCaption,
                                     color: color,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -299,7 +300,7 @@ class _SavedWidgetTile extends StatelessWidget {
                             child: Text(
                               'Aktif',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: SeyirTokens.typeCaption,
                                 color: Colors.green[700],
                                 fontWeight: FontWeight.bold,
                               ),
@@ -317,7 +318,7 @@ class _SavedWidgetTile extends StatelessWidget {
                             child: Text(
                               'Devre Dışı',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: SeyirTokens.typeCaption,
                                 color: Colors.grey[700],
                                 fontWeight: FontWeight.bold,
                               ),
