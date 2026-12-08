@@ -550,7 +550,7 @@ class _HaykirPageState extends State<HaykirPage> {
                                                         text: _activeDirem!,
                                                         size: 64,
                                                         play: true,
-                                                        repeat: true,
+                                                        repeat: false,
                                                       ),
                                                     const SizedBox(width: SeyirTokens.space3),
                                                     Expanded(

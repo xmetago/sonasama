@@ -5,10 +5,13 @@ import 'package:flutter/material.dart';
 import '../theme/seyir_tokens.dart';
 import 'diren_animation.dart';
 
-/// Akışta aynı anda tek rozet oynar.
+/// Akışta aynı anda tek rozet oynar. Başka bir rozet başlayınca bu durur.
 final ValueNotifier<Object?> direnPlayback = ValueNotifier<Object?>(null);
 
 /// Ortak diren rozeti. Marka tonu kullanır; kırmızı yalnızca red içindir.
+///
+/// Dokununca yaklaşık 1.5 saniye oynar, sonra emojiye döner. Zamanlayıcı
+/// ve oynatma dinleyicisi [State.dispose] içinde bırakılır.
 class DirenChip extends StatefulWidget {
   final String text;
   final bool compact;
@@ -92,7 +95,12 @@ class _DirenChipState extends State<DirenChip> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              DirenAnimation(text: widget.text, size: 24, play: _playing),
+              DirenAnimation(
+                text: widget.text,
+                size: 24,
+                play: _playing,
+                repeat: false,
+              ),
               const SizedBox(width: SeyirTokens.space2),
               Flexible(
                 child: Text(

@@ -3,11 +3,17 @@ import 'package:lottie/lottie.dart';
 
 import '../data/diren_animation_map.dart';
 
-/// Seçili direnin animasyonu. Hareket azaltma veya yükleme hatasında emoji durur.
+/// Seçili direnin animasyonu.
+///
+/// Bir kez oynar ve son karede kalır. Sürekli döngü, yazılım GPU'da
+/// matte/saveLayer yüzünden emülatör sürecini düşürür. Hareket azaltma
+/// veya yükleme hatasında emoji durur.
 class DirenAnimation extends StatelessWidget {
   final String text;
   final double size;
   final bool play;
+
+  /// Geriye dönük parametre. Döngü başlatmaz; animasyon tek tur oynar.
   final bool repeat;
 
   const DirenAnimation({
@@ -35,11 +41,15 @@ class DirenAnimation extends StatelessWidget {
       height: size,
       child: Lottie.asset(
         motion.asset,
+        // Aynı dosya yerinde kalır; konu değişince yeni bir tur başlar.
+        key: ValueKey<String>(motion.asset),
         width: size,
         height: size,
         animate: true,
-        repeat: repeat,
+        // [repeat] yok sayılır: seçim satırı ve rozet sonsuz döngüye giremez.
+        repeat: false,
         frameRate: const FrameRate(30),
+        renderCache: RenderCache.raster,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) => Center(child: emoji),
       ),
