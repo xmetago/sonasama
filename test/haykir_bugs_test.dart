@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:its19/data/direm_data.dart';
 import 'package:its19/models/registration_model.dart';
@@ -426,6 +427,43 @@ void main() {
         .toList();
     expect(authors, contains('diren_author:kart direnci'));
     expect(authors, contains('diren_author:sokak direnci'));
+  });
+
+  testWidgets('seçilen diren animasyonu döngüye girmez', (tester) async {
+    tester.view.physicalSize = const Size(430, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider(create: (_) => DavaProvider()),
+        ],
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: WhoBoomTheme.light,
+          home: const HaykirPage(
+            userEmail: _email,
+            initialShowForm: true,
+            initialDirem: 'Ateşi Yak',
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Seçilen diren:'), findsOneWidget);
+    final animations = tester
+        .widgetList<LottieBuilder>(find.byType(LottieBuilder))
+        .toList();
+    expect(animations, hasLength(1));
+    expect(animations.single.repeat, isFalse);
+    expect(animations.single.frameRate, const FrameRate(30));
+    expect(animations.single.renderCache, RenderCache.raster);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }
 
