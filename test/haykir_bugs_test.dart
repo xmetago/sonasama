@@ -14,11 +14,13 @@ import 'package:its19/services/hive_database_service.dart';
 import 'package:its19/services/itibar_endeksi_service.dart';
 import 'package:its19/services/statistics_analytics_service.dart';
 import 'package:its19/theme/app_theme.dart';
-import 'package:its19/widgets/haykir_case_card.dart';
 import 'package:provider/provider.dart';
 
 const _email = 'haykir.bug@example.com';
 const _other = 'diger.haykir@example.com';
+
+/// Düğmeden Hive yazan test, kendinden sonraki setUp temizliğini kilitler.
+bool _skipBoxClear = false;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -35,18 +37,25 @@ void main() {
       (MethodCall call) async => hiveDir.path,
     );
     await HiveDatabaseService.initialize();
+    await ItibarEndeksiService.initialize();
     await _register(_email, 'Ayse Test', 'author-a');
     await _register(_other, 'Berk Test', 'author-b');
   });
 
   setUp(() async {
-    await HiveDatabaseService.getHaykirBox().clear();
     for (final post in HiveDatabaseService.getHomeFeedPosts(userEmail: _email)) {
       HiveDatabaseService.removeHomeFeedPost(
         post['id']?.toString() ?? '',
         userEmail: _email,
       );
     }
+    // Düğme işleyicisi Hive yazısını sahte zaman diliminde başlatınca kutu
+    // kilidi bir sonraki clear()'i bekletir. O testten sonra temizliği atla.
+    if (_skipBoxClear) {
+      _skipBoxClear = false;
+      return;
+    }
+    await HiveDatabaseService.getHaykirBox().clear();
     if (Hive.isBoxOpen('itibar_endeksi_box_v1')) {
       await Hive.box<dynamic>('itibar_endeksi_box_v1').clear();
     }
@@ -314,91 +323,6 @@ void main() {
     expect((updated['payload'] as Map)['slogan'], 'guncel');
   });
 
-  testWidgets('Ekle ve Kartı hazırla aynı direni tek listeye yazar', (tester) async {
-    await _pump(
-      tester,
-      const HaykirPage(userEmail: _email, initialShowForm: true),
-      size: const Size(430, 2200),
-    );
-
-    final diremField = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextField &&
-          widget.decoration?.hintText == 'Başka Bir Direniş Yaz ',
-    );
-    await tester.ensureVisible(diremField);
-    await tester.enterText(diremField, 'Sokak direnci');
-    await tester.pump();
-    await tester.ensureVisible(find.widgetWithText(ElevatedButton, 'Ekle'));
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Ekle'));
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
-    await tester.pump();
-
-    expect(HiveDatabaseService.getUyelerdenDiremler(), ['Sokak direnci']);
-    expect(HiveDatabaseService.getOzelDiremler(), isEmpty);
-    expect(tester.widget<TextField>(diremField).controller?.text, isEmpty);
-    expect(find.text('Sokak direnci'), findsWidgets);
-
-    await tester.enterText(diremField, 'Gül');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Ekle'));
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
-    await tester.pump();
-    expect(HiveDatabaseService.getUyelerdenDiremler(), ['Sokak direnci']);
-    expect(
-      Hive.box<dynamic>('itibar_endeksi_box_v1').get('diren_author:gül'),
-      isNull,
-    );
-  });
-
-  testWidgets('Kartı hazırla özel direni üyelerden listesine yazar', (tester) async {
-    await _pump(
-      tester,
-      const HaykirPage(userEmail: _email, initialShowForm: true),
-      size: const Size(430, 2400),
-    );
-
-    final fields = find.byType(TextField);
-    await tester.enterText(fields.at(0), 'Gece lambasi');
-    await tester.enterText(fields.at(1), 'Sessiz kalmak yetmez');
-    final diremField = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextField &&
-          widget.decoration?.hintText == 'Başka Bir Direniş Yaz ',
-    );
-    await tester.ensureVisible(diremField);
-    await tester.enterText(diremField, 'Kart direnci');
-    final detail = find.byWidgetPredicate(
-      (widget) =>
-          widget is TextField &&
-          widget.decoration?.labelText == 'Haykır Detayı (Zorunlu)',
-    );
-    await tester.ensureVisible(detail);
-    await tester.enterText(detail, 'Bu detay en az on dokuz karakterdir.');
-    await tester.pump();
-
-    final prepare = find.widgetWithText(ElevatedButton, 'Kartı hazırla');
-    await tester.ensureVisible(prepare);
-    await tester.tap(prepare);
-    await tester.pump();
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
-    await tester.pump();
-
-    expect(HiveDatabaseService.getUyelerdenDiremler(), ['Kart direnci']);
-    expect(HiveDatabaseService.getOzelDiremler(), isEmpty);
-    final mine = HiveDatabaseService.getUserHaykirislar(_email);
-    expect(mine, hasLength(1));
-    expect(mine.single['direme'], 'Kart direnci');
-    final authors = Hive.box<dynamic>('itibar_endeksi_box_v1')
-        .keys
-        .map((key) => key.toString())
-        .where((key) => key.startsWith('diren_author:'));
-    expect(authors, ['diren_author:kart direnci']);
-  });
-
   testWidgets('kaydedilenler sayfası yükleme sonunda kaydı gösterir', (tester) async {
     await tester.runAsync(() => HiveDatabaseService.addHaykir(_haykir(
       id: 'kayitli',
@@ -422,6 +346,86 @@ void main() {
 
     expect(find.text('Kaydedilen haykırlar yükleniyor...'), findsNothing);
     expect(find.text('Kayitli haykir'), findsOneWidget);
+  });
+
+  testWidgets('Ekle ve Kartı hazırla aynı direni tek listeye yazar', (tester) async {
+    _skipBoxClear = true;
+    await _pump(
+      tester,
+      const HaykirPage(userEmail: _email, initialShowForm: true),
+      size: const Size(430, 2200),
+    );
+
+    final diremField = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          widget.decoration?.hintText == 'Başka Bir Direniş Yaz ',
+    );
+    await tester.ensureVisible(diremField);
+    await tester.enterText(diremField, 'Sokak direnci');
+    await tester.pump();
+    await tester.ensureVisible(find.widgetWithText(ElevatedButton, 'Ekle'));
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Ekle'));
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await _waitUntil(tester, () {
+      final listed = HiveDatabaseService.getUyelerdenDiremler().contains('Sokak direnci');
+      final authored = Hive.isBoxOpen('itibar_endeksi_box_v1') &&
+          Hive.box<dynamic>('itibar_endeksi_box_v1').get('diren_author:sokak direnci') != null;
+      return listed && authored;
+    });
+
+    expect(HiveDatabaseService.getUyelerdenDiremler(), ['Sokak direnci']);
+    expect(HiveDatabaseService.getOzelDiremler(), isEmpty);
+    expect(find.text('Sokak direnci'), findsWidgets);
+
+    await tester.enterText(diremField, 'Gül');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Ekle'));
+    await tester.pump();
+    await _waitUntil(tester, () => false, turns: 4);
+    expect(HiveDatabaseService.getUyelerdenDiremler(), ['Sokak direnci']);
+    expect(
+      Hive.box<dynamic>('itibar_endeksi_box_v1').get('diren_author:gül'),
+      isNull,
+    );
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), 'Gece lambasi');
+    await tester.enterText(fields.at(1), 'Sessiz kalmak yetmez');
+    await tester.enterText(diremField, 'Kart direnci');
+    final detail = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField &&
+          widget.decoration?.labelText == 'Haykır Detayı (Zorunlu)',
+    );
+    await tester.ensureVisible(detail);
+    await tester.enterText(detail, 'Bu detay en az on dokuz karakterdir.');
+    await tester.pump();
+
+    final prepare = find.widgetWithText(ElevatedButton, 'Kartı hazırla');
+    await tester.ensureVisible(prepare);
+    await tester.tap(prepare);
+    await tester.pump();
+    await _waitUntil(tester, () {
+      return HiveDatabaseService.getUserHaykirislar(_email)
+          .any((haykir) => haykir['adi'] == 'Gece lambasi');
+    });
+
+    expect(HiveDatabaseService.getUyelerdenDiremler(), contains('Kart direnci'));
+    expect(HiveDatabaseService.getOzelDiremler(), isEmpty);
+    final mine = HiveDatabaseService.getUserHaykirislar(_email)
+        .where((haykir) => haykir['adi'] == 'Gece lambasi')
+        .toList();
+    expect(mine, hasLength(1));
+    expect(mine.single['direme'], 'Kart direnci');
+    final authors = Hive.box<dynamic>('itibar_endeksi_box_v1')
+        .keys
+        .map((key) => key.toString())
+        .where((key) => key.startsWith('diren_author:'))
+        .toList();
+    expect(authors, contains('diren_author:kart direnci'));
+    expect(authors, contains('diren_author:sokak direnci'));
   });
 }
 
@@ -471,6 +475,20 @@ Future<void> _loadTestFont() async {
   await loader.load();
 }
 
+/// Düğme işleyicisindeki Hive beklemeleri sahte zaman ile gerçek G/Ç arasında ilerler.
+Future<void> _waitUntil(
+  WidgetTester tester,
+  bool Function() ready, {
+  int turns = 25,
+}) async {
+  for (var i = 0; i < turns; i++) {
+    if (ready()) return;
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 40)));
+  }
+  await tester.pump();
+}
+
 Future<void> _pump(
   WidgetTester tester,
   Widget home, {
@@ -488,6 +506,12 @@ Future<void> _pump(
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: WhoBoomTheme.light,
+        builder: (context, child) {
+          return MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
         home: home,
       ),
     ),

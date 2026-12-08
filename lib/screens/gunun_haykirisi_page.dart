@@ -152,10 +152,10 @@ class _HaykirHeader extends StatelessWidget {
     final palette = SeyirPalette.of(context);
     return Column(
       children: [
-        CircleAvatar(
+        const CircleAvatar(
           radius: 35,
           backgroundColor: SeyirTokens.brandDeep,
-          child: const Icon(Icons.campaign, size: 40, color: SeyirTokens.neutral0),
+          child: Icon(Icons.campaign, size: 40, color: SeyirTokens.neutral0),
         ),
         const SizedBox(height: 12),
         Text(

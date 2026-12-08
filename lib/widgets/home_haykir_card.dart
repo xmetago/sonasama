@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../providers/dava_provider.dart';
 import '../screens/haykirislarim_page.dart';
-import '../screens/saved_widgets_page.dart';
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/haykir_duration.dart';
@@ -1553,6 +1552,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
       appLog('❌ Kullanıcı puanı eklenirken hata: $e');
     }
   }
+}
 
 // ✅ Dalgalı Estetik için Custom Clipper
 class WaveClipper extends CustomClipper<Path> {

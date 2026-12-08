@@ -82,9 +82,7 @@ class _HaykirPageState extends State<HaykirPage> {
   @override
   void didUpdateWidget(covariant HaykirPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.userEmail != widget.userEmail) {
-      _reloadHaykirData();
-    }
+    _reloadHaykirData();
   }
   
   @override
@@ -436,7 +434,7 @@ class _HaykirPageState extends State<HaykirPage> {
                                       // Form Başlığı
                                       Row(
                                         children: [
-                                          Icon(Icons.add_circle, color: SeyirTokens.brandDeep, size: SeyirTokens.typeDisplay),
+                                          const Icon(Icons.add_circle, color: SeyirTokens.brandDeep, size: SeyirTokens.typeDisplay),
                                           const SizedBox(width: SeyirTokens.space3),
                                           Text(
                                             'Yeni Haykırış Oluştur',
@@ -529,7 +527,7 @@ class _HaykirPageState extends State<HaykirPage> {
                                                       padding: const EdgeInsets.symmetric(horizontal: SeyirTokens.space2),
                                                       child: Transform.rotate(
                                                         angle: 120 * (3.141592653589793 / 180),
-                                                        child: Icon(
+                                                        child: const Icon(
                                                           Icons.flashlight_on_outlined,
                                                           color: SeyirTokens.brandDeep,
                                                           size: SeyirTokens.typeHeadline,
