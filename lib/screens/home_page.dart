@@ -29,8 +29,6 @@ import 'davetler_page.dart' show ModernDavaCard;
 import 'haykir_page.dart';
 import 'category_page.dart';
 import '../widgets/twitter_post_composer.dart';
-import '../utils/constants.dart';
-import '../utils/category_icon_utils.dart';
 import '../widgets/shared/app_snack.dart';
 import 'package:its19/utils/app_logger.dart';
 
@@ -60,127 +58,6 @@ enum _PostSheetAction {
   poll,
   admin,
   debug,
-}
-
-String _normalizeCategoryName(String? raw) {
-  var s = (raw ?? '').trim();
-  if (s.isEmpty) return '';
-  s = s.replaceAll('"', '').replaceAll("'", '').trim();
-  s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
-
-  // Bazı metinler "X kategorisinde" gibi gelebilir.
-  final lower = s.toLowerCase();
-  const suffix = 'kategorisinde';
-  final idx = lower.indexOf(suffix);
-  if (idx > 0) {
-    s = s.substring(0, idx).trim();
-  }
-
-  // Sonda kalan noktalama/ayraçları temizle.
-  s = s.replaceAll(RegExp(r'[^\p{L}\p{N}]+$', unicode: true), '').trim();
-  return s;
-}
-
-String _categoryKey(String? raw) {
-  final s = _normalizeCategoryName(raw);
-  return s.isEmpty ? '' : s.toLowerCase();
-}
-
-/// Kategori ikonları kart başına tüm kutuyu taramasın.
-/// [HiveDatabaseService.categoryCatalogStamp] değişince yeniden kurulur.
-class _CategoryIconIndex {
-  static int _stamp = -1;
-  static final Map<int, String> byId = <int, String>{};
-  static final Map<String, String> byKey = <String, String>{};
-  static final List<MapEntry<String, String>> fuzzy =
-      <MapEntry<String, String>>[];
-
-  static final Map<int, String> fallbackById = <int, String>{};
-  static final Map<String, String> fallbackByKey = <String, String>{};
-  static final List<MapEntry<String, String>> fallbackFuzzy =
-      <MapEntry<String, String>>[];
-  static bool _fallbackReady = false;
-
-  static void ensure() {
-    _ensureFallback();
-    final int stamp = HiveDatabaseService.categoryCatalogStamp;
-    if (_stamp == stamp) return;
-    _stamp = stamp;
-    byId.clear();
-    byKey.clear();
-    fuzzy.clear();
-    for (final category in HiveDatabaseService.getAllCategories()) {
-      final String? icon = category.iconPath;
-      if (icon == null || icon.isEmpty) continue;
-      final int? id = int.tryParse(category.id);
-      if (id != null) byId[id] = icon;
-      final String key = _categoryKey(category.name);
-      if (key.isEmpty) continue;
-      byKey[key] = icon;
-      fuzzy.add(MapEntry<String, String>(key, icon));
-    }
-  }
-
-  static void _ensureFallback() {
-    if (_fallbackReady) return;
-    _fallbackReady = true;
-    for (final Map<String, dynamic> raw in initialCategories) {
-      final String? icon = raw['icon']?.toString();
-      if (icon == null || icon.isEmpty) continue;
-      final int? id = int.tryParse(raw['id']?.toString() ?? '');
-      if (id != null) fallbackById[id] = icon;
-      final String key = _categoryKey(raw['name']?.toString());
-      if (key.isEmpty) continue;
-      fallbackByKey[key] = icon;
-      fallbackFuzzy.add(MapEntry<String, String>(key, icon));
-    }
-  }
-
-  static String? _path({
-    required int? numericId,
-    required String needle,
-    required Map<int, String> ids,
-    required Map<String, String> keys,
-    required List<MapEntry<String, String>> loose,
-  }) {
-    final String? exact = numericId != null ? ids[numericId] : null;
-    if (exact != null) return exact;
-    final String? named = keys[needle];
-    if (named != null) return named;
-    for (final MapEntry<String, String> entry in loose) {
-      if (needle.contains(entry.key) || entry.key.contains(needle)) {
-        return entry.value;
-      }
-    }
-    return null;
-  }
-}
-
-IconData _caseCategoryIconFromName(String? categoryName) {
-  final String needle = _categoryKey(categoryName);
-  if (needle.isEmpty) return Icons.category;
-
-  _CategoryIconIndex.ensure();
-  final int? numericId = int.tryParse(_normalizeCategoryName(categoryName));
-  final String? hivePath = _CategoryIconIndex._path(
-    numericId: numericId,
-    needle: needle,
-    ids: _CategoryIconIndex.byId,
-    keys: _CategoryIconIndex.byKey,
-    loose: _CategoryIconIndex.fuzzy,
-  );
-  if (hivePath != null && hivePath.isNotEmpty) {
-    return categoryIconFromPath(hivePath);
-  }
-  return categoryIconFromPath(
-    _CategoryIconIndex._path(
-      numericId: numericId,
-      needle: needle,
-      ids: _CategoryIconIndex.fallbackById,
-      keys: _CategoryIconIndex.fallbackByKey,
-      loose: _CategoryIconIndex.fallbackFuzzy,
-    ),
-  );
 }
 
 class HomePage extends StatefulWidget {
@@ -709,14 +586,14 @@ class _HomePageState extends State<HomePage> {
           if (widget.userEmail != null) {
             try {
               final ok = await davaProvider.removeHomeFeedPost(postId.isNotEmpty ? postId : post['id']?.toString() ?? '');
-              if (ok && context.mounted) {
+              if (!mounted) return;
+              if (ok) {
                 showAppSnack(context, '✅ "${davaData['davaAdi'] ?? 'Dava'}" seyir defterinizden kaldırıldı', backgroundColor: Colors.green, duration: const Duration(seconds: 2));
               }
             } catch (e) {
               appLog('❌ Seyir defterinden kaldırma hatası: $e');
-              if (context.mounted) {
-                showAppSnack(context, '❌ Hata: ${e.toString()}', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
-              }
+              if (!mounted) return;
+              showAppSnack(context, '❌ Hata: ${e.toString()}', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
               // Hata durumunda listeyi tekrar yüklemek en güvenlisi
               _homeFeedPagingController.refresh();
             }
@@ -803,6 +680,7 @@ class _HomePageState extends State<HomePage> {
               // Yenile
               await davaProvider.refreshAll();
 
+              if (!mounted) return;
               showAppSnack(context, '✅ Paylaşım bitirildi: ${payload['davaAdi'] ?? 'Dava'}', backgroundColor: Colors.blue, duration: const Duration(seconds: 2));
             }
           },
@@ -884,6 +762,7 @@ class _HomePageState extends State<HomePage> {
               appLog('⚠️ Invitation güncelleme hatası: $e');
             }
 
+            if (!mounted) return;
             showAppSnack(context, '💬 Yorum eklendi: "$yorumMetni"${isGizliTanik ? ' (Gizli Tanık olarak)' : ''}', backgroundColor: Colors.green[600], duration: const Duration(seconds: 2));
           },
           onRetweet: () async {
@@ -906,6 +785,7 @@ class _HomePageState extends State<HomePage> {
 
             await davaProvider.updateHomeFeedPost(post['id'], updatedPost);
 
+            if (!mounted) return;
             showAppSnack(context, '? Payla��m yeniden payla��ld�!', duration: Duration(seconds: 2));
           },
           onBegeni: () async {
@@ -964,6 +844,7 @@ class _HomePageState extends State<HomePage> {
               appLog('⚠️ Invitation güncelleme hatası: $e');
             }
 
+            if (!mounted) return;
             showAppSnack(context, '? Be�enildi!', duration: Duration(seconds: 2));
           },
           onBegenmeme: () async {
@@ -1022,6 +903,7 @@ class _HomePageState extends State<HomePage> {
               appLog('⚠️ Invitation güncelleme hatası: $e');
             }
 
+            if (!mounted) return;
             showAppSnack(context, '? Be�enilmedi!', duration: Duration(seconds: 2));
           },
         ),
@@ -1112,6 +994,7 @@ class _HomePageState extends State<HomePage> {
 
     if (isCurrentlyWatching) {
       await _setWatchState(davaProvider, post, payload, isWatching: false);
+      if (!mounted) return;
       if (_activeWatchPostId == postId) {
         _activeWatchPostId = null;
         if (Navigator.of(context).canPop()) {
@@ -1209,7 +1092,7 @@ class _HomePageState extends State<HomePage> {
         ) ??
         false;
 
-    if (!confirmed || !mounted) return;
+    if (!confirmed || !context.mounted) return;
 
     if (postId.isNotEmpty) {
       final current = List<Map<String, dynamic>>.from(
@@ -1224,15 +1107,15 @@ class _HomePageState extends State<HomePage> {
         final ok = await davaProvider.removeHomeFeedPost(
           postId.isNotEmpty ? postId : post['id']?.toString() ?? '',
         );
-        if (ok && mounted) {
+        if (!context.mounted) return;
+        if (ok) {
           showAppSnack(context, '✅ "${davaData['davaAdi'] ?? 'Dava'}" seyir defterinizden kaldırıldı', backgroundColor: Colors.green, duration: const Duration(seconds: 2));
         }
       } catch (e) {
         appLog('❌ Seyir defterinden kaldırma hatası: $e');
-        if (mounted) {
-          showAppSnack(context, '❌ Hata: ${e.toString()}', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
-          _homeFeedPagingController.refresh();
-        }
+        if (!context.mounted) return;
+        showAppSnack(context, '❌ Hata: ${e.toString()}', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
+        _homeFeedPagingController.refresh();
       }
     }
   }

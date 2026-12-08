@@ -1,6 +1,9 @@
 import '../services/hive_database_service.dart';
 import '../models/registration_model.dart';
 import '../utils/debug_davet_utils.dart';
+import 'package:flutter/foundation.dart';
+
+import '../services/password_hasher.dart';
 import '../utils/debug_seed_gate.dart';
 import '../utils/proximity_category_rules.dart';
 import 'package:its19/utils/app_logger.dart';
@@ -56,12 +59,12 @@ class TestDavetSystem {
   }
   
   static Future<void> _createUser(String email, String name) async {
-    if (!shouldSeedDebugData()) return;
+    if (!kDebugMode || !shouldSeedDebugData()) return;
     final now = DateTime.now();
     final user = RegistrationModel(
       id: 'user_${DateTime.now().millisecondsSinceEpoch}_${email.hashCode}',
       email: email,
-      password: '123456',
+      password: PasswordHasher.hashPassword('debug-only'),
       judgeName: name,
       country: 'Türkiye',
       oath: true, // Varsayılan olarak true

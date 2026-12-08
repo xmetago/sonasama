@@ -67,7 +67,6 @@ class EvidenceCommentWidget extends StatefulWidget {
 class _EvidenceCommentWidgetState extends State<EvidenceCommentWidget> {
   final EvidenceCommentService _commentService = EvidenceCommentService();
   List<EvidenceCommentModel> _comments = [];
-  Map<String, int> _commentCounts = {};
   bool _isLoading = true;
   EvidenceModel? _barEvidence;
 
@@ -98,11 +97,9 @@ class _EvidenceCommentWidgetState extends State<EvidenceCommentWidget> {
     try {
       await _commentService.initialize();
       final comments = _commentService.getCommentsByEvidenceId(widget.evidenceId);
-      final counts = _commentService.getCommentCountsByRole(widget.evidenceId);
       
       setState(() {
         _comments = comments;
-        _commentCounts = counts;
         _isLoading = false;
       });
     } catch (e) {

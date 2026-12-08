@@ -18,6 +18,7 @@ import 'actigim_davalar_page.dart' hide Dava, FiveCardCaseInformation, TreeMenuP
 import '../utils/home_navigation.dart';
 import 'delilleri_incele_page.dart' hide Dava, FiveCardCaseInformation;
 import '../services/hive_database_service.dart';
+import '../services/local_notification_service.dart';
 import '../services/incoming_role_assignment.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/dialog_utils.dart';
@@ -72,20 +73,10 @@ class _DavaAcPageState extends State<DavaAcPage> {
   bool _userJustSelected = false; // Öneriden seçim yapıldığında listeyi tekrar açma
   bool _canDavala = false; // DAVALA butonu aktif mi?
   List<Dava> _savedDavalar = []; // Kaydedilen davalar listesi
-  String? _davalaDisabledReason;
   bool _showDavaAdiError = false;
   bool _showDavaliError = false;
   String? _davaAdiErrorText;
   String? _davaliErrorText;
-
-  // Son açılan dava için Seyir Defteri modal bilgisi (HomePage açılınca modal açılacak)
-  String? _lastOpenedDavaIdForSeyirDefteriModal;
-  DateTime? _lastOpenedDavaOpenedAtForSeyirDefteriModal;
-  String? _lastOpenedDavaAdiForSeyirDefteriModal;
-  String? _lastOpenedDavaDavaciForSeyirDefteriModal;
-  String? _lastOpenedDavaDavaliForSeyirDefteriModal;
-  String? _lastOpenedDavaKategoriForSeyirDefteriModal;
-  String? _lastOpenedDavaKonusuForSeyirDefteriModal;
 
   // Dava listesi - sınıf seviyesinde tanımlandı
   List<Dava> davaList = [
@@ -514,9 +505,6 @@ class _DavaAcPageState extends State<DavaAcPage> {
     final verifiedBlock = _isBlockedFromSuingVerifiedCelebrity();
 
     setState(() {
-      _davalaDisabledReason = verifiedBlock
-          ? 'Mavi tikli ünlülere yalnızca mavi tikli kullanıcılar dava açabilir.'
-          : null;
       _canDavala = davaAdiUzunluk >= 6 &&
           davaliSecildi &&
           davaKonusuUzunluk >= 285 &&
@@ -806,36 +794,6 @@ class _DavaAcPageState extends State<DavaAcPage> {
   }
 
   // Kaydedilen davayı düzenle
-  void _editSavedDava(int index, [BuildContext? context]) {
-    final selectedDava = _savedDavalar[index];
-
-    // Controller'ları güncelle
-    _davaAdiController.text = selectedDava.adi;
-    _davaliController.text = selectedDava.davali;
-    _davaDetayController.text = selectedDava.davaKonusu;
-
-    // Ana dava listesini güncelle (kategori bilgisini de dahil et)
-    setState(() {
-      davaList[0] = Dava(
-        id: selectedDava.id,
-        adi: selectedDava.adi,
-        davali: selectedDava.davali,
-        mevkii: selectedDava.mevkii,
-        kalanSure: selectedDava.kalanSure,
-        profilResmi: selectedDava.profilResmi,
-        davaKonusu: selectedDava.davaKonusu,
-        davaKategorisi: selectedDava.davaKategorisi, // Kategori bilgisini koru
-        isOpened: selectedDava.isOpened,
-      );
-    });
-
-    // DAVALA butonunu kontrol et
-    _checkDavalaButton();
-
-    if (context != null) {
-      Navigator.of(context).pop();
-    }
-  }
 
   // Veritabanından kaydedilen davaları yükle
   void _loadSavedDavalarFromDatabase() {
@@ -912,27 +870,6 @@ class _DavaAcPageState extends State<DavaAcPage> {
   }
 
   // Kaydedilen davayı sil
-  void _deleteSavedDava(int index, [Function? setDialogState]) {
-    final davaToDelete = _savedDavalar[index];
-
-    // Veritabanından sil
-    HiveDatabaseService.deleteSavedDava(davaToDelete.id);
-
-    setState(() {
-      _savedDavalar.removeAt(index);
-      _hasPendingSavedDava = _savedDavalar.isNotEmpty;
-      // Düzenlenecek dava kalmadıysa yanıp sönmeyi durdur
-      if (!_hasPendingSavedDava) {
-        _saveIconBlinkTimer?.cancel();
-        _highlightSaveIcon = false;
-      }
-    });
-
-    // Dialog state'ini güncelle (eğer verilmişse)
-    if (setDialogState != null) {
-      setDialogState(() {});
-    }
-  }
 
   // Dava aç
   void _openDava() {
@@ -1207,7 +1144,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
             'isRead': false,
             // ModernDavaCard formatı için ek alanlar
             'userEmail': recipient.email,
-            'displayName': recipient.judgeName ?? recipient.email,
+            'displayName': recipient.judgeName,
             'isOpened': false,
             'yorumSayisi': 0,
             'retweetSayisi': 0,
@@ -1368,15 +1305,6 @@ class _DavaAcPageState extends State<DavaAcPage> {
       isOpened: true,
     );
 
-    // Seyir Defteri modalı için bilgileri sakla (HomePage açılınca modal açılır)
-    _lastOpenedDavaIdForSeyirDefteriModal = openedDava.id;
-    _lastOpenedDavaOpenedAtForSeyirDefteriModal = davaAcilisAni;
-    _lastOpenedDavaAdiForSeyirDefteriModal = openedDava.adi;
-    _lastOpenedDavaDavaciForSeyirDefteriModal = openedDava.davaci;
-    _lastOpenedDavaDavaliForSeyirDefteriModal = openedDava.davali;
-    _lastOpenedDavaKategoriForSeyirDefteriModal = openedDava.davaKategorisi;
-    _lastOpenedDavaKonusuForSeyirDefteriModal = openedDava.davaKonusu;
-
     // Ana dava listesini güncelle
     setState(() {
       davaList[0] = openedDava;
@@ -1495,6 +1423,9 @@ class _DavaAcPageState extends State<DavaAcPage> {
 
     // Seyir defterine yalnızca (kendisi + Grup19 listesi) yayın ekle.
     await _publishOpenedDavaToSeyirDefteri(openedDava.id);
+    if (!mounted) return;
+    await LocalNotificationService.explainAndRequestAfterFirstContent(context);
+    if (!mounted) return;
     _showDavaOpenedSuccessDialog(selectedGroup, formattedDate);
   }
 

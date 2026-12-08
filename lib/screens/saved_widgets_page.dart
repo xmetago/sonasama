@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../utils/saved_widget_icons.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import '../services/hive_database_service.dart';
 import '../widgets/common_header_widgets.dart';
@@ -58,10 +60,11 @@ class _SavedWidgetsPageState extends State<SavedWidgetsPage> {
         _error = 'Kaydedilen widget\'lar yüklenemedi. Lütfen tekrar deneyin.';
       });
     } finally {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -192,7 +195,7 @@ class _SavedWidgetTile extends StatelessWidget {
     final widgetId = widget['widgetId']?.toString() ?? '';
 
     final color = Color(colorValue);
-    final icon = IconData(iconCodePoint, fontFamily: 'MaterialIcons');
+    final icon = savedWidgetIcon(iconCodePoint);
 
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),

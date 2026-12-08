@@ -104,7 +104,7 @@ class _GroupSelectionDialogState extends State<GroupSelectionDialog> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    child: const Text('DAVETLE'),
+                    child: const Text('Davet et'),
                   ),
                 ),
               ],

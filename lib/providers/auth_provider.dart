@@ -1,7 +1,10 @@
 import '../models/registration_model.dart';
+import '../services/billing_account_session.dart';
 import '../services/firebase_password_gateway.dart';
 import '../services/hive_database_service.dart';
+import '../services/password_hasher.dart';
 import '../services/user_session_service.dart';
+import '../utils/app_logger.dart';
 import 'base_provider.dart';
 
 /// Testlerin Firebase yerine kullanabildiği şifre çağrıları.
@@ -92,22 +95,10 @@ class AuthProvider extends BaseProvider {
     return HiveDatabaseService.canUserOpenDava(_currentUser!.email);
   }
 
-  /// Kullanıcı haykırabilir mi? (19 saat kuralı)
-  bool get canUserHaykir {
-    if (_currentUser == null) return false;
-    return HiveDatabaseService.canUserHaykir(_currentUser!.email);
-  }
-
-  /// Dava açma için kalan saat
+  /// Dava açma için kalan hak
   int get remainingDavaAcHours {
     if (_currentUser == null) return 0;
     return HiveDatabaseService.getRemainingDavaAcHours(_currentUser!.email);
-  }
-
-  /// Haykırma için kalan saat
-  int get remainingHaykirHours {
-    if (_currentUser == null) return 0;
-    return HiveDatabaseService.getRemainingHaykirHours(_currentUser!.email);
   }
 
   /// Provider'ı başlat - mevcut oturumu kontrol et
@@ -126,7 +117,8 @@ class AuthProvider extends BaseProvider {
       
       _isInitialized = true;
     } catch (e) {
-      setError('Oturum başlatılırken hata oluştu: $e');
+      appLog('Oturum başlatılırken hata: $e');
+      setError('Oturum başlatılamadı. Lütfen uygulamayı yeniden açın.');
     } finally {
       setLoading(false);
     }
@@ -141,15 +133,23 @@ class AuthProvider extends BaseProvider {
         if (user == null) {
           throw Exception('Bu e-posta ile kayıtlı bir hesap bulunamadı.');
         }
-        if (user.password != password) {
+        if (!PasswordHasher.verify(user.password, password)) {
           throw Exception('Şifre hatalı.');
         }
         if (!user.canLogin) {
           throw Exception('Hesabınız aktif değil veya giriş yapamaz durumda.');
         }
 
-        _currentUser = user;
-        UserSessionService.setCurrentUser(user);
+        var sessionUser = user;
+        if (!PasswordHasher.isHashed(user.password)) {
+          sessionUser = user.copyWith(
+            password: PasswordHasher.hashPassword(password),
+          );
+          await HiveDatabaseService.updateRegistration(sessionUser);
+        }
+
+        _currentUser = sessionUser;
+        UserSessionService.setCurrentUser(sessionUser);
         notifyListeners();
         return true;
       },
@@ -179,10 +179,15 @@ class AuthProvider extends BaseProvider {
           throw Exception('Bu Yargıç Adı zaten kullanımda');
         }
 
-        await HiveDatabaseService.addRegistration(toSave);
+        final stored = toSave.copyWith(
+          password: PasswordHasher.isHashed(toSave.password)
+              ? toSave.password
+              : PasswordHasher.hashPassword(toSave.password),
+        );
+        await HiveDatabaseService.addRegistration(stored);
 
-        _currentUser = toSave;
-        UserSessionService.setCurrentUser(toSave);
+        _currentUser = stored;
+        UserSessionService.setCurrentUser(stored);
         
         notifyListeners();
         return true;
@@ -195,6 +200,7 @@ class AuthProvider extends BaseProvider {
   /// Kullanıcı çıkışı
   void logout() {
     _currentUser = null;
+    BillingAccountSession.clear();
     UserSessionService.clearCurrentUser();
     clearMessages();
     notifyListeners();
@@ -235,7 +241,8 @@ class AuthProvider extends BaseProvider {
         notifyListeners();
       }
     } catch (e) {
-      setError('Dava açma zamanı güncellenirken hata oluştu: $e');
+      appLog('Dava açma zamanı güncellenemedi: $e');
+      setError('Dava açma zamanı güncellenemedi. Lütfen tekrar deneyin.');
     }
   }
 
@@ -254,7 +261,8 @@ class AuthProvider extends BaseProvider {
         notifyListeners();
       }
     } catch (e) {
-      setError('Haykırma zamanı güncellenirken hata oluştu: $e');
+      appLog('Haykırma zamanı güncellenemedi: $e');
+      setError('Haykırma zamanı güncellenemedi. Lütfen tekrar deneyin.');
     }
   }
 
@@ -270,14 +278,15 @@ class AuthProvider extends BaseProvider {
         notifyListeners();
       }
     } catch (e) {
-      setError('Kullanıcı bilgileri yenilenirken hata oluştu: $e');
+      appLog('Kullanıcı bilgileri yenilenemedi: $e');
+      setError('Kullanıcı bilgileri yenilenemedi. Lütfen tekrar deneyin.');
     }
   }
 
   /// Kullanıcı doğrulama (şifre kontrolü)
   bool validatePassword(String password) {
     if (_currentUser == null) return false;
-    return _currentUser!.password == password;
+    return PasswordHasher.verify(_currentUser!.password, password);
   }
 
   /// Firebase Auth geçilene kadar kapalı. Açıldığında
@@ -285,7 +294,7 @@ class AuthProvider extends BaseProvider {
   static bool passwordResetAvailable = false;
 
   static const String passwordResetUnavailableMessage =
-      'Şifre sıfırlama henüz kullanılamıyor. Giriş yerel hesapla yapıldığı için e-posta bağlantısı gönderilmiyor. Firebase kimlik doğrulamasına geçildiğinde bu ekrandan sıfırlayabileceksiniz.';
+      'Şifre sıfırlama yakında. Şimdilik privacy@whoboom.com adresine yazabilirsiniz.';
 
   /// Şifre sıfırlama. Firebase geçişine kadar bağlantı gönderildi denmez.
   ///
@@ -387,7 +396,9 @@ class AuthProvider extends BaseProvider {
         );
       }
 
-      final updatedUser = _currentUser!.copyWith(password: newPassword);
+      final updatedUser = _currentUser!.copyWith(
+        password: PasswordHasher.hashPassword(newPassword),
+      );
       await HiveDatabaseService.updateRegistration(updatedUser);
       _currentUser = updatedUser;
       UserSessionService.setCurrentUser(updatedUser);

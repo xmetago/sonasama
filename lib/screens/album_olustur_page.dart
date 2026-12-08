@@ -213,6 +213,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
       }
     } catch (e) {
       appLog('❌ Resim seçilirken hata: $e');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Resim seçilirken hata: $e')),
       );
@@ -232,6 +233,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
       // Albüm ID'si yoksa önce albüm oluştur
       if (_currentAlbumId == null) {
         if (_albumNameController.text.trim().isEmpty) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Lütfen önce albüm adı girin'),
@@ -279,6 +281,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
         _loadAllAlbums();
       }
 
+      if (!mounted) return;
       setState(() => _isLoading = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -289,6 +292,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
       );
     } catch (e) {
       appLog('❌ Resim eklenirken hata: $e');
+      if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -319,6 +323,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
       ),
     );
 
+    if (!mounted) return;
     if (confirmed == true && _currentAlbumId != null) {
       try {
         setState(() => _isLoading = true);
@@ -327,6 +332,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
           albumId: _currentAlbumId!,
         );
         _images = HiveDatabaseService.getAlbumImages(_currentAlbumId!);
+        if (!mounted) return;
         setState(() => _isLoading = false);
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -337,6 +343,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
         );
       } catch (e) {
         appLog('❌ Resim silinirken hata: $e');
+        if (!mounted) return;
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -405,6 +412,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
       // Albüm listesini güncelle
       _loadAllAlbums();
 
+      if (!mounted) return;
       setState(() => _isLoading = false);
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -417,6 +425,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
       // Sayfada kal - kullanıcı albümü düzenlemeye devam edebilir
     } catch (e) {
       appLog('❌ Albüm kaydedilirken hata: $e');
+      if (!mounted) return;
       setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -560,10 +569,10 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
   }
 
   /// Albüm seçenekleri menüsü (uzun basınca)
-  void _showAlbumOptionsMenu(BuildContext context, AlbumModel album) {
+  void _showAlbumOptionsMenu(BuildContext dialogContext, AlbumModel album) {
     showModalBottomSheet(
-      context: context,
-      builder: (context) => SafeArea(
+      context: dialogContext,
+      builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -571,11 +580,11 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
               leading: const Icon(Icons.edit, color: Colors.blue),
               title: const Text('Düzenle'),
               onTap: () {
-                Navigator.pop(context); // Bottom sheet'i kapat
-                Navigator.pop(context); // Dialog'u kapat
-                Navigator.pop(context); // Mevcut sayfayı kapat
+                Navigator.pop(sheetContext); // Bottom sheet'i kapat
+                Navigator.pop(sheetContext); // Dialog'u kapat
+                Navigator.pop(sheetContext); // Mevcut sayfayı kapat
                 Navigator.push(
-                  context,
+                  sheetContext,
                   MaterialPageRoute(
                     builder: (context) => AlbumOlusturPage(
                       userEmail: widget.userEmail,
@@ -589,22 +598,23 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
               leading: const Icon(Icons.delete, color: Colors.red),
               title: const Text('Sil', style: TextStyle(color: Colors.red)),
               onTap: () async {
-                Navigator.pop(context); // Bottom sheet'i kapat
+                Navigator.pop(sheetContext); // Bottom sheet'i kapat
 
+                if (!dialogContext.mounted) return;
                 final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
+                  context: dialogContext,
+                  builder: (confirmContext) => AlertDialog(
                     title: const Text('Albümü Sil'),
                     content: Text(
                       '${album.name} albümünü silmek istediğinizden emin misiniz? Tüm resimler de silinecektir.',
                     ),
                     actions: [
                       TextButton(
-                        onPressed: () => Navigator.pop(context, false),
+                        onPressed: () => Navigator.pop(confirmContext, false),
                         child: const Text('İptal'),
                       ),
                       TextButton(
-                        onPressed: () => Navigator.pop(context, true),
+                        onPressed: () => Navigator.pop(confirmContext, true),
                         child: const Text(
                           'Sil',
                           style: TextStyle(color: Colors.red),
@@ -614,35 +624,31 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
                   ),
                 );
 
-                if (confirmed == true) {
-                  try {
-                    await HiveDatabaseService.deleteAlbum(
-                      albumId: album.id,
-                      userEmail: widget.userEmail!,
-                    );
-                    // ✅ Veritabanına kaydediliyor
-                    // ✅ Kalıcı olarak saklanıyor
-                    if (mounted) {
-                      Navigator.pop(context); // Dialog'u kapat
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('✅ Albüm silindi'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                      _loadAllAlbums();
-                      setState(() {}); // Dialog'u güncelle
-                    }
-                  } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Albüm silinirken hata: $e'),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                    }
-                  }
+                if (confirmed != true || !dialogContext.mounted) return;
+                try {
+                  await HiveDatabaseService.deleteAlbum(
+                    albumId: album.id,
+                    userEmail: widget.userEmail!,
+                  );
+                  if (!dialogContext.mounted) return;
+                  Navigator.pop(dialogContext);
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('✅ Albüm silindi'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                  _loadAllAlbums();
+                  setState(() {});
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Albüm silinirken hata: $e'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
                 }
               },
             ),

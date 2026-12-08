@@ -16,6 +16,7 @@ import '../services/hediye_consensus_service.dart';
 import '../services/hive_database_service.dart';
 import '../services/masraf_onay_service.dart';
 import 'actigim_case_card.dart';
+import 'content_report_menu.dart';
 import 'countdown_timer_widget.dart';
 import 'masraf_onay_panel.dart';
 import 'rol_hukum_kartlari_section.dart';
@@ -56,9 +57,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
   AnimationController? _cezaGlowController;
   AnimationController? _masrafGlowController;
   Animation<double>? _cezaPulseAnimation;
-  Animation<double>? _masrafPulseAnimation;
   Animation<double>? _cezaGlowAnimation;
-  Animation<double>? _masrafGlowAnimation;
   
   // Rol bazlı hüküm kayıtları
   final Map<String, String> _rolHukumleri = <String, String>{};
@@ -79,7 +78,6 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
   String? _yargicCezaText; // Geçerli/nihai ceza (halk oyu → temyiz → yargıç)
   String? _effectiveCezaKaynak;
   List<String>? _hediyeOnayList;
-  String? _effectiveHediyeKaynak;
   List<String>? _yargicMasraflar; // Yargıç veya Temyiz Hakimi'nin belirlediği masraflar
   bool _cezaOnaylandi = false; // Ceza onaylandı mı?
   bool _masrafOnaylandi = false; // Masraf onaylandı mı?
@@ -198,17 +196,9 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
-    _masrafPulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
-      CurvedAnimation(parent: _masrafPulseController!, curve: Curves.easeInOut),
-    );
-    
-    // Masraf butonu için glow animasyonu
     _masrafGlowController = AnimationController(
       duration: const Duration(milliseconds: 2000),
       vsync: this,
-    );
-    _masrafGlowAnimation = Tween<double>(begin: 0.3, end: 0.8).animate(
-      CurvedAnimation(parent: _masrafGlowController!, curve: Curves.easeInOut),
     );
     
     // WidgetsBindingObserver'ı ekle
@@ -854,6 +844,13 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(
                   children: <Widget>[
+                    ContentReportMenuButton(
+                      contentType: 'dava',
+                      contentId: widget.dava.id,
+                      authorEmail: widget.dava.davaci,
+                      reporterEmail: widget.userEmail,
+                      summary: widget.dava.adi,
+                    ),
                     Expanded(
                       child: Text(
                         '|| Dava Künyesi ||',
@@ -1543,14 +1540,12 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
       }
       final String? cezaText = cezaLoad.effective.cezaText;
       final String cezaKaynak = cezaLoad.effective.sourceLabel();
-      final String hediyeKaynak = hediyeLoad.effective.sourceLabel();
       setState(() {
         _yargicCezaText =
             (cezaText != null && cezaText.trim().isNotEmpty) ? cezaText.trim() : null;
         _effectiveCezaKaynak = cezaKaynak.isNotEmpty ? cezaKaynak : null;
         _yargicMasraflar = masraflar;
         _hediyeOnayList = hediyeler;
-        _effectiveHediyeKaynak = hediyeKaynak.isNotEmpty ? hediyeKaynak : null;
       });
     } catch (e) {
       appLog('❌ [ActigimDavaCard] Ceza/masraf/hediye yüklenirken hata: $e');
@@ -1560,7 +1555,6 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
           _effectiveCezaKaynak = null;
           _yargicMasraflar = null;
           _hediyeOnayList = null;
-          _effectiveHediyeKaynak = null;
         });
       }
     }
@@ -1588,18 +1582,6 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
     return metin;
   }
 
-  String _hediyeOnayGosterimMetni(bool hasHediye) {
-    if (!hasHediye) {
-      return _hediyeOnaylandi ? 'Onaylandı' : 'Hediye bekleniyor';
-    }
-    final int n = _hediyeOnayList!.length;
-    final String metin = '$n hediye seçildi';
-    final String? kaynak = _effectiveHediyeKaynak;
-    if (kaynak != null && kaynak.isNotEmpty) {
-      return '$metin · $kaynak';
-    }
-    return metin;
-  }
 
   /// Ceza ve Masraf/Hediye butonlarının gösterilip gösterilmeyeceğini belirler
   bool _shouldShowCezaMasrafButtons() {
@@ -1772,397 +1754,9 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
   }
 
   /// Masrafları Onayla butonunu oluşturur (davacı haksız — Oyunsal ve Animasyonlu)
-  Widget _buildMasrafOnaylaButton() {
-    final bool hasMasraf = _yargicMasraflar != null && _yargicMasraflar!.isNotEmpty;
-    final bool isEnabled = hasMasraf && !_masrafOnaylandi;
-    final String buttonText =
-        _masrafOnaylandi ? 'Masraflar Onaylandı ✅' : 'Masrafları Onayla';
-
-    // Animasyon controller'ları yoksa basit widget döndür
-    if (_masrafPulseController == null || _masrafGlowController == null || 
-        _masrafPulseAnimation == null || _masrafGlowAnimation == null) {
-      return _buildSimpleMasrafButton(hasMasraf, isEnabled, buttonText);
-    }
-    
-    return AnimatedBuilder(
-      animation: Listenable.merge([_masrafPulseController!, _masrafGlowController!]),
-      builder: (context, child) {
-        return Transform.scale(
-          scale: isEnabled ? _masrafPulseAnimation!.value : 1.0,
-          child: GestureDetector(
-      onTap: isEnabled ? () => _onMasrafOnayla() : null,
-      child: Container(
-              padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-                gradient: isEnabled
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.purple.shade400,
-                          Colors.purple.shade700,
-                          Colors.deepPurple.shade900,
-                        ],
-                      )
-                    : null,
-                color: isEnabled ? null : Colors.grey.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isEnabled
-                      ? Colors.purple.shade300
-                : Colors.grey.withOpacity(0.3),
-                  width: isEnabled ? 2.5 : 1,
-                ),
-                boxShadow: isEnabled && _masrafGlowAnimation != null
-                    ? [
-                        BoxShadow(
-                          color: Colors.purple.withOpacity(_masrafGlowAnimation!.value),
-                          blurRadius: 20 * _masrafGlowAnimation!.value,
-                          spreadRadius: 5 * _masrafGlowAnimation!.value,
-                        ),
-                        BoxShadow(
-                          color: Colors.purple.shade300.withOpacity(_masrafGlowAnimation!.value * 0.5),
-                          blurRadius: 30 * _masrafGlowAnimation!.value,
-                          spreadRadius: 8 * _masrafGlowAnimation!.value,
-                        ),
-                      ]
-                    : null,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: isEnabled
-                              ? Colors.white.withOpacity(0.3)
-                              : Colors.grey.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                  MdiIcons.giftOpenOutline,
-                          size: 24,
-                          color: isEnabled ? Colors.white : Colors.grey.shade600,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    buttonText,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isEnabled ? Colors.white : Colors.grey.shade600,
-                      shadows: isEnabled
-                          ? [
-                              Shadow(
-                                color: Colors.black.withOpacity(0.3),
-                                blurRadius: 4,
-                                offset: const Offset(1, 1),
-                              ),
-                            ]
-                          : null,
-                    ),
-                  ),
-                ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isEnabled
-                          ? Colors.white.withOpacity(0.2)
-                          : Colors.grey.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isEnabled
-                              ? (hasMasraf ? Icons.check_circle : Icons.access_time)
-                              : Icons.block,
-                  size: 16,
-                          color: isEnabled
-                              ? (hasMasraf ? Colors.white : Colors.white70)
-                              : Colors.grey.shade600,
-                ),
-                const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            hasMasraf
-                                ? '${_yargicMasraflar!.length} masraf seçildi'
-                                : (_masrafOnaylandi ? 'Onaylandı' : 'Masraf bekleniyor'),
-                  style: TextStyle(
-                              fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                              color: isEnabled ? Colors.white : Colors.grey.shade600,
-                              shadows: isEnabled
-                                  ? [
-                                      Shadow(
-                                        color: Colors.black.withOpacity(0.2),
-                                        blurRadius: 2,
-                                        offset: const Offset(0.5, 0.5),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
 
   /// Hediyeleri Onayla butonunu oluşturur (davacı haklı — Oyunsal ve Animasyonlu)
-  Widget _buildHediyeOnaylaButton() {
-    final bool hasHediye = _hediyeOnayList != null && _hediyeOnayList!.isNotEmpty;
-    final bool isEnabled = hasHediye && !_hediyeOnaylandi;
-    final String buttonText =
-        _hediyeOnaylandi ? 'Hediyeler Onaylandı ✅' : 'HEDİYELERİ ONAYLA';
 
-    if (_masrafPulseController == null || _masrafGlowController == null ||
-        _masrafPulseAnimation == null || _masrafGlowAnimation == null) {
-      return _buildSimpleHediyeButton(hasHediye, isEnabled, buttonText);
-    }
-
-    return AnimatedBuilder(
-      animation: Listenable.merge([_masrafPulseController!, _masrafGlowController!]),
-      builder: (context, child) {
-        return Transform.scale(
-          scale: isEnabled ? _masrafPulseAnimation!.value : 1.0,
-          child: GestureDetector(
-            onTap: isEnabled ? () => _onHediyeOnayla() : null,
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: isEnabled
-                    ? LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.amber.shade400,
-                          Colors.orange.shade600,
-                          Colors.deepOrange.shade800,
-                        ],
-                      )
-                    : null,
-                color: isEnabled ? null : Colors.grey.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isEnabled
-                      ? Colors.orange.shade300
-                      : Colors.grey.withOpacity(0.3),
-                  width: isEnabled ? 2.5 : 1,
-                ),
-                boxShadow: isEnabled && _masrafGlowAnimation != null
-                    ? [
-                        BoxShadow(
-                          color: Colors.orange.withOpacity(_masrafGlowAnimation!.value),
-                          blurRadius: 20 * _masrafGlowAnimation!.value,
-                          spreadRadius: 5 * _masrafGlowAnimation!.value,
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: isEnabled
-                              ? Colors.white.withOpacity(0.3)
-                              : Colors.grey.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          MdiIcons.giftOutline,
-                          size: 24,
-                          color: isEnabled ? Colors.white : Colors.grey.shade600,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          buttonText,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: isEnabled ? Colors.white : Colors.grey.shade600,
-                            shadows: isEnabled
-                                ? [
-                                    Shadow(
-                                      color: Colors.black.withOpacity(0.3),
-                                      blurRadius: 4,
-                                      offset: const Offset(1, 1),
-                                    ),
-                                  ]
-                                : null,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: isEnabled
-                          ? Colors.white.withOpacity(0.2)
-                          : Colors.grey.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          isEnabled
-                              ? (hasHediye ? Icons.check_circle : Icons.access_time)
-                              : Icons.block,
-                          size: 16,
-                          color: isEnabled
-                              ? (hasHediye ? Colors.white : Colors.white70)
-                              : Colors.grey.shade600,
-                        ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            _hediyeOnayGosterimMetni(hasHediye),
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: isEnabled ? Colors.white : Colors.grey.shade600,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  /// Basit hediye butonu (animasyon controller'ları yoksa)
-  Widget _buildSimpleHediyeButton(bool hasHediye, bool isEnabled, String buttonText) {
-    return GestureDetector(
-      onTap: isEnabled ? () => _onHediyeOnayla() : null,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: isEnabled
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.amber.shade400,
-                    Colors.orange.shade600,
-                    Colors.deepOrange.shade800,
-                  ],
-                )
-              : null,
-          color: isEnabled ? null : Colors.grey.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isEnabled ? Colors.orange.shade300 : Colors.grey.withOpacity(0.3),
-            width: isEnabled ? 2.5 : 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isEnabled
-                        ? Colors.white.withOpacity(0.3)
-                        : Colors.grey.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    MdiIcons.giftOutline,
-                    size: 24,
-                    color: isEnabled ? Colors.white : Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    buttonText,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isEnabled ? Colors.white : Colors.grey.shade600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: isEnabled
-                    ? Colors.white.withOpacity(0.2)
-                    : Colors.grey.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    isEnabled
-                        ? (hasHediye ? Icons.check_circle : Icons.access_time)
-                        : Icons.block,
-                    size: 16,
-                    color: isEnabled
-                        ? (hasHediye ? Colors.white : Colors.white70)
-                        : Colors.grey.shade600,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      _hediyeOnayGosterimMetni(hasHediye),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isEnabled ? Colors.white : Colors.grey.shade600,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   /// Basit ceza butonu (animasyon controller'ları yoksa)
   Widget _buildSimpleCezaButton(bool hasCeza, bool isEnabled, String buttonText) {
@@ -2322,107 +1916,6 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
     );
   }
 
-  /// Basit masraf butonu (animasyon controller'ları yoksa)
-  Widget _buildSimpleMasrafButton(bool hasMasraf, bool isEnabled, String buttonText) {
-    return GestureDetector(
-      onTap: isEnabled ? () => _onMasrafOnayla() : null,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: isEnabled
-              ? LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.purple.shade400,
-                    Colors.purple.shade700,
-                    Colors.deepPurple.shade900,
-                  ],
-                )
-              : null,
-          color: isEnabled ? null : Colors.grey.withOpacity(0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isEnabled ? Colors.purple.shade300 : Colors.grey.withOpacity(0.3),
-            width: isEnabled ? 2.5 : 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: isEnabled
-                        ? Colors.white.withOpacity(0.3)
-                        : Colors.grey.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(
-                    MdiIcons.giftOpenOutline,
-                    size: 24,
-                    color: isEnabled ? Colors.white : Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    buttonText,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: isEnabled ? Colors.white : Colors.grey.shade600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              decoration: BoxDecoration(
-                color: isEnabled
-                    ? Colors.white.withOpacity(0.2)
-                    : Colors.grey.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    isEnabled
-                        ? (hasMasraf ? Icons.check_circle : Icons.access_time)
-                        : Icons.block,
-                    size: 16,
-                    color: isEnabled
-                        ? (hasMasraf ? Colors.white : Colors.white70)
-                        : Colors.grey.shade600,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-              hasMasraf
-                  ? '${_yargicMasraflar!.length} masraf seçildi'
-                  : (_masrafOnaylandi ? 'Onaylandı' : 'Masraf bekleniyor'),
-              style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isEnabled ? Colors.white : Colors.grey.shade600,
-                      ),
-                      maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   /// Ceza onaylama işlemi
   void _onCezaOnayla() {
@@ -2486,131 +1979,7 @@ class _ActigimDavaCardState extends State<ActigimDavaCard>
     );
   }
 
-  /// Masraf onaylama işlemi
-  void _onMasrafOnayla() {
-    if (_yargicMasraflar == null || _yargicMasraflar!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Onaylanacak masraf bulunamadı'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
-    }
 
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Masrafları Onayla'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${_yargicMasraflar!.length} masraf onaylanacak:'),
-              const SizedBox(height: 8),
-              ..._yargicMasraflar!.map((masraf) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text('• $masraf'),
-                  )),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('İptal'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _masrafOnaylandi = true;
-                });
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('✅ Masraflar onaylandı'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.purple.shade700,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Onayla'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  /// Hediye onaylama işlemi (davacı haklı)
-  void _onHediyeOnayla() {
-    if (_hediyeOnayList == null || _hediyeOnayList!.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Onaylanacak hediye bulunamadı'),
-          backgroundColor: Colors.orange,
-        ),
-      );
-      return;
-    }
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Hediyeleri Onayla'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('${_hediyeOnayList!.length} hediye onaylanacak:'),
-              if (_effectiveHediyeKaynak != null &&
-                  _effectiveHediyeKaynak!.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(
-                  'Kaynak: $_effectiveHediyeKaynak',
-                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                ),
-              ],
-              const SizedBox(height: 8),
-              ..._hediyeOnayList!.map((hediye) => Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Text('• $hediye'),
-                  )),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('İptal'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                setState(() {
-                  _hediyeOnaylandi = true;
-                });
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('✅ Hediyeler onaylandı'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.orange.shade700,
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Onayla'),
-            ),
-          ],
-        );
-      },
-    );
-  }
 
   /// Delil ikonunu al
   IconData _getEvidenceIcon(String type) {

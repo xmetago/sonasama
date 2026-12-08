@@ -24,12 +24,27 @@ class PrivacyPolicyPage extends StatelessWidget {
               ),
               children: const [
                 TextSpan(
-                  text: 'WhoBoom Gizlilik Politikası (Twitter Gizlilik Politikası ile Uyumlu Şekilde Uyarlanmıştır)\n\n',
+                  text: 'WhoBoom Gizlilik Politikası\n\n',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontStyle: FontStyle.italic,
                     decoration: TextDecoration.underline,
                   ),
+                ),
+                TextSpan(
+                  text: 'KVKK (6698 sayılı Kanun)\n',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontStyle: FontStyle.italic,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+                TextSpan(
+                  text: 'Veri sorumlusu: WhoBoom.\n\n'
+                      'İşlenen veriler: yargıç adı, e-posta, telefon, profil fotoğrafı, dava ve haykır içerikleri, yorumlar, ses kayıtları (mikrofon), fotoğraflar, uygulama içi satın alma kayıtları ve bu cihazda tutulan hesap verileri.\n\n'
+                      'Amaç: hesap oluşturma, dava ve haykır hizmetini sunma, içerik moderasyonu ve uygulama içi satın alma.\n\n'
+                      'Haklar: 6698 sayılı Kanun\'un 11. maddesi kapsamındaki erişim, düzeltme, silme, işlemenin kısıtlanması ve itiraz hakları.\n\n'
+                      'Başvuru: [iletişim e-postası]\n\n',
                 ),
                 TextSpan(
                   text: '1. Genel Kapsam\n',
@@ -95,7 +110,7 @@ class PrivacyPolicyPage extends StatelessWidget {
                   ),
                 ),
                 TextSpan(
-                  text: 'Veri şifreleme, erişim kontrolü ve düzenli güvenlik testleri uygulanmaktadır.\n\nFiziksel, teknik ve idari önlemler ile veri güvenliği sağlanır.\n\n',
+                  text: 'Şifreler düz metin olarak saklanmaz. Her hesap için ayrı bir tuz üretilir ve şifre bu tuzla özetlenir (hash). Diğer hesap verileri bu cihazda tutulur.\n\n',
                 ),
                 TextSpan(
                   text: '7. Kullanıcı Kontrolü ve Hakları\n',

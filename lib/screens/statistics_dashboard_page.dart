@@ -98,10 +98,11 @@ class _StatisticsDashboardPageState extends State<StatisticsDashboardPage> {
         _error = 'İstatistikler yüklenemedi. Lütfen tekrar deneyin.';
       });
     } finally {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 

@@ -44,7 +44,6 @@ class HukumGiftSelectionPage extends StatefulWidget {
 }
 
 class _HukumGiftSelectionPageState extends State<HukumGiftSelectionPage> {
-  static const Color _border = Color(0xFFDDE9E2);
   static const Duration _masrafCongratsDisplay = Duration(seconds: 4);
 
   bool _isHeaderCollapsed = true;

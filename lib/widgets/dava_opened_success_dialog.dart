@@ -239,7 +239,7 @@ class DavaOpenedSuccessDialog extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
-                            child: const Text('DAVET ET '),
+                            child: const Text('Davet et'),
                           ),
                         ),
                         const SizedBox(width: 12),

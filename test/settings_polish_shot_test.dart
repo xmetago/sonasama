@@ -14,6 +14,7 @@ import 'package:its19/screens/hesap_gizlilik_ayarlari_page.dart';
 import 'package:its19/screens/privacy_policy_page.dart';
 import 'package:its19/screens/terms_conditions_page.dart';
 import 'package:its19/services/hive_database_service.dart';
+import 'package:its19/services/password_hasher.dart';
 import 'package:its19/theme/app_theme.dart';
 import 'package:its19/theme/seyir_tokens.dart';
 import 'package:its19/widgets/delil_surface.dart';
@@ -265,7 +266,7 @@ void main() {
       const HesapGizlilikAyarlariPage(userEmail: _email),
       size: const Size(420, 3600),
     );
-    await waitForText(tester, 'PROFİL RESMİNİZ');
+    await waitForText(tester, 'Profil resminiz');
     expect(find.text(_philosophy), findsOneWidget);
     expect(find.text(_address), findsOneWidget);
     expect(find.text('Türkiye'), findsOneWidget);
@@ -280,7 +281,7 @@ void main() {
       expect(find.text('Postrestant Adress:'), findsNothing);
       expect(find.text('Dil'), findsOneWidget);
       expect(find.text('Türkçe'), findsWidgets);
-      expect(find.text('ŞİFRE DEĞİŞTİR'), findsOneWidget);
+      expect(find.text('Şifre değiştir'), findsOneWidget);
       expect(avatar.backgroundImage, isA<MemoryImage>());
       expect(country.style?.fontSize, SeyirTokens.typeTitle);
       expect(country.style?.color, isNot(Colors.black87));
@@ -311,7 +312,7 @@ void main() {
       expect(find.text('Davalllarım'), findsNWidgets(2));
       expect(find.text('Postrestant Adress:'), findsOneWidget);
       expect(find.text('Dil'), findsNothing);
-      expect(find.text('ŞİFRE DEĞİŞTİR'), findsNothing);
+      expect(find.text('Şifre değiştir'), findsNothing);
       expect(avatar.backgroundImage, isA<NetworkImage>());
       expect(country.style?.color, Colors.black87);
       expect(country.style?.fontSize, 16);
@@ -658,7 +659,7 @@ void main() {
       const HesapGizlilikAyarlariPage(userEmail: _email),
       size: const Size(420, 900),
     );
-    await waitForText(tester, 'ŞİFRE DEĞİŞTİR');
+    await waitForText(tester, 'Şifre değiştir');
 
     Future<void> fill(String current, String next, String confirm) async {
       tester.widget<TextField>(find.byKey(const Key('password-current'))).controller!.text =
@@ -685,7 +686,10 @@ void main() {
     await fill('EskiSifre1!', 'YeniSifre2!', 'YeniSifre2!');
     expect(find.text('Şifre başarıyla değiştirildi.'), findsOneWidget);
     expect(seenEmail, _email);
-    expect(auth.currentUser?.password, 'YeniSifre2!');
+    expect(
+      PasswordHasher.verify(auth.currentUser?.password ?? '', 'YeniSifre2!'),
+      isTrue,
+    );
     await tester.runAsync(() => auth.changePassword('YeniSifre2!', 'EskiSifre1!'));
   });
 

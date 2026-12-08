@@ -189,21 +189,6 @@ class _YargilaPageState extends State<YargilaPage> {
     return null;
   }
 
-  Widget _buildIconCounter(IconData icon, int count, VoidCallback onPressed) {
-    return Row(
-      children: [
-        IconButton(
-          icon: Icon(icon, size: 24, color: Colors.green.shade700),
-          onPressed: onPressed,
-          style: IconButton.styleFrom(
-            backgroundColor: Colors.green.withOpacity(0.10),
-            padding: const EdgeInsets.all(10),
-          ),
-        ),
-        Text('$count', style: const TextStyle(color: Colors.green)),
-      ],
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
+
+import '../services/password_hasher.dart';
 import '../models/registration_model.dart';
 import '../services/hive_database_service.dart';
 
@@ -11,7 +13,6 @@ import '../services/hive_database_service.dart';
 List<Map<String, dynamic>> _generateTestJudges(Map<String, dynamic> args) {
   final int count = args['count'] as int;
   final String emailPrefix = args['emailPrefix'] as String;
-  final String judgeNamePrefix = args['judgeNamePrefix'] as String;
   final String defaultCountry = args['defaultCountry'] as String;
   final List<String>? countries = (args['countries'] as List?)?.cast<String>();
 
@@ -27,7 +28,7 @@ List<Map<String, dynamic>> _generateTestJudges(Map<String, dynamic> args) {
     result.add({
       'id': uuid.v4(),
       'email': email,
-      'password': '123456',
+      'password': 'debug-only',
       'judgeName': judgeName,
       'country': country,
       'isActive': true,
@@ -49,6 +50,7 @@ Future<void> addTestJudgesWithCompute({
   int batchSize = 10,
   Duration batchDelay = const Duration(milliseconds: 50),
 }) async {
+  if (!kDebugMode) return;
   // Liste üretimini arka izolete taşı
   final generated = await compute(_generateTestJudges, {
     'count': count,
@@ -71,7 +73,7 @@ Future<void> addTestJudgesWithCompute({
       final model = RegistrationModel(
         id: m['id'] as String,
         email: m['email'] as String,
-        password: m['password'] as String,
+        password: PasswordHasher.hashPassword(m['password'] as String),
         judgeName: m['judgeName'] as String,
         country: m['country'] as String,
         oath: true, // Varsayılan olarak true

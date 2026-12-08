@@ -6,9 +6,11 @@ import 'package:provider/provider.dart';
 
 import '../providers/dava_provider.dart';
 import '../screens/haykirislarim_page.dart';
+import '../services/haykir_scoring.dart';
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/haykir_duration.dart';
+import 'content_report_menu.dart';
 import 'expandable_comment_text.dart';
 import 'haykir_card_shell.dart';
 import 'shared/app_snack.dart';
@@ -744,7 +746,20 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
         authorSubtitle: formatHaykirPublishedAgo(createdAt),
         showSuccessBadge: showSuccessBadge,
         isSuccess: isSuccess,
-        trailingAction: _buildGroupJoinButton(haykirId, isGroupIconDisabled),
+        trailingAction: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ContentReportMenuButton(
+              contentType: 'haykir',
+              contentId: haykirId,
+              authorEmail: authorEmail,
+              reporterEmail: widget.userEmail,
+              summary: widget.payload['adi']?.toString() ??
+                  widget.post['adi']?.toString(),
+            ),
+            _buildGroupJoinButton(haykirId, isGroupIconDisabled),
+          ],
+        ),
         onHeaderTap: widget.showCloseButton
             ? () {
                 setState(() {
@@ -1466,90 +1481,14 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
         return;
       }
 
-      // ✅ TEST MODU: Geçici olarak DESTEK >= 1 (normalde 6.859)
-      const double minDestek = 1.0; // ✅ TEST: 1 (normalde 6.859)
-      final double destekDouble = destek.toDouble();
-
-      bool isSuccess = false;
-
-      if (destekDouble >= minDestek) {
-        if (destekDouble > kinaMa) {
-          // ✅ DESTEK >= 6.859 VE DESTEK > KINAma → Haykır başlatan kişi +19 puan
-          isSuccess = true;
-          await _addUserPoints(
-              authorEmail, 19, 'Haykır başarılı (DESTEK > KINAma)');
-          appLog(
-              '✅ Haykır başarılı: $authorEmail +19 puan aldı (DESTEK: $destek, KINAma: $kinaMa)');
-        } else {
-          // ✅ DESTEK >= 6.859 AMA DESTEK < KINAma → Haykır LİDERi -19 puan
-          // Not: "Haykır LİDERi" = Haykır başlatan kişi (aynı kişi)
-          isSuccess = false;
-          await _addUserPoints(
-              authorEmail, -19, 'Haykır başarısız (DESTEK < KINAma)');
-          appLog(
-              '❌ Haykır başarısız: $authorEmail -19 puan aldı (DESTEK: $destek, KINAma: $kinaMa)');
-        }
-      } else {
-        // ✅ DESTEK < minDestek durumunda da başarısız olarak işaretle (badge görünsün)
-        isSuccess = false;
-        appLog('❌ Haykır başarısız: DESTEK ($destek) < minDestek ($minDestek)');
-      }
-
-      // Puanlama yapıldığını işaretle ve başarı durumunu kaydet
-      await HiveDatabaseService.updateHaykir(haykirId, {
-        'scoringApplied': 'true',
-        'scoringDate': DateTime.now().toIso8601String(),
-        'finalDestek': destek.toString(),
-        'finalKinaMa': kinaMa.toString(),
-        'isSuccess':
-            isSuccess.toString(), // ✅ Başarı durumu: 'true' veya 'false'
-      });
+      await HaykirScoring.apply(
+        haykirId: haykirId,
+        destek: destek,
+        kinaMa: kinaMa,
+        authorEmail: authorEmail,
+      );
     } catch (e) {
       appLog('❌ Haykır puanlama kontrolü hatası: $e');
-    }
-  }
-
-  /// ✅ Kullanıcıya puan ekle/çıkar
-  Future<void> _addUserPoints(
-      String userEmail, int points, String reason) async {
-    try {
-      // Puanları kaydetmek için HiveDatabaseService'e kayıt ekle
-      final box = HiveDatabaseService.getHaykirBox();
-      final userPointsKey = 'user_points_$userEmail';
-
-      // Mevcut puanları getir
-      final existingData = box.get(userPointsKey);
-      int currentPoints = 0;
-      List<Map<String, dynamic>> pointHistory = [];
-
-      if (existingData != null) {
-        final data = Map<String, dynamic>.from(existingData as Map);
-        currentPoints =
-            int.tryParse(data['totalPoints']?.toString() ?? '0') ?? 0;
-        pointHistory = List<Map<String, dynamic>>.from(data['history'] ?? []);
-      }
-
-      // Yeni puanı ekle
-      final newPoints = currentPoints + points;
-
-      // Puan geçmişine ekle
-      pointHistory.add({
-        'points': points.toString(),
-        'reason': reason,
-        'date': DateTime.now().toIso8601String(),
-      });
-
-      // Kaydet
-      await box.put(userPointsKey, {
-        'totalPoints': newPoints.toString(),
-        'history': pointHistory,
-        'lastUpdated': DateTime.now().toIso8601String(),
-      });
-
-      appLog(
-          '✅ Kullanıcı puanı güncellendi: $userEmail -> $newPoints (${points > 0 ? '+' : ''}$points)');
-    } catch (e) {
-      appLog('❌ Kullanıcı puanı eklenirken hata: $e');
     }
   }
 }

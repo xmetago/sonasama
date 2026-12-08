@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:hive_flutter/hive_flutter.dart';
@@ -499,6 +502,44 @@ class LocalNotificationService {
   /// Bildirim izinlerini iste
   static Future<bool> requestPermissions() async {
     return await checkPermissions();
+  }
+
+  /// İlk dava veya haykırdan sonra, kısa bir açıklamayla izin ister.
+  static Future<void> explainAndRequestAfterFirstContent(
+    BuildContext context,
+  ) async {
+    if (kIsWeb) return;
+    if (Platform.environment['FLUTTER_TEST'] == 'true') return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('notification_permission_explained') == true) return;
+      if (!context.mounted) return;
+      final allow = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Bildirim izni'),
+          content: const Text(
+            'Dava ve haykır güncellemelerini kaçırmamak için bildirim izni kullanılır.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Şimdi değil'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('İzin ver'),
+            ),
+          ],
+        ),
+      );
+      await prefs.setBool('notification_permission_explained', true);
+      if (allow == true) {
+        await requestPermissions();
+      }
+    } catch (e) {
+      appLog('Bildirim izni istenemedi: $e');
+    }
   }
 }
 

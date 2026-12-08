@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:its19/utils/feather_icons.dart';
+import 'package:its19/services/content_report_store.dart';
 import 'package:its19/services/hive_database_service.dart';
 import 'package:its19/services/verified_users_service.dart';
 import 'package:its19/models/registration_model.dart';
@@ -32,6 +34,7 @@ class _AdminPageState extends State<AdminPage> {
   List<Map<String, dynamic>> allDavalar = [];
   List<Map<String, dynamic>> filteredDavalar = [];
   Map<String, int> databaseStats = {};
+  List<Map<String, dynamic>> _contentReports = [];
   
   // Arama ve filtreleme kontrolcüleri
   final TextEditingController _userSearchController = TextEditingController();
@@ -71,6 +74,48 @@ class _AdminPageState extends State<AdminPage> {
     super.dispose();
   }
 
+  Widget _buildContentReportsCard() {
+    final palette = SeyirPalette.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(SeyirTokens.space4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('İçerik şikayetleri', style: palette.title()),
+            const SizedBox(height: SeyirTokens.space2),
+            if (_contentReports.isEmpty)
+              Text('Henüz şikayet yok.', style: palette.body())
+            else
+              for (final report in _contentReports)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: SeyirTokens.space3),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${report['reason'] ?? ''} · ${report['contentType'] ?? ''}',
+                        style: palette.body(weight: FontWeight.w700),
+                      ),
+                      Text(
+                        report['summary']?.toString().isNotEmpty == true
+                            ? report['summary'].toString()
+                            : (report['contentId']?.toString() ?? ''),
+                        style: palette.body(color: palette.textSecondary),
+                      ),
+                      Text(
+                        '${report['reporterEmail'] ?? ''} · ${report['createdAt'] ?? ''}',
+                        style: palette.caption(color: palette.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Veritabanından kullanıcı listesi, kategori listesi ve istatistikleri yükler
   Future<void> _loadData() async {
     if (!_authorized) {
@@ -92,11 +137,13 @@ class _AdminPageState extends State<AdminPage> {
       final stats = HiveDatabaseService.getDatabaseStats();
       final openedDavalar = HiveDatabaseService.getOpenedDavalar();
       final savedDavalar = HiveDatabaseService.getSavedDavalar();
+      final reports = await ContentReportStore.all();
       if (!mounted) return;
       setState(() {
         allUsers = users;
         allCategories = categories;
         databaseStats = stats;
+        _contentReports = reports;
         allDavalar = [
           ...openedDavalar.map((d) => {...d, 'davaType': 'opened'}),
           ...savedDavalar.map((d) => {...d, 'davaType': 'saved'}),
@@ -337,7 +384,7 @@ class _AdminPageState extends State<AdminPage> {
               ),
               const SizedBox(height: 16),
 
-              // Debug Sayfası Butonu
+              if (kDebugMode)
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -380,6 +427,8 @@ class _AdminPageState extends State<AdminPage> {
                 ),
               ),
 
+              const SizedBox(height: 16),
+              _buildContentReportsCard(),
               const SizedBox(height: 16),
 
               // Reklam Yönetimi Butonu
@@ -1415,6 +1464,7 @@ class _AdminPageState extends State<AdminPage> {
                         onPressed: () async {
                           final resetUser = user.copyWith(loginAttempts: 0);
                           await HiveDatabaseService.updateRegistration(resetUser);
+                          if (!context.mounted) return;
                           setDialogState(() {});
                           showAppSnack(context, 'Giriş denemeleri sıfırlandı', backgroundColor: Colors.orange);
                         },
@@ -1457,15 +1507,16 @@ class _AdminPageState extends State<AdminPage> {
                   if (newJudgeName.isNotEmpty) {
                     await VerifiedUsersService.setVerified(newJudgeName, isVerified);
                   }
-                  
-                  // Dialog'u kapat
+
+                  if (!context.mounted) return;
                   Navigator.pop(context);
+                  if (!mounted) return;
                   
                   // Veriyi yenile
                   _loadData();
                   
                   // Başarı mesajı
-                  showAppSnack(context, '${updatedUser.judgeName} başarıyla güncellendi${isVerified ? ' (Mavi tik verildi ✓)' : ''}', backgroundColor: const Color(0xFF059669));
+                  showAppSnack(this.context, '${updatedUser.judgeName} başarıyla güncellendi${isVerified ? ' (Mavi tik verildi ✓)' : ''}', backgroundColor: const Color(0xFF059669));
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF059669),
@@ -1676,6 +1727,7 @@ class _AdminPageState extends State<AdminPage> {
     // Kilitle: 5+ giriş denemesi yap, Aç: 0'a sıfırla
     final updated = user.copyWith(loginAttempts: lock ? 5 : 0);
     await HiveDatabaseService.updateRegistration(updated);
+    if (!mounted) return;
     _loadData();
     
     showAppSnack(context, lock 
@@ -1693,6 +1745,7 @@ class _AdminPageState extends State<AdminPage> {
     
     final updated = user.copyWith(isAdmin: !user.isAdmin);
     await HiveDatabaseService.updateRegistration(updated);
+    if (!mounted) return;
     _loadData();
     
     showAppSnack(context, updated.isAdmin 
@@ -1710,6 +1763,7 @@ class _AdminPageState extends State<AdminPage> {
     
     final updated = user.copyWith(isActive: !user.isActive);
     await HiveDatabaseService.updateRegistration(updated);
+    if (!mounted) return;
     _loadData();
     
     showAppSnack(context, updated.isActive 
@@ -1739,10 +1793,12 @@ class _AdminPageState extends State<AdminPage> {
           ElevatedButton(
             onPressed: () async {
               await HiveDatabaseService.deleteRegistration(user.id);
+              if (!context.mounted) return;
               Navigator.pop(context);
+              if (!mounted) return;
               _loadData();
               
-              showAppSnack(context, '${user.judgeName} silindi', backgroundColor: Colors.red);
+              showAppSnack(this.context, '${user.judgeName} silindi', backgroundColor: Colors.red);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
@@ -1986,6 +2042,7 @@ class _AdminPageState extends State<AdminPage> {
                 );
                 
                 await HiveDatabaseService.addCategory(newCategory);
+                if (!context.mounted) return;
                 Navigator.pop(context);
                 _loadData();
               }
@@ -2060,6 +2117,7 @@ class _AdminPageState extends State<AdminPage> {
                 );
                 
                 await HiveDatabaseService.updateCategory(updatedCategory);
+                if (!context.mounted) return;
                 Navigator.pop(context);
                 _loadData();
               }
@@ -2120,7 +2178,8 @@ class _AdminPageState extends State<AdminPage> {
       final updated = user.copyWith(loginAttempts: lock ? 5 : 0);
       await HiveDatabaseService.updateRegistration(updated);
     }
-    
+
+    if (!mounted) return;
     setState(() {
       _isSelectionMode = false;
       _selectedUserIds.clear();
@@ -2174,7 +2233,8 @@ class _AdminPageState extends State<AdminPage> {
       final updated = user.copyWith(isActive: activate);
       await HiveDatabaseService.updateRegistration(updated);
     }
-    
+
+    if (!mounted) return;
     setState(() {
       _isSelectionMode = false;
       _selectedUserIds.clear();
@@ -2245,8 +2305,10 @@ class _AdminPageState extends State<AdminPage> {
               for (final user in selectedUsers) {
                 await HiveDatabaseService.deleteRegistration(user.id);
               }
-              
+
+              if (!context.mounted) return;
               Navigator.pop(context);
+              if (!mounted) return;
               
               setState(() {
                 _isSelectionMode = false;
@@ -2255,7 +2317,7 @@ class _AdminPageState extends State<AdminPage> {
               
               _loadData();
               
-              showAppSnack(context, '${selectedUsers.length} kullanıcı silindi', backgroundColor: Colors.red);
+              showAppSnack(this.context, '${selectedUsers.length} kullanıcı silindi', backgroundColor: Colors.red);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
@@ -2286,6 +2348,7 @@ class _AdminPageState extends State<AdminPage> {
           ElevatedButton(
             onPressed: () async {
               await HiveDatabaseService.deleteCategory(category.id);
+              if (!context.mounted) return;
               Navigator.pop(context);
               _loadData();
             },

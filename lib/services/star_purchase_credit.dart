@@ -11,6 +11,42 @@ class StarCreditDecision {
   final int balance;
 }
 
+/// Yıldız yazılmadıysa satın alma tamamlanmaz.
+///
+/// Boş e-posta veya tanınmayan ürün [starsWrittenNow] ve [alreadyCredited]
+/// ikisini de false bırakır; bekleyen satın alma o hesapta tüketilmez.
+/// Daha önce yazılmış bir makbuz ise yeniden yıldız yazmadan tamamlanır.
+bool shouldCompleteStarPurchase({
+  required bool pendingCompletePurchase,
+  required bool starsWrittenNow,
+  required bool alreadyCredited,
+}) {
+  return pendingCompletePurchase && (starsWrittenNow || alreadyCredited);
+}
+
+/// Satın almanın yıldıza çevrilip çevrilmeyeceği ve tamamlanıp tamamlanmayacağı.
+({bool writeStars, bool complete}) planStarPurchase({
+  required bool pendingCompletePurchase,
+  required int stars,
+  required String? email,
+  required String purchaseKey,
+  required Set<String> alreadyCreditedIds,
+}) {
+  final String trimmed = email?.trim() ?? '';
+  final bool eligible = stars > 0 && trimmed.isNotEmpty;
+  final bool alreadyCredited =
+      purchaseKey.isNotEmpty && alreadyCreditedIds.contains(purchaseKey);
+  final bool writeStars = eligible && !alreadyCredited;
+  return (
+    writeStars: writeStars,
+    complete: shouldCompleteStarPurchase(
+      pendingCompletePurchase: pendingCompletePurchase,
+      starsWrittenNow: writeStars,
+      alreadyCredited: alreadyCredited,
+    ),
+  );
+}
+
 StarCreditDecision decideStarCredit({
   required PurchaseStatus status,
   required int currentBalance,

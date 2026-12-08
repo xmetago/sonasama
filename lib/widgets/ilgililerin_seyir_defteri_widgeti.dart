@@ -897,12 +897,6 @@ class _IlgililerinSeyirDefteriWidgetiState
     }
   }
 
-  String? _currentUserDisplayName() {
-    final email = widget.userEmail?.trim() ?? '';
-    if (email.isEmpty) return null;
-    final user = HiveDatabaseService.getRegistrationByEmail(email);
-    return user?.judgeName ?? email.split('@').first;
-  }
 
   void _closeEngagementMenu() {
     if (!_engagementMenuOpen) return;

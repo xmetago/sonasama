@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import '../utils/app_logger.dart';
+import 'billing_account_session.dart';
+import 'credited_purchase_store.dart';
 import 'star_purchase_credit.dart';
 import 'user_star_balance_store.dart';
 
@@ -21,7 +24,9 @@ import 'user_star_balance_store.dart';
 ///
 /// SKU’lar mağazada yoksa [buyConsumable] false döner; arayüz yerel yükleme (geliştirme) yoluna düşebilir.
 class PlayBillingService {
-  PlayBillingService();
+  PlayBillingService() {
+    BillingAccountSession.onLogout = clearCreditAccount;
+  }
 
   final InAppPurchase _iap = InAppPurchase.instance;
   StreamSubscription<List<PurchaseDetails>>? _sub;
@@ -51,6 +56,16 @@ class PlayBillingService {
 
   /// Mağaza erişilirse true. [onStarsDelivered] yalnızca başarılı teslimattan sonra çağrılır.
   /// Yıldız bakiyesini bu servis yazar; geri çağıran yalnızca arayüzü günceller.
+  /// Çıkışta bekleyen satın alma bir sonraki hesaba yazılmasın.
+  void clearCreditAccount() {
+    _creditEmail = null;
+  }
+
+  Future<void> _loadCreditedIds() async {
+    final Set<String> stored = await CreditedPurchaseStore.load();
+    _creditedPurchaseIds.addAll(stored);
+  }
+
   Future<bool> init(
     void Function(int stars) onStarsDelivered, {
     String? creditEmail,
@@ -59,6 +74,7 @@ class PlayBillingService {
     if (creditEmail != null && creditEmail.trim().isNotEmpty) {
       _creditEmail = creditEmail.trim();
     }
+    await _loadCreditedIds();
     if (kIsWeb) return false;
     final bool available = await _iap.isAvailable().timeout(
       const Duration(seconds: 4),
@@ -93,24 +109,39 @@ class PlayBillingService {
   }
 
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
+    await _loadCreditedIds();
     for (final PurchaseDetails purchase in purchases) {
       final int stars = kStarProducts[purchase.productID] ?? 0;
       final String? email = _creditEmail?.trim();
-      final bool eligible =
-          stars > 0 && email != null && email.isNotEmpty;
-      final bool canWrite = eligible &&
-          decideStarCredit(
-            status: purchase.status,
-            currentBalance: 0,
-            starAmount: stars,
-            purchaseId: _purchaseKey(purchase),
-            alreadyCreditedIds: _creditedPurchaseIds,
-          ).credit;
-      if (canWrite) {
-        await UserStarBalanceStore.addYellowStars(email, stars);
-        _onStarsDelivered?.call(stars);
+      final String purchaseKey = _purchaseKey(purchase);
+      final bool succeeded = purchase.status == PurchaseStatus.purchased ||
+          purchase.status == PurchaseStatus.restored;
+      final ({bool writeStars, bool complete}) plan = succeeded
+          ? planStarPurchase(
+              pendingCompletePurchase: purchase.pendingCompletePurchase,
+              stars: stars,
+              email: email,
+              purchaseKey: purchaseKey,
+              alreadyCreditedIds: _creditedPurchaseIds,
+            )
+          : (
+              writeStars: false,
+              complete: false,
+            );
+      var credited = false;
+      if (plan.writeStars && email != null && email.isNotEmpty) {
+        try {
+          await UserStarBalanceStore.addYellowStars(email, stars);
+          _creditedPurchaseIds.add(purchaseKey);
+          await CreditedPurchaseStore.remember(purchaseKey);
+          _onStarsDelivered?.call(stars);
+          credited = true;
+        } catch (e) {
+          _creditedPurchaseIds.remove(purchaseKey);
+          appLog('Yıldız yazılamadı, satın alma tamamlanmadı: $e');
+        }
       }
-      if (purchase.pendingCompletePurchase) {
+      if (plan.complete && (credited || !plan.writeStars)) {
         await _iap.completePurchase(purchase);
       }
       if (!_outcomes.isClosed) {
@@ -120,7 +151,7 @@ class PlayBillingService {
             productId: purchase.productID,
             purchaseId: purchase.purchaseID,
             stars: stars,
-            credited: canWrite,
+            credited: credited,
           ),
         );
       }
