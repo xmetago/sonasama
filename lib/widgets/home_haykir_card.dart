@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 
 import '../providers/dava_provider.dart';
 import '../screens/haykirislarim_page.dart';
-import '../screens/saved_widgets_page.dart';
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/haykir_duration.dart';
@@ -304,10 +303,12 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                       return;
                     }
 
+                    final messenger = ScaffoldMessenger.of(context);
+                    final commentText = _commentController.text.trim();
                     final result = await HiveDatabaseService.addHaykirComment(
                       haykirId: haykirId,
                       userEmail: widget.userEmail!,
-                      commentText: _commentController.text.trim(),
+                      commentText: commentText,
                     );
 
                     if (!mounted) return;
@@ -321,10 +322,11 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                       await _persistPostPayload({
                         'commentCount': stats['commentCount'] ?? 0,
                       });
+                      if (!mounted) return;
                       _refreshInteractionUi(haykirId: haykirId);
-                      showAppSnack(context, '✅ Yorum eklendi!', backgroundColor: Colors.green, duration: Duration(seconds: 1));
+                      showAppSnackOn(messenger, '✅ Yorum eklendi!', backgroundColor: Colors.green, duration: const Duration(seconds: 1));
                     } else {
-                      showAppSnack(context, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
+                      showAppSnackOn(messenger, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
                     }
                   },
                 ),
@@ -666,7 +668,6 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
         stats['isCommented'] as bool? ?? false; // ✅ Yorum durumu
 
     // ✅ Haykır süresi: 19 gün
-    final kalanSure = HaykirDuration.formatRemaining(createdAt);
     final isExpired = HaykirDuration.isExpired(createdAt);
 
     if (isExpired && !_scoringChecked) {
@@ -786,11 +787,11 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
               IconButton(
                 icon: Icon(Icons.close, color: palette.foreground(SeyirTokens.reject)),
                 onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
                     await widget.davaProvider
                         .removeHomeFeedPost(widget.post['id']);
-                    if (mounted) {
-                      showAppSnack(context, '✅ Haykır seyir defterinden kaldırıldı', duration: Duration(seconds: 2));
-                    }
+                    if (!mounted) return;
+                    showAppSnackOn(messenger, '✅ Haykır seyir defterinden kaldırıldı', duration: const Duration(seconds: 2));
                   },
                   tooltip: 'Seyir defterinden kaldır',
                 ),
@@ -913,11 +914,11 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                               size: 24, color: Colors.orange[700]),
                           const SizedBox(width: 8),
                           const Text(
-                            'DAVET GÖNDER',
+                            'Davet gönder',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: SeyirTokens.typeHeadline,
                               fontWeight: FontWeight.bold,
-                              color: Colors.orange,
+                              color: SeyirTokens.warning,
                             ),
                           ),
                         ],
@@ -977,7 +978,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             child: const Text(
-                              'İPTAL',
+                              'İptal',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -1002,7 +1003,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             child: const Text(
-                              'DEVAM ET',
+                              'Devam et',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -1092,10 +1093,14 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
       return;
     }
 
+    final messenger = ScaffoldMessenger.of(context);
+    final davaProvider = Provider.of<DavaProvider>(context, listen: false);
+
     try {
       final haykirData = HiveDatabaseService.getHaykir(haykirId);
       if (haykirData == null) {
-        showAppSnack(context, '❌ Haykır bulunamadı', backgroundColor: Colors.red);
+        if (!mounted) return;
+        showAppSnackOn(messenger, '❌ Haykır bulunamadı', backgroundColor: Colors.red);
         return;
       }
 
@@ -1108,7 +1113,6 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
 
       // ✅ Adım 2: Retweet basan kişinin seyir defterine haykır paylaşımı ekle (her zaman)
       try {
-        final davaProvider = Provider.of<DavaProvider>(context, listen: false);
         final postId =
             'haykir_retweet_${haykirId}_${DateTime.now().millisecondsSinceEpoch}';
         final haykirPostData = {
@@ -1328,7 +1332,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
         }
 
         if (mounted) {
-          showAppSnack(context, '✅ Grup19\'a gönderildi! $totalInvitations kişiye davet gönderildi (Grup19 + haykır başlatan kişi). Bu retweet geri alınamaz.', backgroundColor: Colors.orange, duration: const Duration(seconds: 4));
+          showAppSnackOn(messenger, '✅ Grup19\'a gönderildi! $totalInvitations kişiye davet gönderildi (Grup19 + haykır başlatan kişi). Bu retweet geri alınamaz.', backgroundColor: Colors.orange, duration: const Duration(seconds: 4));
         }
       } else if (selectedOption == 'sadece_ben') {
         // ✅ Sadece ben seçildi: Sadece kendi seyir defterine kaydet (zaten yukarıda yapıldı)
@@ -1348,7 +1352,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
         }
 
         if (mounted) {
-          showAppSnack(context, '✅ Seyir defterinize eklendi! Artık retweet yapamazsınız.', backgroundColor: Colors.orange, duration: Duration(seconds: 3));
+          showAppSnackOn(messenger, '✅ Seyir defterinize eklendi! Artık retweet yapamazsınız.', backgroundColor: Colors.orange, duration: const Duration(seconds: 3));
         }
       }
 
@@ -1364,9 +1368,8 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
       _refreshInteractionUi(haykirId: haykirId);
     } catch (e) {
       appLog('❌ Retweet hatası: $e');
-      if (mounted) {
-        showAppSnack(context, '❌ Hata: $e', backgroundColor: Colors.red);
-      }
+      if (!mounted) return;
+      showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
     }
   }
 
@@ -1548,211 +1551,6 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
     } catch (e) {
       appLog('❌ Kullanıcı puanı eklenirken hata: $e');
     }
-  }
-
-  Widget _buildSocialIconButton({
-    required IconData icon,
-    required String label,
-    required int count,
-    required Color color,
-    required VoidCallback? onTap,
-    bool isActive = false,
-    bool isDisabled = false, // ✅ Devre dışı durumu
-  }) {
-    // ✅ Kına için özel stil (gri arka plan, beyaz icon)
-    final isKinaButton = label == 'Kına';
-    final iconColor = isDisabled
-        ? Colors.grey[400] // ✅ Devre dışı durumda açık gri
-        : (isKinaButton && isActive
-            ? Colors.white // ✅ Kına aktifken beyaz icon
-            : (isActive ? color : Colors.grey[600]));
-    final backgroundColor = isDisabled
-        ? Colors.grey[50] // ✅ Devre dışı durumda çok açık gri
-        : (isKinaButton && isActive
-            ? Colors.grey[600] // ✅ Kına aktifken gri arka plan
-            : (isActive ? color.withOpacity(0.2) : Colors.grey[100]));
-
-    // ✅ Step-2: Widget ID oluştur (unique identifier)
-    final widgetId = 'home_page_${label}_${icon.codePoint}';
-
-    return Expanded(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: isDisabled ? null : onTap,
-          onLongPress: isDisabled
-              ? null
-              : () {
-                  // ✅ Step-2: Uzun basınca widget'ı kaydet
-                  if (widget.userEmail != null &&
-                      widget.userEmail!.isNotEmpty) {
-                    final isAlreadySaved = HiveDatabaseService.isWidgetSaved(
-                      userEmail: widget.userEmail!,
-                      widgetId: widgetId,
-                    );
-
-                    if (isAlreadySaved) {
-                      // Widget zaten kayıtlıysa sil
-                      HiveDatabaseService.deleteSavedWidget(
-                        userEmail: widget.userEmail!,
-                        widgetId: widgetId,
-                      );
-                      showAppSnack(context, '❌ "$label" kayıttan kaldırıldı', backgroundColor: Colors.grey[700], duration: const Duration(seconds: 2));
-                    } else {
-                      // Widget'ı kaydet
-                      HiveDatabaseService.saveWidget(
-                        userEmail: widget.userEmail!,
-                        widgetId: widgetId,
-                        label: label,
-                        iconCodePoint: icon.codePoint.toString(),
-                        colorValue: color.value,
-                        count: count,
-                        isActive: isActive,
-                        isDisabled: isDisabled,
-                        sourcePage: 'home_page',
-                        additionalData: {
-                          'postId': widget.post['id']?.toString() ?? '',
-                          'haykirId':
-                              widget.post['payload']?['haykirId']?.toString() ??
-                                  '',
-                        },
-                      );
-                      showAppSnack(context, '✅ "$label" kaydedilenler arşivine eklendi', backgroundColor: Colors.purple, duration: const Duration(seconds: 2), action: SnackBarAction(
-                            label: 'Görüntüle',
-                            textColor: Colors.white,
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => SavedWidgetsPage(
-                                      userEmail: widget.userEmail),
-                                ),
-                              );
-                            },
-                          ));
-                    }
-                  } else {
-                    showAppSnack(context, '⚠️ Kaydetmek için giriş yapmalısınız', backgroundColor: Colors.orange, duration: Duration(seconds: 2));
-                  }
-                },
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: EdgeInsets.symmetric(
-              vertical:
-                  isActive && isKinaButton ? 14 : 12, // ✅ Kına aktifken büyüt
-              horizontal: 4,
-            ),
-            decoration: BoxDecoration(
-              gradient: isActive && isKinaButton
-                  ? LinearGradient(
-                      colors: [
-                        Colors.grey[600]!,
-                        Colors.grey[700]!
-                      ], // ✅ Kına için gri gradient
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
-                  : (isActive
-                      ? LinearGradient(
-                          colors: [
-                            color.withOpacity(0.2),
-                            color.withOpacity(0.1)
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : null),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isDisabled
-                    ? Colors.grey[200]! // ✅ Devre dışı durumda açık gri border
-                    : (isActive && isKinaButton
-                        ? Colors.grey[700]! // ✅ Kına aktifken gri border
-                        : (isActive ? color : Colors.grey[300]!)),
-                width: isActive && !isDisabled ? 2 : 1,
-              ),
-              boxShadow: isActive
-                  ? [
-                      BoxShadow(
-                        color: isKinaButton
-                            ? Colors.grey
-                                .withOpacity(0.4) // ✅ Kına için gri shadow
-                            : color.withOpacity(0.3),
-                        blurRadius: isActive && isKinaButton
-                            ? 12
-                            : 8, // ✅ Kına aktifken daha büyük shadow
-                        spreadRadius: isActive && isKinaButton ? 2 : 1,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: backgroundColor,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    icon,
-                    color: iconColor,
-                    size: isActive && isKinaButton
-                        ? 26
-                        : 22, // ✅ Kına aktifken büyüt
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: isActive && isKinaButton
-                        ? 11
-                        : 10, // ✅ Kına aktifken büyüt
-                    color: isDisabled
-                        ? Colors.grey[400] // ✅ Devre dışı durumda açık gri text
-                        : (isActive && isKinaButton
-                            ? Colors.white // ✅ Kına aktifken beyaz text
-                            : (isActive ? color : Colors.grey[600])),
-                    fontWeight: isActive && !isDisabled
-                        ? FontWeight.bold
-                        : FontWeight.w600,
-                    letterSpacing: 0.5,
-                    decoration: isDisabled
-                        ? TextDecoration.lineThrough
-                        : null, // ✅ Devre dışı durumda üstü çizili
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (count > 0) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: color.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      count.toString(),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: color,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 

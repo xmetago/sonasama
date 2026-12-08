@@ -436,7 +436,7 @@ class _ModernInvitationCardState extends State<ModernInvitationCard>
             if (widget.direme != null && widget.direme!.isNotEmpty) ...[
               _buildContentSection(
                 icon: Icons.gavel,
-                title: 'Direnme',
+                title: 'Diren',
                 content: widget.direme!,
                 color: Colors.orange,
               ),

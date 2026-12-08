@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter/material.dart';
 
 /// Direm verileri ve kategorileri
@@ -21,7 +23,7 @@ class DiremCategory {
 
 // Direm kategorileri ve verileri
 class DiremData {
-  static final List<DiremCategory> categories = [
+  static final List<DiremCategory> categories = _uniqueCategories([
     DiremCategory(
       name: 'Beğenilen',
       icon: '',
@@ -583,7 +585,31 @@ class DiremData {
         // Bu kategori dinamik olarak da doldurulacak (kullanıcıların eklediği direnler)
       ],
     ),
-  ];
+  ]);
+
+  /// Kategori içi ve kategoriler arası tekrarları kaldırır.
+  /// Ortak metin önce gelen kategoride kalır (Beğenilen, Üyelerden).
+  static List<DiremCategory> _uniqueCategories(List<DiremCategory> raw) {
+    final claimed = LinkedHashSet<String>();
+    final unique = <DiremCategory>[];
+    for (final category in raw) {
+      final local = LinkedHashSet<String>();
+      for (final direm in category.diremler) {
+        if (direm.trim().isEmpty) continue;
+        if (!claimed.add(direm)) continue;
+        local.add(direm);
+      }
+      unique.add(
+        DiremCategory(
+          name: category.name,
+          icon: category.icon,
+          color: category.color,
+          diremler: local.toList(),
+        ),
+      );
+    }
+    return unique;
+  }
 
   /// Tüm direnleri tek listede getir
   static List<String> getAllDiremler() {

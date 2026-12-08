@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/hashtag_text_helper.dart';
 import 'haykir_page.dart';
@@ -16,8 +15,6 @@ class GununHaykirisiPage extends StatelessWidget {
   final String? userEmail;
   final VoidCallback? onRequestLogin;
 
-  static const String _completedKey = 'gunun_haykirisi_completed';
-
   /// Günün sloganı. Form bu metinle açılır ve düzenlenebilir.
   static const String daySlogan = 'Sessiz kalmak, zulmü onaylamaktır.';
 
@@ -25,16 +22,6 @@ class GununHaykirisiPage extends StatelessWidget {
   static const String dayDetail =
       'Bugün, dünyadaki tüm haksızlıklara karşı tek bir nefes oluyoruz. '
       'Zulme karşı durmak, mazlumun yanında saf tutmak için sesini yükselt!';
-
-  static Future<bool> isCompletedForUser(String email) async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('${_completedKey}_$email') ?? false;
-  }
-
-  static Future<void> saveCompletion(String email) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('${_completedKey}_$email', true);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +36,12 @@ class GununHaykirisiPage extends StatelessWidget {
       ),
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 30),
+          padding: const EdgeInsets.fromLTRB(
+            SeyirTokens.space4,
+            SeyirTokens.space4,
+            SeyirTokens.space4,
+            SeyirTokens.space6,
+          ),
           children: [
             const _HaykirHeader(),
             const SizedBox(height: 24),
@@ -65,7 +57,7 @@ class GununHaykirisiPage extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            const _SectionTitle('SENİN HAYKIRIŞIN'),
+            const _SectionTitle('Senin haykırışın'),
             const SizedBox(height: 12),
             // Örnek haykırış metni
             const _InfoCard(
@@ -76,11 +68,11 @@ class GununHaykirisiPage extends StatelessWidget {
 
             const SizedBox(height: 24),
 
-            const _SectionTitle('DİREN'),
-            const SizedBox(height: 12),
+            const _SectionTitle('Diren'),
+            const SizedBox(height: SeyirTokens.space3),
             const _InfoCard(
               title: 'Diren:',
-              body: 'Halay çekme',
+              body: 'Halay Çekme',
             ),
 
             const SizedBox(height: 30),
@@ -115,19 +107,19 @@ class _GununMesajiCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = SeyirPalette.of(context);
     final quoteStyle = palette.headline(
-      color: palette.foreground(Colors.orange.shade800),
+      color: palette.foreground(SeyirTokens.warning),
     ).copyWith(fontStyle: FontStyle.italic);
     final bodyStyle = palette.body(color: palette.textPrimary);
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(SeyirTokens.space4),
       decoration: BoxDecoration(
-        color: palette.tint(Colors.orange.shade700),
+        color: palette.tint(SeyirTokens.warning),
         borderRadius: BorderRadius.circular(SeyirTokens.radiusXl),
-        border: Border.all(color: palette.tintBorder(Colors.orange.shade700), width: 1),
+        border: Border.all(color: palette.tintBorder(SeyirTokens.warning), width: 1),
       ),
       child: Column(
         children: [
-          Icon(Icons.format_quote, color: palette.foreground(Colors.orange.shade800), size: 40),
+          Icon(Icons.format_quote, color: palette.foreground(SeyirTokens.warning), size: 40),
           Text(
             quote,
             textAlign: TextAlign.center,
@@ -160,14 +152,14 @@ class _HaykirHeader extends StatelessWidget {
     final palette = SeyirPalette.of(context);
     return Column(
       children: [
-        CircleAvatar(
+        const CircleAvatar(
           radius: 35,
-          backgroundColor: Colors.orange.shade700,
-          child: const Icon(Icons.campaign, size: 40, color: Colors.white),
+          backgroundColor: SeyirTokens.brandDeep,
+          child: Icon(Icons.campaign, size: 40, color: SeyirTokens.neutral0),
         ),
         const SizedBox(height: 12),
         Text(
-          'VİCDANIN SESİ',
+          'Vicdanın sesi',
           style: palette.display().copyWith(letterSpacing: 1.2),
         ),
       ],
@@ -264,7 +256,7 @@ class _HaykirDecisionArea extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: const LinearGradient(
-          colors: [Color(0xFFC2410C), Color(0xFFEA580C)],
+          colors: [SeyirTokens.warning, SeyirTokens.sectionGift],
         ),
       ),
       child: ElevatedButton(
@@ -272,13 +264,13 @@ class _HaykirDecisionArea extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.transparent,
           shadowColor: Colors.transparent,
-          foregroundColor: Colors.white,
+          foregroundColor: SeyirTokens.neutral0,
           minimumSize: const Size(double.infinity, SeyirTokens.tapTarget),
-          padding: const EdgeInsets.symmetric(vertical: 20),
+          padding: const EdgeInsets.symmetric(vertical: SeyirTokens.space4),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
         child: const Text(
-          'HAYDİ HAYKIR',
+          'Haydi haykır',
           style: TextStyle(
             fontSize: SeyirTokens.typeHeadline,
             fontWeight: FontWeight.bold,
@@ -321,8 +313,6 @@ class _HaykirDecisionArea extends StatelessWidget {
   Future<void> _doHaykir(BuildContext context) async {
     final email = (userEmail ?? '').trim();
     if (email.isEmpty) return;
-    await GununHaykirisiPage.saveCompletion(email);
-    if (!context.mounted) return;
     Navigator.of(context).pop();
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -331,6 +321,7 @@ class _HaykirDecisionArea extends StatelessWidget {
           initialShowForm: true,
           initialSlogan: GununHaykirisiPage.daySlogan,
           initialDetay: GununHaykirisiPage.dayDetail,
+          initialDirem: 'Halay Çekme',
         ),
       ),
     );

@@ -294,7 +294,7 @@ void main() {
     );
     await fillCreateFields(tester);
     expect(find.text('Yeni Haykırış Oluştur'), findsOneWidget);
-    expect(find.text('HAYKIR'), findsWidgets);
+    expect(find.text('Haykır'), findsWidgets);
     if (_after) {
       expect(find.text('Kartı hazırla'), findsOneWidget);
       expect(find.text('Ekle'), findsWidgets);
@@ -543,12 +543,12 @@ void main() {
       const GununHaykirisiPage(isAuthenticated: true, userEmail: _email),
       size: const Size(430, 1400),
     );
-    expect(find.text('VİCDANIN SESİ'), findsOneWidget);
+    expect(find.text('Vicdanın sesi'), findsOneWidget);
     expect(find.text(_daySlogan), findsOneWidget);
-    expect(find.text('HAYDİ HAYKIR'), findsOneWidget);
+    expect(find.text('Haydi haykır'), findsOneWidget);
     if (_after) {
       expect(textOf(_daySlogan).style?.fontSize, SeyirTokens.typeHeadline);
-      expect(textOf('VİCDANIN SESİ').style?.fontSize, SeyirTokens.typeDisplay);
+      expect(textOf('Vicdanın sesi').style?.fontSize, SeyirTokens.typeDisplay);
     }
     await saveShot(tester, 'haykir-gunun-${_after ? 'after' : 'before'}-light.png');
     await releasePage(tester);
@@ -615,15 +615,16 @@ void main() {
     await tester.tap(find.text('Günü aç'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('HAYDİ HAYKIR'), findsOneWidget);
-    await tester.ensureVisible(find.text('HAYDİ HAYKIR'));
-    await tester.tap(find.text('HAYDİ HAYKIR'));
+    expect(find.text('Haydi haykır'), findsOneWidget);
+    await tester.ensureVisible(find.text('Haydi haykır'));
+    await tester.tap(find.text('Haydi haykır'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Kartı hazırla'), findsOneWidget);
     final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
     expect(fields.any((field) => field.controller?.text == _daySlogan), isTrue);
     expect(fields.any((field) => field.controller?.text == _dayDetail), isTrue);
+    expect(find.text('Halay Çekme'), findsWidgets);
     await saveShot(tester, 'gunun-haykir-prefill-after-light.png');
     await releasePage(tester);
   });

@@ -1,5 +1,6 @@
 import 'package:hive/hive.dart';
 
+import '../data/direm_data.dart';
 import '../models/registration_model.dart';
 import '../utils/proximity_category_rules.dart';
 import 'actigim_dava_istatistik_service.dart';
@@ -77,10 +78,37 @@ class ItibarEndeksiService {
 
   static String _eventsKey(String userId) => 'events:$userId';
   static String _snapshotsKey(String userId) => 'snapshots:$userId';
+
+  /// Türkçe I/İ farkını koruyan anahtar. Diğer harflerde
+  /// `trim().toLowerCase()` ile aynı sonucu verir.
+  static String normalizeDirenText(String text) {
+    final buffer = StringBuffer();
+    for (final rune in text.trim().runes) {
+      final char = String.fromCharCode(rune);
+      if (char == 'İ') {
+        buffer.write('i');
+      } else if (char == 'I') {
+        buffer.write('ı');
+      } else {
+        buffer.write(char.toLowerCase());
+      }
+    }
+    return buffer.toString();
+  }
+
+  static bool isPresetDiren(String text) {
+    final normalized = normalizeDirenText(text);
+    if (normalized.isEmpty) return false;
+    for (final preset in DiremData.getAllDiremler()) {
+      if (normalizeDirenText(preset) == normalized) return true;
+    }
+    return false;
+  }
+
   static String _direnAuthorKey(String text) =>
-      'diren_author:${text.trim().toLowerCase()}';
+      'diren_author:${normalizeDirenText(text)}';
   static String _direnCreditKey(String authorId, String usedById, String text) =>
-      'diren_credit:${authorId}_${usedById}_${text.trim().toLowerCase()}';
+      'diren_credit:${authorId}_${usedById}_${normalizeDirenText(text)}';
   static String _giftKey(String davaId, String type) => 'gift:$type:$davaId';
 
   static Future<void> _addEvent({
@@ -181,6 +209,7 @@ class ItibarEndeksiService {
   }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty || authorUserId.isEmpty) return;
+    if (isPresetDiren(trimmed)) return;
     final box = await _ensureBox();
     final key = _direnAuthorKey(trimmed);
     if (box.get(key) != null) return;

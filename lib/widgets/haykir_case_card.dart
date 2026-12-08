@@ -10,6 +10,34 @@ import 'expandable_comment_text.dart';
 import 'shared/app_snack.dart';
 import 'package:its19/utils/app_logger.dart';
 
+Map<String, dynamic> _haykirHomeFeedPost({
+  required String haykirId,
+  required String userEmail,
+  required Map<String, dynamic> haykirData,
+}) {
+  final nowIso = DateTime.now().toIso8601String();
+  return {
+    'id': 'haykir_$haykirId',
+    'type': 'haykir',
+    'createdAt': nowIso,
+    'authorEmail': userEmail,
+    'payload': {
+      'haykirId': haykirId,
+      'adi': haykirData['adi']?.toString() ?? '',
+      'slogan': haykirData['slogan']?.toString() ?? '',
+      'direme': haykirData['direme']?.toString() ?? '',
+      'detaylar': haykirData['detaylar']?.toString() ?? '',
+      'createdAt': haykirData['createdAt']?.toString() ?? nowIso,
+      'commentCount': 0,
+      'retweetCount': 0,
+      'likeCount': 0,
+      'kinaCount': 0,
+      'isSaved': false,
+      'isLiked': false,
+    },
+  };
+}
+
 /// Kart üzerindeki HAYKIR butonu: haykırışı seyir defterine yayınlar.
 Future<bool> publishHaykirToHomeFeed({
   required BuildContext context,
@@ -19,32 +47,14 @@ Future<bool> publishHaykirToHomeFeed({
   final haykirId = haykirData['id']?.toString() ?? '';
   if (haykirId.isEmpty || userEmail.isEmpty) return false;
 
+  final davaProvider = Provider.of<DavaProvider>(context, listen: false);
+  final haykirPostData = _haykirHomeFeedPost(
+    haykirId: haykirId,
+    userEmail: userEmail,
+    haykirData: haykirData,
+  );
+
   try {
-    final davaProvider = Provider.of<DavaProvider>(context, listen: false);
-    final postId = 'haykir_$haykirId';
-    final nowIso = DateTime.now().toIso8601String();
-
-    final haykirPostData = {
-      'id': postId,
-      'type': 'haykir',
-      'createdAt': nowIso,
-      'authorEmail': userEmail,
-      'payload': {
-        'haykirId': haykirId,
-        'adi': haykirData['adi']?.toString() ?? '',
-        'slogan': haykirData['slogan']?.toString() ?? '',
-        'direme': haykirData['direme']?.toString() ?? '',
-        'detaylar': haykirData['detaylar']?.toString() ?? '',
-        'createdAt': haykirData['createdAt']?.toString() ?? nowIso,
-        'commentCount': 0,
-        'retweetCount': 0,
-        'likeCount': 0,
-        'kinaCount': 0,
-        'isSaved': false,
-        'isLiked': false,
-      },
-    };
-
     var published = await davaProvider.addHomeFeedPost(haykirPostData);
     if (!published) {
       HiveDatabaseService.addHomeFeedPost(haykirPostData, userEmail: userEmail);
@@ -62,41 +72,7 @@ Future<bool> publishHaykirToHomeFeed({
   } catch (e, stackTrace) {
     appLog('❌ Haykırış seyir defterine eklenirken hata: $e');
     appLog('Stack trace: $stackTrace');
-
-    try {
-      final postId = 'haykir_$haykirId';
-      final nowIso = DateTime.now().toIso8601String();
-      final haykirPostData = {
-        'id': postId,
-        'type': 'haykir',
-        'createdAt': nowIso,
-        'authorEmail': userEmail,
-        'payload': {
-          'haykirId': haykirId,
-          'adi': haykirData['adi']?.toString() ?? '',
-          'slogan': haykirData['slogan']?.toString() ?? '',
-          'direme': haykirData['direme']?.toString() ?? '',
-          'detaylar': haykirData['detaylar']?.toString() ?? '',
-          'createdAt': haykirData['createdAt']?.toString() ?? nowIso,
-          'shareCount': 0,
-          'commentCount': 0,
-          'retweetCount': 0,
-          'likeCount': 0,
-          'kinaCount': 0,
-          'isSaved': false,
-          'isLiked': false,
-        },
-      };
-      HiveDatabaseService.addHomeFeedPost(haykirPostData, userEmail: userEmail);
-      await HiveDatabaseService.updateHaykir(
-        haykirId,
-        {'isPublishedOnCard': 'true'},
-      );
-      return true;
-    } catch (e2) {
-      appLog('❌ Fallback yayınlama başarısız: $e2');
-      return false;
-    }
+    return false;
   }
 }
 
@@ -154,6 +130,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
   List<Map<String, dynamic>> _comments = []; // ✅ Yorumlar listesi
   bool showSocialIcons = false; // ✅ Sosyal ikonlar başlangıçta gizli
   bool isHaykirPressed = false; // ✅ HAYKIR butonuna basıldı mı?
+  bool _publishing = false;
   bool showSuccessAnimation = false; // ✅ Başarı animasyonu göster
   AnimationController? _animationController;
   Animation<double>? _scaleAnimation;
@@ -201,6 +178,18 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
     _loadInteractionStats();
   }
 
+  @override
+  void didUpdateWidget(covariant FiveCardCaseInformation oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final oldId = oldWidget.haykirData?['id']?.toString();
+    final newId = widget.haykirData?['id']?.toString();
+    if (oldId == newId) return;
+    _initPublishedState();
+    _applyInteractionStats();
+    showComments = false;
+    _commentController.clear();
+  }
+
   bool get _isHaykirOwner {
     if (widget.userEmail == null || widget.userEmail!.isEmpty) return false;
     final author = widget.haykirData?['userEmail']?.toString() ?? '';
@@ -220,36 +209,49 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
       showSocialIcons = true;
       showSuccessAnimation = true;
       _animationController?.value = 1.0;
+    } else {
+      isHaykirPressed = false;
+      showSocialIcons = false;
+      showSuccessAnimation = false;
+      _animationController?.value = 0.0;
     }
   }
-  
-  // ✅ Etkileşim istatistiklerini veritabanından yükle
-  void _loadInteractionStats() {
-    if (widget.haykirData == null || widget.haykirData!['id'] == null) return;
-    
+
+  void _applyInteractionStats() {
+    if (widget.haykirData == null || widget.haykirData!['id'] == null) {
+      commentCount = 0;
+      retweetCount = 0;
+      likeCount = 0;
+      kinaCount = 0;
+      isLiked = false;
+      isSaved = false;
+      isKina = false;
+      isRetweeted = false;
+      _comments = [];
+      return;
+    }
+
     final haykirId = widget.haykirData!['id'].toString();
     final stats = HiveDatabaseService.getHaykirInteractionStats(
       haykirId,
       userEmail: widget.userEmail,
     );
-    
-    setState(() {
-      commentCount = stats['commentCount'] as int? ?? 0;
-      retweetCount = stats['retweetCount'] as int? ?? 0;
-      likeCount = stats['likeCount'] as int? ?? 0;
-      kinaCount = stats['kinaCount'] as int? ?? 0;
-      isLiked = stats['isLiked'] as bool? ?? false;
-      isSaved = stats['isSaved'] as bool? ?? false;
-      isKina = stats['isKina'] as bool? ?? false; // ✅ Kına durumu
-      isRetweeted = stats['isRetweeted'] as bool? ?? false; // ✅ Retweet durumu
-    });
-    
-    // ✅ Yorumları yükle
-    if (widget.haykirData != null && widget.haykirData!['id'] != null) {
-      final haykirId = widget.haykirData!['id'].toString();
-      _comments = HiveDatabaseService.getHaykirComments(haykirId);
-      setState(() {});
-    }
+    commentCount = stats['commentCount'] as int? ?? 0;
+    retweetCount = stats['retweetCount'] as int? ?? 0;
+    likeCount = stats['likeCount'] as int? ?? 0;
+    kinaCount = stats['kinaCount'] as int? ?? 0;
+    isLiked = stats['isLiked'] as bool? ?? false;
+    isSaved = stats['isSaved'] as bool? ?? false;
+    isKina = stats['isKina'] as bool? ?? false;
+    isRetweeted = stats['isRetweeted'] as bool? ?? false;
+    _comments = HiveDatabaseService.getHaykirComments(haykirId);
+  }
+  
+  // ✅ Etkileşim istatistiklerini veritabanından yükle
+  void _loadInteractionStats() {
+    _applyInteractionStats();
+    if (!mounted) return;
+    setState(() {});
   }
   
   // ✅ Retweet'in devre dışı olup olmadığını kontrol et
@@ -399,37 +401,42 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                       onPressed: isHaykirPressed || !_isHaykirOwner
                           ? null
                           : () async {
+                              if (_publishing) return;
                               if (widget.haykirData == null ||
                                   widget.userEmail == null ||
                                   widget.userEmail!.isEmpty) {
                                 return;
                               }
 
-                              final published = await publishHaykirToHomeFeed(
-                                context: context,
-                                userEmail: widget.userEmail!,
-                                haykirData: widget.haykirData!,
-                              );
-
-                              if (!published) {
-                                if (mounted) {
-                                  showAppSnack(context, '❌ Haykırış yayınlanamadı. Lütfen tekrar deneyin.', backgroundColor: Colors.red);
-                                }
-                                return;
-                              }
-
-                              if (!mounted) return;
-
+                              final messenger = ScaffoldMessenger.of(context);
                               setState(() {
-                                showSocialIcons = true;
-                                isHaykirPressed = true;
-                                showSuccessAnimation = true;
+                                _publishing = true;
                               });
-                              _animationController?.forward();
 
-                              Future.delayed(const Duration(milliseconds: 500), () {
-                                if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
+                              try {
+                                final published = await publishHaykirToHomeFeed(
+                                  context: context,
+                                  userEmail: widget.userEmail!,
+                                  haykirData: widget.haykirData!,
+                                );
+
+                                if (!mounted) return;
+
+                                if (!published) {
+                                  showAppSnackOn(messenger, '❌ Haykırış yayınlanamadı. Lütfen tekrar deneyin.', backgroundColor: Colors.red);
+                                  return;
+                                }
+
+                                setState(() {
+                                  showSocialIcons = true;
+                                  isHaykirPressed = true;
+                                  showSuccessAnimation = true;
+                                });
+                                _animationController?.forward();
+
+                                Future.delayed(const Duration(milliseconds: 500), () {
+                                  if (!mounted) return;
+                                  messenger.showSnackBar(
                                     SnackBar(
                                       content: Row(
                                         children: [
@@ -446,23 +453,31 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                       ),
                                     ),
                                   );
+                                });
+                              } finally {
+                                if (mounted) {
+                                  setState(() {
+                                    _publishing = false;
+                                  });
+                                } else {
+                                  _publishing = false;
                                 }
-                              });
+                              }
                             },
                       icon: Icon(
                         isHaykirPressed ? Icons.check_circle : Icons.campaign,
                         size: 19,
                       ),
                       label: Text(
-                        isHaykirPressed ? 'YAYINLANDI' : 'HAYKIR',
+                        isHaykirPressed ? 'Yayınlandı' : 'Haykır',
                         style: const TextStyle(
                           fontSize: SeyirTokens.typeBody,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isHaykirPressed ? Colors.green.shade700 : Colors.orange.shade600,
-                        foregroundColor: Colors.white,
+                        backgroundColor: isHaykirPressed ? SeyirTokens.accept : SeyirTokens.brandDeep,
+                        foregroundColor: SeyirTokens.neutral0,
                         minimumSize: const Size(0, SeyirTokens.tapTarget),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -628,7 +643,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                               Icon(MdiIcons.chartLine, color: Colors.purple.shade700, size: 20),
                               const SizedBox(width: 8),
                               Text(
-                                'ETKİLEŞİM İSTATİSTİKLERİ',
+                                'Etkileşim istatistikleri',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
@@ -739,6 +754,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                   if (widget.haykirData == null || widget.haykirData!['id'] == null) return;
                                   final haykirId = widget.haykirData!['id'].toString();
                                   final newIsKina = !isKina;
+                                  final messenger = ScaffoldMessenger.of(context);
                                   
                                   // ✅ Beğen yapılmışsa kaldır
                                   if (newIsKina && isLiked) {
@@ -754,6 +770,8 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                     userEmail: widget.userEmail ?? '',
                                     action: 'kina',
                                   );
+
+                                  if (!mounted) return;
                                   
                                   setState(() {
                                     isKina = newIsKina;
@@ -771,10 +789,8 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                     _shakeController?.reset();
                                     _shakeController?.forward();
                                   }
-                                  
-                                  if (mounted) {
-                                    showAppSnack(context, newIsKina ? '👋 Kına gönderildi!' : '❌ Kına kaldırıldı!', backgroundColor: Colors.grey, duration: const Duration(seconds: 1));
-                                  }
+
+                                  showAppSnackOn(messenger, newIsKina ? '👋 Kına gönderildi!' : '❌ Kına kaldırıldı!', backgroundColor: Colors.grey, duration: const Duration(seconds: 1));
                                 },
                               ),
                             ],
@@ -782,13 +798,13 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                           
                           // ✅ Yorumlar bölümü
                           if (showComments) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: SeyirTokens.space4),
                             Container(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(SeyirTokens.space3),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.green.shade200),
+                                color: palette.card,
+                                borderRadius: SeyirTokens.radiusMdAll,
+                                border: Border.all(color: palette.border),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -802,38 +818,42 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                           decoration: InputDecoration(
                                             hintText: 'Yorumunuzu yazın...',
                                             border: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius: SeyirTokens.radiusSmAll,
                                             ),
                                             filled: true,
-                                            fillColor: Colors.grey[50],
-                                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                            fillColor: palette.surface,
+                                            contentPadding: const EdgeInsets.symmetric(
+                                              horizontal: SeyirTokens.space3,
+                                              vertical: SeyirTokens.space2,
+                                            ),
                                           ),
                                           maxLines: 2,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       IconButton(
-                                        icon: const Icon(Icons.send, color: Colors.green),
+                                        icon: Icon(Icons.send, color: SeyirTokens.brandDeep),
                                         onPressed: () async {
                                           if (_commentController.text.trim().isEmpty) return;
                                           if (widget.haykirData == null || widget.haykirData!['id'] == null) return;
                                           
                                           final haykirId = widget.haykirData!['id'].toString();
+                                          final commentText = _commentController.text.trim();
+                                          final messenger = ScaffoldMessenger.of(context);
                                           
                                           final result = await HiveDatabaseService.addHaykirComment(
                                             haykirId: haykirId,
                                             userEmail: widget.userEmail ?? '',
-                                            commentText: _commentController.text.trim(),
+                                            commentText: commentText,
                                           );
-                                          
-                                          if (mounted) {
-                                            if (result['success'] == true) {
-                                              _commentController.clear();
-                                              _loadInteractionStats(); // Yorumları yeniden yükle
-                                              showAppSnack(context, '✅ Yorum eklendi!', backgroundColor: Colors.green, duration: Duration(seconds: 1));
-                                            } else {
-                                              showAppSnack(context, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
-                                            }
+
+                                          if (!mounted) return;
+                                          if (result['success'] == true) {
+                                            _commentController.clear();
+                                            _loadInteractionStats(); // Yorumları yeniden yükle
+                                            showAppSnackOn(messenger, '✅ Yorum eklendi!', backgroundColor: SeyirTokens.accept, duration: const Duration(seconds: 1));
+                                          } else {
+                                            showAppSnackOn(messenger, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: SeyirTokens.reject, duration: const Duration(seconds: 3));
                                           }
                                         },
                                       ),
@@ -849,19 +869,19 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                       child: Center(
                                         child: Text(
                                           'Henüz yorum yok. İlk yorumu siz yapın!',
-                                          style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                          style: palette.body(color: palette.textSecondary),
                                         ),
                                       ),
                                     )
                                   else
                                     ..._comments.map((comment) {
                                       return Container(
-                                        margin: const EdgeInsets.only(bottom: 8),
-                                        padding: const EdgeInsets.all(10),
+                                        margin: const EdgeInsets.only(bottom: SeyirTokens.space2),
+                                        padding: const EdgeInsets.all(SeyirTokens.space2),
                                         decoration: BoxDecoration(
-                                          color: Colors.grey[50],
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: Colors.grey[200]!),
+                                          color: palette.surface,
+                                          borderRadius: SeyirTokens.radiusSmAll,
+                                          border: Border.all(color: palette.border),
                                         ),
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -870,13 +890,12 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                               children: [
                                                 CircleAvatar(
                                                   radius: 12,
-                                                  backgroundColor: Colors.green.shade100,
+                                                  backgroundColor: palette.tint(SeyirTokens.brandDeep),
                                                   child: Text(
                                                     (comment['userName']?.toString() ?? 'U').substring(0, 1).toUpperCase(),
-                                                    style: TextStyle(
-                                                      color: Colors.green.shade700,
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.bold,
+                                                    style: palette.caption(
+                                                      color: palette.foreground(SeyirTokens.brandDeep),
+                                                      weight: FontWeight.bold,
                                                     ),
                                                   ),
                                                 ),
@@ -884,18 +903,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                                 Expanded(
                                                   child: Text(
                                                     comment['userName']?.toString() ?? 'Bilinmeyen',
-                                                    style: const TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: Colors.black87,
+                                                    style: palette.caption(
+                                                      weight: FontWeight.bold,
+                                                      color: palette.textPrimary,
                                                     ),
                                                   ),
                                                 ),
                                                 Text(
                                                   _formatCommentTime(comment['createdAt']?.toString()),
-                                                  style: TextStyle(
-                                                    fontSize: 9,
-                                                    color: Colors.grey[600],
+                                                  style: palette.caption(
+                                                    color: palette.textMuted,
                                                   ),
                                                 ),
                                               ],
@@ -903,10 +920,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                             const SizedBox(height: 6),
                                             ExpandableCommentText(
                                               text: comment['commentText']?.toString() ?? '',
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                color: Colors.black87,
-                                              ),
+                                              style: palette.body(),
                                               maxLines: 4,
                                             ),
                                           ],
@@ -1179,11 +1193,11 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                           Icon(Icons.campaign, size: 24, color: Colors.orange[700]),
                           const SizedBox(width: 8),
                           const Text(
-                            'HAYKIR PAYLAŞ',
+                            'Haykır paylaş',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: SeyirTokens.typeHeadline,
                               fontWeight: FontWeight.bold,
-                              color: Colors.orange,
+                              color: SeyirTokens.warning,
                             ),
                           ),
                         ],
@@ -1244,7 +1258,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             child: const Text(
-                              'İPTAL',
+                              'İptal',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -1268,7 +1282,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             child: const Text(
-                              'DEVAM ET',
+                              'Devam et',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -1358,6 +1372,8 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
     final haykirId = widget.haykirData!['id'].toString();
     final haykirData = HiveDatabaseService.getHaykir(haykirId);
     if (haykirData == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final davaProvider = Provider.of<DavaProvider>(context, listen: false);
     
     try {
       // ✅ Adım 1: Retweet istatistiğini güncelle
@@ -1369,7 +1385,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
       
       // ✅ Adım 2: Retweet basan kişinin seyir defterine haykır paylaşımı ekle (her zaman)
       try {
-        final davaProvider = Provider.of<DavaProvider>(context, listen: false);
         final postId = 'haykir_retweet_${haykirId}_${DateTime.now().millisecondsSinceEpoch}';
         final haykirPostData = {
           'id': postId,
@@ -1544,7 +1559,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
         }
 
         if (mounted) {
-          showAppSnack(context, '✅ Grup19\'a gönderildi! $totalInvitations kişiye davet gönderildi (Grup19 + haykır başlatan kişi). Bu retweet geri alınamaz.', backgroundColor: Colors.orange, duration: const Duration(seconds: 4));
+          showAppSnackOn(messenger, '✅ Grup19\'a gönderildi! $totalInvitations kişiye davet gönderildi (Grup19 + haykır başlatan kişi). Bu retweet geri alınamaz.', backgroundColor: Colors.orange, duration: const Duration(seconds: 4));
         }
       } else if (selectedOption == 'sadece_ben') {
         // ✅ Sadece ben seçildi: Sadece kendi seyir defterine kaydet (zaten yukarıda yapıldı)
@@ -1563,20 +1578,20 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
         }
         
         if (mounted) {
-          showAppSnack(context, '✅ Seyir defterinize eklendi! Artık retweet yapamazsınız.', backgroundColor: Colors.orange, duration: Duration(seconds: 3));
+          showAppSnackOn(messenger, '✅ Seyir defterinize eklendi! Artık retweet yapamazsınız.', backgroundColor: Colors.orange, duration: const Duration(seconds: 3));
         }
       }
       
       // ✅ Adım 4: Retweet sayısını ve durumunu güncelle
+      if (!mounted) return;
       setState(() {
         retweetCount++;
         isRetweeted = true;
       });
     } catch (e) {
       appLog('❌ Haykır retweet hatası: $e');
-      if (mounted) {
-        showAppSnack(context, '❌ Hata: $e', backgroundColor: Colors.red);
-      }
+      if (!mounted) return;
+      showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
     }
   }
 
@@ -1595,6 +1610,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
       return;
     }
     
+    final messenger = ScaffoldMessenger.of(context);
+    final davaProvider = Provider.of<DavaProvider>(context, listen: false);
+
     try {
       // ✅ Adım 1: Retweet istatistiğini geri al (action: 'retweet' ile toggle yapılır)
       await HiveDatabaseService.updateHaykirInteractionStats(
@@ -1605,7 +1623,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
       
       // ✅ Adım 2: Seyir defterindeki retweet post'unu bul ve kaldır
       try {
-        final davaProvider = Provider.of<DavaProvider>(context, listen: false);
         final homeFeedPosts = davaProvider.homeFeedPosts;
         
         // Kullanıcının bu haykır için retweet post'unu bul
@@ -1627,19 +1644,17 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
       }
       
       // ✅ Adım 3: State'i güncelle
+      if (!mounted) return;
       setState(() {
         isRetweeted = false;
         retweetCount = retweetCount > 0 ? retweetCount - 1 : 0;
       });
-      
-      if (mounted) {
-        showAppSnack(context, '✅ Retweet geri alındı', backgroundColor: Colors.orange, duration: Duration(seconds: 2));
-      }
+
+      showAppSnackOn(messenger, '✅ Retweet geri alındı', backgroundColor: Colors.orange, duration: const Duration(seconds: 2));
     } catch (e) {
       appLog('❌ Retweet geri alma hatası: $e');
-      if (mounted) {
-        showAppSnack(context, '❌ Hata: $e', backgroundColor: Colors.red);
-      }
+      if (!mounted) return;
+      showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
     }
   }
 

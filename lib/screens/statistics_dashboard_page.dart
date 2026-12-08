@@ -627,7 +627,7 @@ class _StatisticsDashboardPageState extends State<StatisticsDashboardPage> {
                   const SizedBox(height: 24),
                   _DetailRow(
                     icon: Icons.category_rounded,
-                    label: 'Direme',
+                    label: 'Diren',
                     value: insight.direme,
                   ),
                   if ((insight.hashtag ?? '').isNotEmpty)

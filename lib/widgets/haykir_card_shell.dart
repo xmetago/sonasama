@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/haykir_duration.dart';
+import 'diren_chip.dart';
 import 'home_feed_card_shell.dart';
 
 enum HaykirCardShellVariant { feed, katildigim }
@@ -49,7 +50,7 @@ class HaykirCardShell extends StatelessWidget {
       : const Color(0xFF5B4B8A);
 
   String get _typeBadge =>
-      variant == HaykirCardShellVariant.feed ? 'HAYKIR' : 'Katıldın';
+      variant == HaykirCardShellVariant.feed ? 'Haykır' : 'Katıldın';
 
   ({bool isExpired, double progress, String label, Color accent}) _timeInfo() {
     final expired = HaykirDuration.isExpired(createdAt);
@@ -174,15 +175,7 @@ class HaykirCardShell extends StatelessWidget {
         ],
         if (direme.isNotEmpty) ...[
           const SizedBox(height: SeyirTokens.space2),
-          Text(
-            direme,
-            maxLines: isExpanded ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
-            style: palette.body(
-              weight: FontWeight.w700,
-              color: palette.foreground(SeyirTokens.brandDeep),
-            ),
-          ),
+          DirenChip(text: direme, compact: !isExpanded),
         ],
       ],
     );
@@ -543,38 +536,7 @@ class HaykirCardShell extends StatelessWidget {
   }
 
   Widget _buildDiremeChip(BuildContext context, {bool compact = false}) {
-    final palette = SeyirPalette.of(context);
-    final ink = palette.foreground(SeyirTokens.reject);
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 12,
-        vertical: compact ? 6 : 8,
-      ),
-      decoration: BoxDecoration(
-        color: palette.tint(SeyirTokens.reject),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.tintBorder(SeyirTokens.reject)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(MdiIcons.flag, size: compact ? 14 : 16, color: ink),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              direme,
-              maxLines: compact ? 1 : 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: compact ? SeyirTokens.typeCaption : SeyirTokens.typeBody,
-                fontWeight: FontWeight.w600,
-                color: ink,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return DirenChip(text: direme, compact: compact);
   }
 }
 
