@@ -275,6 +275,10 @@ class HiveDatabaseService {
     final List<Map<String, dynamic>> list = persisted != null
         ? (persisted as List).map((e) => Map<String, dynamic>.from(e as Map)).toList()
         : <Map<String, dynamic>>[];
+    final postId = post['id']?.toString();
+    if (postId != null && postId.isNotEmpty) {
+      list.removeWhere((existing) => existing['id']?.toString() == postId);
+    }
     list.add(post);
     // Tarihe göre yeni olan en üstte dursun
     list.sort((a, b) {
@@ -5549,35 +5553,61 @@ class HiveDatabaseService {
     }
   }
 
+  /// Haykır kutusu haykır kaydı, istatistik, yorum ve diren listelerini birlikte tutar.
+  /// Yalnızca gerçek haykır kayıtları listelenir; bozuk bir kayıt listeyi boşaltmaz.
+  static bool _isHaykirRecord(dynamic key, dynamic value) {
+    if (value is! Map) return false;
+    final keyStr = key.toString();
+    if (keyStr.startsWith('haykir_stats_') ||
+        keyStr.startsWith('haykir_comments_') ||
+        keyStr.startsWith('user_points_')) {
+      return false;
+    }
+    if (keyStr == 'ozel_diremler_list' ||
+        keyStr == 'uyelerden_diremler_list' ||
+        keyStr == 'direm_categories') {
+      return false;
+    }
+    return value['adi'] != null;
+  }
+
+  static int _compareHaykirCreatedAt(
+    Map<String, dynamic> a,
+    Map<String, dynamic> b,
+  ) {
+    final aTime = DateTime.tryParse(a['createdAt']?.toString() ?? '') ?? DateTime(1970);
+    final bTime = DateTime.tryParse(b['createdAt']?.toString() ?? '') ?? DateTime(1970);
+    return bTime.compareTo(aTime);
+  }
+
+  static bool _haykirFlagIsActive(dynamic flag) {
+    if (flag is bool) return flag;
+    return flag?.toString().toLowerCase() == 'true' ||
+        flag == null ||
+        flag.toString().isEmpty;
+  }
+
   /// Kullanıcının haykırışlarını getir
   static List<Map<String, dynamic>> getUserHaykirislar(String userEmail) {
     try {
       final box = getHaykirBox();
       final allHaykirislar = <Map<String, dynamic>>[];
-      
-      for (var key in box.keys) {
-        final data = box.get(key);
-        if (data != null) {
+
+      for (final key in box.keys) {
+        try {
+          final data = box.get(key);
+          if (!_isHaykirRecord(key, data)) continue;
           final haykirMap = Map<String, dynamic>.from(data as Map);
-          // ✅ Boolean değeri güvenli şekilde kontrol et (String olarak saklanıyor)
-          final isActive = haykirMap['isActive'];
-          final bool isActiveValue = isActive is bool 
-              ? isActive 
-              : (isActive?.toString().toLowerCase() == 'true' || isActive == null || isActive.toString().isEmpty);
-          
-          if (haykirMap['userEmail'] == userEmail && isActiveValue) {
+          if (haykirMap['userEmail'] == userEmail &&
+              _haykirFlagIsActive(haykirMap['isActive'])) {
             allHaykirislar.add(haykirMap);
           }
+        } catch (e) {
+          appLog('⚠️ Kullanıcı haykırışı atlandı: $e');
         }
       }
-      
-      // Tarihe göre sırala (en yeni önce)
-      allHaykirislar.sort((a, b) {
-        final aTime = DateTime.tryParse(a['createdAt']?.toString() ?? '') ?? DateTime(1970);
-        final bTime = DateTime.tryParse(b['createdAt']?.toString() ?? '') ?? DateTime(1970);
-        return bTime.compareTo(aTime);
-      });
-      
+
+      allHaykirislar.sort(_compareHaykirCreatedAt);
       return allHaykirislar;
     } catch (e) {
       appLog('❌ Kullanıcı haykırışları getirilirken hata: $e');
@@ -5593,36 +5623,22 @@ class HiveDatabaseService {
     try {
       final box = getHaykirBox();
       final allHaykirislar = <Map<String, dynamic>>[];
-      
-      for (var key in box.keys) {
-        final data = box.get(key);
-        if (data != null) {
+
+      for (final key in box.keys) {
+        try {
+          final data = box.get(key);
+          if (!_isHaykirRecord(key, data)) continue;
           final haykirMap = Map<String, dynamic>.from(data as Map);
-          // ✅ Boolean değeri güvenli şekilde kontrol et (String olarak saklanıyor)
-          final isActive = haykirMap['isActive'];
-          final bool isActiveValue = isActive is bool 
-              ? isActive 
-              : (isActive?.toString().toLowerCase() == 'true' || isActive == null || isActive.toString().isEmpty);
-          
-          // ✅ Haykırış sayfasında görünürlük kontrolü
-          final isVisibleInHaykirPage = haykirMap['isVisibleInHaykirPage'];
-          final bool isVisibleValue = isVisibleInHaykirPage is bool 
-              ? isVisibleInHaykirPage 
-              : (isVisibleInHaykirPage?.toString().toLowerCase() == 'true' || isVisibleInHaykirPage == null || isVisibleInHaykirPage.toString().isEmpty);
-          
-          if (isActiveValue && isVisibleValue) {
+          final isVisible = _haykirFlagIsActive(haykirMap['isVisibleInHaykirPage']);
+          if (_haykirFlagIsActive(haykirMap['isActive']) && isVisible) {
             allHaykirislar.add(haykirMap);
           }
+        } catch (e) {
+          appLog('⚠️ Haykırış kaydı atlandı: $e');
         }
       }
-      
-      // Tarihe göre sırala (en yeni önce)
-      allHaykirislar.sort((a, b) {
-        final aTime = DateTime.tryParse(a['createdAt']?.toString() ?? '') ?? DateTime(1970);
-        final bTime = DateTime.tryParse(b['createdAt']?.toString() ?? '') ?? DateTime(1970);
-        return bTime.compareTo(aTime);
-      });
-      
+
+      allHaykirislar.sort(_compareHaykirCreatedAt);
       return allHaykirislar;
     } catch (e) {
       appLog('❌ Tüm haykırışlar getirilirken hata: $e');
@@ -6028,49 +6044,30 @@ class HiveDatabaseService {
     try {
       final box = getHaykirBox();
       final savedHaykirlar = <Map<String, dynamic>>[];
-      
-      // Tüm haykırları kontrol et
-      for (var key in box.keys) {
-        final keyStr = key.toString();
-        
-        // İstatistik anahtarlarını atla
-        if (keyStr.startsWith('haykir_stats_')) {
-          continue;
-        }
-        
-        final data = box.get(key);
-        if (data != null) {
+
+      for (final key in box.keys) {
+        try {
+          final data = box.get(key);
+          if (!_isHaykirRecord(key, data)) continue;
           final haykirMap = Map<String, dynamic>.from(data as Map);
-          
-          // Haykır ID'sini al (key'den veya haykirMap'ten)
-          final haykirId = haykirMap['id']?.toString() ?? keyStr;
-          
-          // Bu haykırın istatistiklerini kontrol et
-          final statsKey = 'haykir_stats_$haykirId';
-          final stats = box.get(statsKey);
-          
-          if (stats != null) {
-            final statsMap = Map<String, dynamic>.from(stats as Map);
-            final userSaves = List<String>.from(statsMap['userSaves'] ?? []);
-            
-            // Kullanıcı bu haykırı kaydetmiş mi?
-            if (userSaves.contains(userEmail)) {
-              // Haykır verilerini ve istatistikleri birleştir
-              final combinedData = Map<String, dynamic>.from(haykirMap);
-              combinedData['id'] = haykirId; // ID'yi garanti altına al
-              combinedData['stats'] = statsMap;
-              savedHaykirlar.add(combinedData);
-            }
+          final haykirId = haykirMap['id']?.toString() ?? key.toString();
+          final stats = box.get('haykir_stats_$haykirId');
+          if (stats is! Map) continue;
+
+          final statsMap = Map<String, dynamic>.from(stats);
+          final userSaves = List<String>.from(statsMap['userSaves'] ?? []);
+          if (userSaves.contains(userEmail)) {
+            final combinedData = Map<String, dynamic>.from(haykirMap);
+            combinedData['id'] = haykirId;
+            combinedData['stats'] = statsMap;
+            savedHaykirlar.add(combinedData);
           }
+        } catch (e) {
+          appLog('⚠️ Kaydedilen haykır atlandı: $e');
         }
       }
-      
-      // Tarihe göre sırala (en yeni önce)
-      savedHaykirlar.sort((a, b) {
-        final aTime = DateTime.tryParse(a['createdAt']?.toString() ?? '') ?? DateTime(1970);
-        final bTime = DateTime.tryParse(b['createdAt']?.toString() ?? '') ?? DateTime(1970);
-        return bTime.compareTo(aTime);
-      });
+
+      savedHaykirlar.sort(_compareHaykirCreatedAt);
       
       return savedHaykirlar;
     } catch (e) {

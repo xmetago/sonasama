@@ -36,7 +36,7 @@ class HaykirPage extends StatefulWidget {
 }
 
 class _HaykirPageState extends State<HaykirPage> {
-  int? expandedCardIndex;
+  String? expandedHaykirId;
   
   // Yeni haykırış oluşturma formu için state değişkenleri
   bool showCreateForm = false;
@@ -91,8 +91,28 @@ class _HaykirPageState extends State<HaykirPage> {
     return HaykirDuration.formatRemaining(createdAt);
   }
   
+  /// Kullanıcı metnini yalnızca Üyelerden listesine yazar. Hazır direnler atlanır.
+  Future<bool> _registerUserDiren(String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty || ItibarEndeksiService.isPresetDiren(trimmed)) {
+      return false;
+    }
+    await HiveDatabaseService.addUyelerdenDirem(trimmed);
+    final author = widget.userEmail == null
+        ? null
+        : HiveDatabaseService.getRegistrationByEmail(widget.userEmail!);
+    if (author != null) {
+      await ItibarEndeksiService.registerDirenAuthor(
+        text: trimmed,
+        authorUserId: author.id,
+      );
+    }
+    return true;
+  }
+
   // Formdan ön hazırlık kartı oluştur (henüz yayınlanmaz)
   Future<void> _createHaykirDraft(Map<String, dynamic> haykirData) async {
+    final messenger = ScaffoldMessenger.of(context);
     try {
       if (widget.userEmail != null) {
         haykirData['userEmail'] = widget.userEmail;
@@ -104,14 +124,10 @@ class _HaykirPageState extends State<HaykirPage> {
       final ozelDiremText = _ozelDiremController.text.trim();
       if (ozelDiremText.isNotEmpty) {
         haykirData['direme'] = ozelDiremText;
-        haykirData['isOzelDirem'] = 'true';
-        await HiveDatabaseService.addOzelDirem(ozelDiremText);
-        if (author != null) {
-          await ItibarEndeksiService.registerDirenAuthor(
-            text: ozelDiremText,
-            authorUserId: author.id,
-          );
+        if (!ItibarEndeksiService.isPresetDiren(ozelDiremText)) {
+          haykirData['isOzelDirem'] = 'true';
         }
+        await _registerUserDiren(ozelDiremText);
       } else if (author != null && _selectedDireme != null) {
         await ItibarEndeksiService.creditDirenReuse(
           text: _selectedDireme!,
@@ -138,26 +154,21 @@ class _HaykirPageState extends State<HaykirPage> {
       cleanHaykirData['id'] = haykirId;
 
       await HiveDatabaseService.addHaykir(cleanHaykirData);
+      if (!mounted) return;
 
       _adiController.clear();
       _sloganController.clear();
       _detayController.clear();
       _ozelDiremController.clear();
-      _selectedDireme = null;
-
       setState(() {
         showCreateForm = false;
+        _selectedDireme = null;
       });
 
-      if (mounted) {
-        showAppSnack(context, '✅ Ön hazırlık kartı oluşturuldu. Yayınlamak için karttaki HAYKIR\'a basın.', backgroundColor: Colors.orange, duration: Duration(seconds: 3));
-      }
-
-      setState(() {});
+      showAppSnackOn(messenger, '✅ Ön hazırlık kartı oluşturuldu. Yayınlamak için karttaki HAYKIR\'a basın.', backgroundColor: Colors.orange, duration: const Duration(seconds: 3));
     } catch (e) {
-      if (mounted) {
-        showAppSnack(context, '❌ Hata: $e', backgroundColor: Colors.red);
-      }
+      if (!mounted) return;
+      showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
     }
   }
 
@@ -650,9 +661,7 @@ class _HaykirPageState extends State<HaykirPage> {
                                                         isDense: true,
                                                         counterText: '${_ozelDiremController.text.length}/19',
                                                         counterStyle: palette.caption(
-                                                          color: _ozelDiremController.text.length > 19
-                                                            ? SeyirTokens.reject
-                                                            : palette.textMuted,
+                                                          color: palette.textMuted,
                                                         ),
                                                       ),
                                                       onChanged: (value) {
@@ -668,40 +677,21 @@ class _HaykirPageState extends State<HaykirPage> {
                                                   ElevatedButton(
                                                     onPressed: () async {
                                                       final diremText = _ozelDiremController.text.trim();
-                                                      if (diremText.isNotEmpty) {
-                                                        if (diremText.length > 19) {
-                                                          if (mounted) {
-                                                            showAppSnack(context, '❌ Direm maksimum 19 karakter olmalıdır!', backgroundColor: Colors.red);
-                                                          }
-                                                          return;
+                                                      if (diremText.isEmpty) return;
+                                                      final messenger = ScaffoldMessenger.of(context);
+                                                      try {
+                                                        final stored = await _registerUserDiren(diremText);
+                                                        if (!mounted) return;
+                                                        setState(() {
+                                                          _selectedDireme = diremText;
+                                                          _ozelDiremController.clear();
+                                                        });
+                                                        if (stored) {
+                                                          showAppSnackOn(messenger, '✅ "$diremText" Üyelerden kategorisine eklendi!', backgroundColor: Colors.green);
                                                         }
-
-                                                        try {
-                                                          await HiveDatabaseService.addUyelerdenDirem(diremText);
-                                                          final author = widget.userEmail == null
-                                                              ? null
-                                                              : HiveDatabaseService.getRegistrationByEmail(
-                                                                  widget.userEmail!,
-                                                                );
-                                                          if (author != null) {
-                                                            await ItibarEndeksiService.registerDirenAuthor(
-                                                              text: diremText,
-                                                              authorUserId: author.id,
-                                                            );
-                                                          }
-
-                                                          setState(() {
-                                                            _selectedDireme = null;
-                                                          });
-
-                                                          if (mounted) {
-                                                            showAppSnack(context, '✅ "$diremText" Üyelerden kategorisine eklendi!', backgroundColor: Colors.green);
-                                                          }
-                                                        } catch (e) {
-                                                          if (mounted) {
-                                                            showAppSnack(context, '❌ Hata: $e', backgroundColor: Colors.red);
-                                                          }
-                                                        }
+                                                      } catch (e) {
+                                                        if (!mounted) return;
+                                                        showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
                                                       }
                                                     },
                                                     style: ElevatedButton.styleFrom(
@@ -834,19 +824,22 @@ class _HaykirPageState extends State<HaykirPage> {
                               final index = entry.key;
                               final haykir = entry.value;
                               final haykirData = haykirDetailsMap[index];
+                              final haykirId = haykirData?['id']?.toString();
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 16.0),
                                 child: FiveCardCaseInformation(
+                                  key: ValueKey(haykirData?['id']),
                                   haykir: haykir,
                                   haykirData: haykirData,
-                                  isExpanded: expandedCardIndex == index,
+                                  isExpanded: haykirId != null && expandedHaykirId == haykirId,
                                   userEmail: widget.userEmail,
                                   onTap: () {
                                     setState(() {
-                                      if (expandedCardIndex == index) {
-                                        expandedCardIndex = null;
+                                      if (haykirId == null) return;
+                                      if (expandedHaykirId == haykirId) {
+                                        expandedHaykirId = null;
                                       } else {
-                                        expandedCardIndex = index;
+                                        expandedHaykirId = haykirId;
                                       }
                                     });
                                   },
@@ -856,32 +849,28 @@ class _HaykirPageState extends State<HaykirPage> {
                                           haykirData['userEmail']?.toString() == widget.userEmail &&
                                           haykirData['isPublishedOnCard']?.toString().toLowerCase() == 'false'
                                       ? () async {
-                                          final haykirId = haykirData['id'].toString();
+                                          final id = haykirData['id'].toString();
+                                          final messenger = ScaffoldMessenger.of(context);
+                                          final davaProvider = Provider.of<DavaProvider>(
+                                            context,
+                                            listen: false,
+                                          );
                                           try {
-                                            await HiveDatabaseService.deleteHaykir(haykirId);
+                                            await HiveDatabaseService.deleteHaykir(id);
+                                            await davaProvider.refreshAll();
 
-                                            if (widget.userEmail != null) {
-                                              final davaProvider = Provider.of<DavaProvider>(
-                                                context,
-                                                listen: false,
-                                              );
-                                              await davaProvider.refreshAll();
-                                            }
-
-                                            if (mounted) {
-                                              setState(() {});
-                                              showAppSnack(context, '✅ Haykırış silindi ve seyir defterinden kaldırıldı.', backgroundColor: Colors.green);
-                                            }
+                                            if (!mounted) return;
+                                            setState(() {});
+                                            showAppSnackOn(messenger, '✅ Haykırış silindi ve seyir defterinden kaldırıldı.', backgroundColor: Colors.green);
                                           } catch (e) {
-                                            if (mounted) {
-                                              showAppSnack(context, '❌ Hata: $e', backgroundColor: Colors.red);
-                                            }
+                                            if (!mounted) return;
+                                            showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
                                           }
                                         }
                                       : null,
                                 ),
                               );
-                            }).toList(),
+                            }),
                           ],
                         ),
                       ),

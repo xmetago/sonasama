@@ -304,10 +304,12 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                       return;
                     }
 
+                    final messenger = ScaffoldMessenger.of(context);
+                    final commentText = _commentController.text.trim();
                     final result = await HiveDatabaseService.addHaykirComment(
                       haykirId: haykirId,
                       userEmail: widget.userEmail!,
-                      commentText: _commentController.text.trim(),
+                      commentText: commentText,
                     );
 
                     if (!mounted) return;
@@ -321,10 +323,11 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                       await _persistPostPayload({
                         'commentCount': stats['commentCount'] ?? 0,
                       });
+                      if (!mounted) return;
                       _refreshInteractionUi(haykirId: haykirId);
-                      showAppSnack(context, '✅ Yorum eklendi!', backgroundColor: Colors.green, duration: Duration(seconds: 1));
+                      showAppSnackOn(messenger, '✅ Yorum eklendi!', backgroundColor: Colors.green, duration: const Duration(seconds: 1));
                     } else {
-                      showAppSnack(context, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
+                      showAppSnackOn(messenger, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
                     }
                   },
                 ),
@@ -786,11 +789,11 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
               IconButton(
                 icon: Icon(Icons.close, color: palette.foreground(SeyirTokens.reject)),
                 onPressed: () async {
+                    final messenger = ScaffoldMessenger.of(context);
                     await widget.davaProvider
                         .removeHomeFeedPost(widget.post['id']);
-                    if (mounted) {
-                      showAppSnack(context, '✅ Haykır seyir defterinden kaldırıldı', duration: Duration(seconds: 2));
-                    }
+                    if (!mounted) return;
+                    showAppSnackOn(messenger, '✅ Haykır seyir defterinden kaldırıldı', duration: const Duration(seconds: 2));
                   },
                   tooltip: 'Seyir defterinden kaldır',
                 ),
@@ -1092,10 +1095,14 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
       return;
     }
 
+    final messenger = ScaffoldMessenger.of(context);
+    final davaProvider = Provider.of<DavaProvider>(context, listen: false);
+
     try {
       final haykirData = HiveDatabaseService.getHaykir(haykirId);
       if (haykirData == null) {
-        showAppSnack(context, '❌ Haykır bulunamadı', backgroundColor: Colors.red);
+        if (!mounted) return;
+        showAppSnackOn(messenger, '❌ Haykır bulunamadı', backgroundColor: Colors.red);
         return;
       }
 
@@ -1108,7 +1115,6 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
 
       // ✅ Adım 2: Retweet basan kişinin seyir defterine haykır paylaşımı ekle (her zaman)
       try {
-        final davaProvider = Provider.of<DavaProvider>(context, listen: false);
         final postId =
             'haykir_retweet_${haykirId}_${DateTime.now().millisecondsSinceEpoch}';
         final haykirPostData = {
@@ -1328,7 +1334,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
         }
 
         if (mounted) {
-          showAppSnack(context, '✅ Grup19\'a gönderildi! $totalInvitations kişiye davet gönderildi (Grup19 + haykır başlatan kişi). Bu retweet geri alınamaz.', backgroundColor: Colors.orange, duration: const Duration(seconds: 4));
+          showAppSnackOn(messenger, '✅ Grup19\'a gönderildi! $totalInvitations kişiye davet gönderildi (Grup19 + haykır başlatan kişi). Bu retweet geri alınamaz.', backgroundColor: Colors.orange, duration: const Duration(seconds: 4));
         }
       } else if (selectedOption == 'sadece_ben') {
         // ✅ Sadece ben seçildi: Sadece kendi seyir defterine kaydet (zaten yukarıda yapıldı)
@@ -1348,7 +1354,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
         }
 
         if (mounted) {
-          showAppSnack(context, '✅ Seyir defterinize eklendi! Artık retweet yapamazsınız.', backgroundColor: Colors.orange, duration: Duration(seconds: 3));
+          showAppSnackOn(messenger, '✅ Seyir defterinize eklendi! Artık retweet yapamazsınız.', backgroundColor: Colors.orange, duration: const Duration(seconds: 3));
         }
       }
 
@@ -1364,9 +1370,8 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
       _refreshInteractionUi(haykirId: haykirId);
     } catch (e) {
       appLog('❌ Retweet hatası: $e');
-      if (mounted) {
-        showAppSnack(context, '❌ Hata: $e', backgroundColor: Colors.red);
-      }
+      if (!mounted) return;
+      showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
     }
   }
 

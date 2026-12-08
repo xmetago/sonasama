@@ -60,10 +60,11 @@ class _SavedHaykirlarPageState extends State<SavedHaykirlarPage> {
         _error = 'Kaydedilen haykırlar yüklenemedi. Lütfen tekrar deneyin.';
       });
     } finally {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 

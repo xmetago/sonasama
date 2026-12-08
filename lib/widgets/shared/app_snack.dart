@@ -12,13 +12,35 @@ void showAppSnack(
   ShapeBorder? shape,
   SnackBarAction? action,
 }) {
-  final SnackBar snackBar = SnackBar(
-    content: Text(message),
+  showAppSnackOn(
+    ScaffoldMessenger.of(context),
+    message,
     backgroundColor: backgroundColor,
-    duration: duration ?? const Duration(milliseconds: 4000),
+    duration: duration,
     behavior: behavior,
     shape: shape,
     action: action,
   );
-  ScaffoldMessenger.of(context).showSnackBar(snackBar);
+}
+
+/// Await sonrası bağlam kullanmadan snack göstermek için.
+void showAppSnackOn(
+  ScaffoldMessengerState messenger,
+  String message, {
+  Color? backgroundColor,
+  Duration? duration,
+  SnackBarBehavior? behavior,
+  ShapeBorder? shape,
+  SnackBarAction? action,
+}) {
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(message),
+      backgroundColor: backgroundColor,
+      duration: duration ?? const Duration(milliseconds: 4000),
+      behavior: behavior,
+      shape: shape,
+      action: action,
+    ),
+  );
 }
