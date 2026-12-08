@@ -557,6 +557,12 @@ class _HesapGizlilikAyarlariPageState extends State<HesapGizlilikAyarlariPage> {
                 style: TextStyle(fontSize: SeyirTokens.typeTitle),
               ),
             ),
+            const SizedBox(height: SeyirTokens.space4),
+            Text(
+              'Animasyonlu emojiler: Google Noto Emoji (CC BY 4.0)',
+              textAlign: TextAlign.center,
+              style: palette.caption(color: palette.textMuted),
+            ),
             const SizedBox(height: SeyirTokens.space6),
             _deleteAccountSection(palette),
           ],

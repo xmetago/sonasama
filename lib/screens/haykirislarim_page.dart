@@ -5,7 +5,7 @@ import '../widgets/common_header_widgets.dart';
 import '../widgets/shared/app_expandable_icon_menu.dart';
 import '../services/hive_database_service.dart';
 import '../utils/dialog_utils.dart';
-import '../utils/map_safety.dart'; // âœ… asStringDynamicMap iÃ§in
+import '../utils/map_safety.dart'; // asStringDynamicMap için
 import '../providers/dava_provider.dart';
 import '../theme/seyir_tokens.dart';
 import '../widgets/katildigim_haykir_card.dart';
@@ -13,7 +13,7 @@ import '../widgets/home_haykir_card.dart';
 import 'haykir_page.dart';
 
 class HaykirislarimPage extends StatefulWidget {
-  final String? userEmail; // KullanÄ±cÄ± e-posta adresi
+  final String? userEmail; // Kullanıcı e-posta adresi
 
   const HaykirislarimPage({super.key, this.userEmail});
 
@@ -60,7 +60,7 @@ class _HaykirislarimPageState extends State<HaykirislarimPage> {
     }
   }
 
-  /// KatÄ±ldÄ±ÄŸÄ±m haykÄ±r verisini seyir defteri post formatÄ±na dÃ¶nÃ¼ÅŸtÃ¼rÃ¼r
+  /// Katıldığım haykır verisini seyir defteri post formatına dönüştürür
   Map<String, dynamic> _katildigimHaykirToPost(Map<String, dynamic> haykir) {
     final haykirId =
         haykir['haykirId']?.toString() ?? haykir['id']?.toString() ?? '';

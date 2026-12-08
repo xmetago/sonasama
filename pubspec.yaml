@@ -72,6 +72,7 @@ flutter:
     - lib/icons/
     - assets/animations/
     - assets/images/
+    - assets/diren/
   fonts:
     - family: cocon
       fonts:

@@ -5,6 +5,7 @@ import '../providers/dava_provider.dart';
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
 import '../widgets/common_header_widgets.dart';
+import '../widgets/diren_chip.dart';
 import '../widgets/home_haykir_card.dart';
 import '../widgets/shared/shared.dart';
 
@@ -325,13 +326,8 @@ class _SavedHaykirTile extends StatelessWidget {
                           ),
                         ],
                         if (direme.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            direme,
-                            style: palette.body(color: palette.textMuted),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                          const SizedBox(height: SeyirTokens.space1),
+                          DirenChip(text: direme, compact: true),
                         ],
                       ],
                     ),

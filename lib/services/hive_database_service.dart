@@ -5905,7 +5905,8 @@ class HiveDatabaseService {
             final userLikes = List<String>.from(stats['userLikes'] ?? []);
             if (userLikes.contains(userEmail)) {
               userLikes.remove(userEmail);
-              stats['likeCount'] = (stats['likeCount'] as int? ?? 1) - 1;
+              final nextLike = (stats['likeCount'] as int? ?? 1) - 1;
+              stats['likeCount'] = nextLike < 0 ? 0 : nextLike;
             } else {
               userLikes.add(userEmail);
               stats['likeCount'] = (stats['likeCount'] as int? ?? 0) + 1;
@@ -5927,7 +5928,8 @@ class HiveDatabaseService {
               final userLikes = List<String>.from(stats['userLikes'] ?? []);
               if (userLikes.contains(userEmail)) {
                 userLikes.remove(userEmail);
-                stats['likeCount'] = (stats['likeCount'] as int? ?? 1) - 1;
+                final nextLike = (stats['likeCount'] as int? ?? 1) - 1;
+              stats['likeCount'] = nextLike < 0 ? 0 : nextLike;
               }
               stats['userLikes'] = userLikes;
             }
@@ -5951,7 +5953,8 @@ class HiveDatabaseService {
           stats['likeCount'] = (stats['likeCount'] as int? ?? 0) + 1;
         } else if (!isLiked && userLikes.contains(userEmail)) {
           userLikes.remove(userEmail);
-          stats['likeCount'] = (stats['likeCount'] as int? ?? 1) - 1;
+          final nextLike = (stats['likeCount'] as int? ?? 1) - 1;
+          stats['likeCount'] = nextLike < 0 ? 0 : nextLike;
         }
         stats['userLikes'] = userLikes;
         stats['userKinas'] = userKinas;

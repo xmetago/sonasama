@@ -194,6 +194,26 @@ void main() {
     expect((events.first as Map)['points'], 1);
   });
 
+  test('beğeni sayacı sıfırın altına inmez', () async {
+    final box = HiveDatabaseService.getHaykirBox();
+    await box.put('haykir_stats_like-floor', <String, dynamic>{
+      'haykirId': 'like-floor',
+      'likeCount': 0,
+      'userLikes': <String>[_email],
+    });
+    await HiveDatabaseService.updateHaykirInteractionStats(
+      haykirId: 'like-floor',
+      userEmail: _email,
+      action: 'like',
+    );
+    final stats = HiveDatabaseService.getHaykirInteractionStats(
+      'like-floor',
+      userEmail: _email,
+    );
+    expect(stats['likeCount'], 0);
+    expect(stats['isLiked'], isFalse);
+  });
+
   testWidgets('yeni taslak üstte eski kartın yayın durumunu almaz', (tester) async {
     await tester.runAsync(() => HiveDatabaseService.addHaykir(_haykir(
       id: 'eski-yayin',
@@ -205,7 +225,7 @@ void main() {
 
     await _pump(tester, const HaykirReloadHost(userEmail: _email));
     expect(find.text('Taslak'), findsNothing);
-    expect(find.widgetWithText(ElevatedButton, 'YAYINLANDI'), findsOneWidget);
+    expect(find.widgetWithText(ElevatedButton, 'Yayınlandı'), findsOneWidget);
 
     await tester.runAsync(() => HiveDatabaseService.addHaykir(_haykir(
       id: 'yeni-taslak',
@@ -220,11 +240,11 @@ void main() {
     expect(find.text('Taslak'), findsOneWidget);
     expect(find.text('Yeni taslak'), findsWidgets);
     final draftButton = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'HAYKIR'),
+      find.widgetWithText(ElevatedButton, 'Haykır'),
     );
     expect(draftButton.onPressed, isNotNull);
     final publishedButton = tester.widget<ElevatedButton>(
-      find.widgetWithText(ElevatedButton, 'YAYINLANDI'),
+      find.widgetWithText(ElevatedButton, 'Yayınlandı'),
     );
     expect(publishedButton.onPressed, isNull);
   });

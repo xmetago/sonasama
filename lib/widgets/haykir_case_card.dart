@@ -469,15 +469,15 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                         size: 19,
                       ),
                       label: Text(
-                        isHaykirPressed ? 'YAYINLANDI' : 'HAYKIR',
+                        isHaykirPressed ? 'Yayınlandı' : 'Haykır',
                         style: const TextStyle(
                           fontSize: SeyirTokens.typeBody,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: isHaykirPressed ? Colors.green.shade700 : Colors.orange.shade600,
-                        foregroundColor: Colors.white,
+                        backgroundColor: isHaykirPressed ? SeyirTokens.accept : SeyirTokens.brandDeep,
+                        foregroundColor: SeyirTokens.neutral0,
                         minimumSize: const Size(0, SeyirTokens.tapTarget),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -643,7 +643,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                               Icon(MdiIcons.chartLine, color: Colors.purple.shade700, size: 20),
                               const SizedBox(width: 8),
                               Text(
-                                'ETKİLEŞİM İSTATİSTİKLERİ',
+                                'Etkileşim istatistikleri',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.bold,
@@ -798,13 +798,13 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                           
                           // ✅ Yorumlar bölümü
                           if (showComments) ...[
-                            const SizedBox(height: 16),
+                            const SizedBox(height: SeyirTokens.space4),
                             Container(
-                              padding: const EdgeInsets.all(12),
+                              padding: const EdgeInsets.all(SeyirTokens.space3),
                               decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: Colors.green.shade200),
+                                color: palette.card,
+                                borderRadius: SeyirTokens.radiusMdAll,
+                                border: Border.all(color: palette.border),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -818,18 +818,21 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                           decoration: InputDecoration(
                                             hintText: 'Yorumunuzu yazın...',
                                             border: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(8),
+                                              borderRadius: SeyirTokens.radiusSmAll,
                                             ),
                                             filled: true,
-                                            fillColor: Colors.grey[50],
-                                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                            fillColor: palette.surface,
+                                            contentPadding: const EdgeInsets.symmetric(
+                                              horizontal: SeyirTokens.space3,
+                                              vertical: SeyirTokens.space2,
+                                            ),
                                           ),
                                           maxLines: 2,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       IconButton(
-                                        icon: const Icon(Icons.send, color: Colors.green),
+                                        icon: Icon(Icons.send, color: SeyirTokens.brandDeep),
                                         onPressed: () async {
                                           if (_commentController.text.trim().isEmpty) return;
                                           if (widget.haykirData == null || widget.haykirData!['id'] == null) return;
@@ -848,9 +851,9 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                           if (result['success'] == true) {
                                             _commentController.clear();
                                             _loadInteractionStats(); // Yorumları yeniden yükle
-                                            showAppSnackOn(messenger, '✅ Yorum eklendi!', backgroundColor: Colors.green, duration: const Duration(seconds: 1));
+                                            showAppSnackOn(messenger, '✅ Yorum eklendi!', backgroundColor: SeyirTokens.accept, duration: const Duration(seconds: 1));
                                           } else {
-                                            showAppSnackOn(messenger, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: Colors.red, duration: const Duration(seconds: 3));
+                                            showAppSnackOn(messenger, result['error']?.toString() ?? 'Yorum eklenemedi', backgroundColor: SeyirTokens.reject, duration: const Duration(seconds: 3));
                                           }
                                         },
                                       ),
@@ -866,19 +869,19 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                       child: Center(
                                         child: Text(
                                           'Henüz yorum yok. İlk yorumu siz yapın!',
-                                          style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                                          style: palette.body(color: palette.textSecondary),
                                         ),
                                       ),
                                     )
                                   else
                                     ..._comments.map((comment) {
                                       return Container(
-                                        margin: const EdgeInsets.only(bottom: 8),
-                                        padding: const EdgeInsets.all(10),
+                                        margin: const EdgeInsets.only(bottom: SeyirTokens.space2),
+                                        padding: const EdgeInsets.all(SeyirTokens.space2),
                                         decoration: BoxDecoration(
-                                          color: Colors.grey[50],
-                                          borderRadius: BorderRadius.circular(8),
-                                          border: Border.all(color: Colors.grey[200]!),
+                                          color: palette.surface,
+                                          borderRadius: SeyirTokens.radiusSmAll,
+                                          border: Border.all(color: palette.border),
                                         ),
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -887,13 +890,12 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                               children: [
                                                 CircleAvatar(
                                                   radius: 12,
-                                                  backgroundColor: Colors.green.shade100,
+                                                  backgroundColor: palette.tint(SeyirTokens.brandDeep),
                                                   child: Text(
                                                     (comment['userName']?.toString() ?? 'U').substring(0, 1).toUpperCase(),
-                                                    style: TextStyle(
-                                                      color: Colors.green.shade700,
-                                                      fontSize: 10,
-                                                      fontWeight: FontWeight.bold,
+                                                    style: palette.caption(
+                                                      color: palette.foreground(SeyirTokens.brandDeep),
+                                                      weight: FontWeight.bold,
                                                     ),
                                                   ),
                                                 ),
@@ -901,18 +903,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                                 Expanded(
                                                   child: Text(
                                                     comment['userName']?.toString() ?? 'Bilinmeyen',
-                                                    style: const TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight: FontWeight.bold,
-                                                      color: Colors.black87,
+                                                    style: palette.caption(
+                                                      weight: FontWeight.bold,
+                                                      color: palette.textPrimary,
                                                     ),
                                                   ),
                                                 ),
                                                 Text(
                                                   _formatCommentTime(comment['createdAt']?.toString()),
-                                                  style: TextStyle(
-                                                    fontSize: 9,
-                                                    color: Colors.grey[600],
+                                                  style: palette.caption(
+                                                    color: palette.textMuted,
                                                   ),
                                                 ),
                                               ],
@@ -920,10 +920,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                             const SizedBox(height: 6),
                                             ExpandableCommentText(
                                               text: comment['commentText']?.toString() ?? '',
-                                              style: const TextStyle(
-                                                fontSize: 12,
-                                                color: Colors.black87,
-                                              ),
+                                              style: palette.body(),
                                               maxLines: 4,
                                             ),
                                           ],
@@ -1196,11 +1193,11 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                           Icon(Icons.campaign, size: 24, color: Colors.orange[700]),
                           const SizedBox(width: 8),
                           const Text(
-                            'HAYKIR PAYLAŞ',
+                            'Haykır paylaş',
                             style: TextStyle(
-                              fontSize: 18,
+                              fontSize: SeyirTokens.typeHeadline,
                               fontWeight: FontWeight.bold,
-                              color: Colors.orange,
+                              color: SeyirTokens.warning,
                             ),
                           ),
                         ],
@@ -1261,7 +1258,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             child: const Text(
-                              'İPTAL',
+                              'İptal',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),
@@ -1285,7 +1282,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                               padding: const EdgeInsets.symmetric(vertical: 12),
                             ),
                             child: const Text(
-                              'DEVAM ET',
+                              'Devam et',
                               style: TextStyle(fontWeight: FontWeight.bold),
                             ),
                           ),

@@ -6,6 +6,8 @@ import '../services/hive_database_service.dart';
 import '../services/itibar_endeksi_service.dart';
 import '../utils/dialog_utils.dart';
 import '../data/direm_data.dart';
+import '../data/diren_animation_map.dart';
+import '../widgets/diren_animation.dart';
 import '../providers/dava_provider.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/haykir_duration.dart';
@@ -22,6 +24,7 @@ class HaykirPage extends StatefulWidget {
   final bool initialShowForm; // Sayfa açıldığında formu otomatik aç
   final String? initialSlogan;
   final String? initialDetay;
+  final String? initialDirem;
 
   const HaykirPage({
     super.key, 
@@ -29,6 +32,7 @@ class HaykirPage extends StatefulWidget {
     this.initialShowForm = false,
     this.initialSlogan,
     this.initialDetay,
+    this.initialDirem,
   });
 
   @override
@@ -44,10 +48,14 @@ class _HaykirPageState extends State<HaykirPage> {
   final TextEditingController _sloganController = TextEditingController();
   final TextEditingController _detayController = TextEditingController();
   final TextEditingController _ozelDiremController = TextEditingController();
+  final TextEditingController _diremSearchController = TextEditingController();
   String? _selectedDireme;
   
-  // Direm kategorisi seçimi
+  // Diren kategorisi seçimi
   int _selectedCategoryIndex = 0;
+  String _diremQuery = '';
+  List<DiremCategory> _categories = const [];
+  List<Map<String, dynamic>> _visibleHaykirlar = const [];
   
   @override
   void initState() {
@@ -64,6 +72,19 @@ class _HaykirPageState extends State<HaykirPage> {
     if (detay != null && detay.isNotEmpty) {
       _detayController.text = detay;
     }
+    final initialDirem = widget.initialDirem?.trim();
+    if (initialDirem != null && initialDirem.isNotEmpty) {
+      _selectedDireme = initialDirem;
+    }
+    _reloadHaykirData();
+  }
+
+  @override
+  void didUpdateWidget(covariant HaykirPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.userEmail != widget.userEmail) {
+      _reloadHaykirData();
+    }
   }
   
   @override
@@ -72,6 +93,7 @@ class _HaykirPageState extends State<HaykirPage> {
     _sloganController.dispose();
     _detayController.dispose();
     _ozelDiremController.dispose();
+    _diremSearchController.dispose();
     super.dispose();
   }
   
@@ -163,13 +185,48 @@ class _HaykirPageState extends State<HaykirPage> {
       setState(() {
         showCreateForm = false;
         _selectedDireme = null;
+        _reloadHaykirData();
       });
 
-      showAppSnackOn(messenger, '✅ Ön hazırlık kartı oluşturuldu. Yayınlamak için karttaki HAYKIR\'a basın.', backgroundColor: Colors.orange, duration: const Duration(seconds: 3));
+      showAppSnackOn(messenger, '✅ Ön hazırlık kartı oluşturuldu. Yayınlamak için karttaki Haykır\'a basın.', backgroundColor: SeyirTokens.warning, duration: const Duration(seconds: 3));
     } catch (e) {
       if (!mounted) return;
-      showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
+      showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: SeyirTokens.reject);
     }
+  }
+
+  /// Liste ve diren kategorileri bir kez okunur; tuş vuruşu bunları yeniden taramaz.
+  void _reloadHaykirData() {
+    _categories = _getAllCategories();
+    if (_categories.isEmpty) {
+      _selectedCategoryIndex = 0;
+    } else if (_selectedCategoryIndex >= _categories.length) {
+      _selectedCategoryIndex = _categories.length - 1;
+    }
+    _visibleHaykirlar = HiveDatabaseService.getAllActiveHaykirislar()
+        .where(_isVisibleHaykir)
+        .toList();
+  }
+
+  bool _isVisibleHaykir(Map<String, dynamic> data) {
+    final publishedFlag = data['isPublishedOnCard'];
+    final isPublished = publishedFlag is bool
+        ? publishedFlag
+        : publishedFlag?.toString().toLowerCase() == 'true';
+    final isLegacyPublished =
+        publishedFlag == null || publishedFlag.toString().isEmpty;
+    final isOwner = widget.userEmail != null &&
+        data['userEmail']?.toString() == widget.userEmail;
+    return isPublished || isLegacyPublished || isOwner;
+  }
+
+  String? get _activeDirem {
+    final typed = _ozelDiremController.text.trim();
+    if (_selectedDireme != null && _selectedDireme!.isNotEmpty) {
+      return _selectedDireme;
+    }
+    if (typed.isNotEmpty) return typed;
+    return null;
   }
 
   // Dinamik kategorileri getir (özel direnler ve üyelerden direnleri dahil)
@@ -188,7 +245,7 @@ class _HaykirPageState extends State<HaykirPage> {
       categories[uyelerdenIndex] = DiremCategory(
         name: 'Üyelerden',
         icon: '👥',
-        color: Color(0xFF10B981), // Yeşil
+        color: SeyirTokens.brandDeep,
         diremler: uniqueDiremler,
       );
     }
@@ -203,7 +260,7 @@ class _HaykirPageState extends State<HaykirPage> {
         categories[baskaBirDiremIndex] = DiremCategory(
           name: 'Başka bir diren',
           icon: '✨',
-          color: Color(0xFF9B59B6), // Mor
+          color: SeyirTokens.sectionEvidence,
           diremler: ozelDiremler,
         );
       } else {
@@ -211,7 +268,7 @@ class _HaykirPageState extends State<HaykirPage> {
         categories.add(DiremCategory(
           name: 'Başka bir diren',
           icon: '✨',
-          color: Color(0xFF9B59B6), // Mor
+          color: SeyirTokens.sectionEvidence,
           diremler: ozelDiremler,
         ));
       }
@@ -226,29 +283,15 @@ class _HaykirPageState extends State<HaykirPage> {
     final screenWidth = MediaQuery.of(context).size.width;
     final isSmallScreen = screenWidth < 600;
 
-    // Dinamik kategorileri yükle
-    final allCategories = _getAllCategories();
+    // Kategoriler ve haykır listesi ekle/sil dışında yeniden taranmaz.
+    final allCategories = _categories;
 
-    // Veritabanından haykırışları çek (taslaklar yalnızca sahibine görünür)
-    final haykirDataList = HiveDatabaseService.getAllActiveHaykirislar()
-        .where((data) {
-          final publishedFlag = data['isPublishedOnCard'];
-          final isPublished = publishedFlag is bool
-              ? publishedFlag
-              : publishedFlag?.toString().toLowerCase() == 'true';
-          // Eski kayıtlar: flag yoksa zaten yayınlanmış kabul et
-          final isLegacyPublished =
-              publishedFlag == null || publishedFlag.toString().isEmpty;
-          final isOwner = widget.userEmail != null &&
-              data['userEmail']?.toString() == widget.userEmail;
-          return isPublished || isLegacyPublished || isOwner;
-        })
-        .toList();
+    final haykirDataList = _visibleHaykirlar;
     final List<Haykir> haykirList = haykirDataList.map((data) {
       return Haykir(
         adi: data['adi']?.toString() ?? 'Haykırış',
         slogan: data['slogan']?.toString() ?? 'Slogan',
-        direme: data['direme']?.toString() ?? 'Direme',
+        direme: data['direme']?.toString() ?? 'Diren',
         kalanSure: _calculateRemainingTime(data['createdAt']?.toString()),
         profilResmi: "lib/icons/03_davala_ana_icon.png",
       );
@@ -340,23 +383,26 @@ class _HaykirPageState extends State<HaykirPage> {
             // Tab Section
             Container(
               color: palette.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 53.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: SeyirTokens.space6,
+                vertical: SeyirTokens.space2,
+              ),
               child: Row(
                 children: [
                   Expanded(
                     child: Container(
                       constraints: const BoxConstraints(minHeight: SeyirTokens.tapTarget),
                       alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(vertical: 8.0),
+                      padding: const EdgeInsets.symmetric(vertical: SeyirTokens.space2),
                       decoration: BoxDecoration(
-                        color: Colors.orangeAccent,
+                        color: SeyirTokens.brandDeep,
                         borderRadius: BorderRadius.circular(SeyirTokens.radiusMd),
                       ),
-                      child: const Text(
-                        'HAYKIR',
+                      child: Text(
+                        'Haykır',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: Colors.white,
+                          color: palette.onSolid(SeyirTokens.brandDeep),
                           fontWeight: FontWeight.bold,
                           fontSize: SeyirTokens.typeTitle,
                         ),
@@ -383,15 +429,15 @@ class _HaykirPageState extends State<HaykirPage> {
                                   borderRadius: BorderRadius.circular(SeyirTokens.radiusLg),
                                 ),
                                 child: Padding(
-                                  padding: const EdgeInsets.all(20.0),
+                                  padding: const EdgeInsets.all(SeyirTokens.space4),
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       // Form Başlığı
                                       Row(
                                         children: [
-                                          Icon(Icons.add_circle, color: Colors.orange.shade700, size: 28),
-                                          const SizedBox(width: 12),
+                                          Icon(Icons.add_circle, color: SeyirTokens.brandDeep, size: SeyirTokens.typeDisplay),
+                                          const SizedBox(width: SeyirTokens.space3),
                                           Text(
                                             'Yeni Haykırış Oluştur',
                                             style: palette.headline(),
@@ -418,16 +464,16 @@ class _HaykirPageState extends State<HaykirPage> {
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 20),
+                                      const SizedBox(height: SeyirTokens.space4),
                                       
-                                      // Haykırış Adı + Slogan + Seçilen Diren — tek bütün
+                                      // Haykırış adı + slogan + seçilen diren — tek bütün
                                       Container(
-                                        padding: const EdgeInsets.all(16),
+                                        padding: const EdgeInsets.all(SeyirTokens.space4),
                                         decoration: BoxDecoration(
-                                          color: palette.tint(Colors.orange.shade700),
+                                          color: palette.tint(SeyirTokens.brandDeep),
                                           borderRadius: BorderRadius.circular(SeyirTokens.radiusMd),
                                           border: Border.all(
-                                            color: palette.tintBorder(Colors.orange.shade700),
+                                            color: palette.tintBorder(SeyirTokens.brandDeep),
                                             width: 1.5,
                                           ),
                                         ),
@@ -449,7 +495,7 @@ class _HaykirPageState extends State<HaykirPage> {
                                               style: palette.title(weight: FontWeight.w500),
                                               onChanged: (_) => setState(() {}),
                                             ),
-                                            const SizedBox(height: 19),
+                                            const SizedBox(height: SeyirTokens.space4),
                                             TextField(
                                               controller: _sloganController,
                                               decoration: InputDecoration(
@@ -471,50 +517,52 @@ class _HaykirPageState extends State<HaykirPage> {
                                               children: [
                                                 Row(
                                                   children: [
-                                                    const Expanded(child: Divider(height: 24, thickness: 1)),Text(
-                                                      'Seçilen Diren:',
+                                                    const Expanded(child: Divider(height: SeyirTokens.space6, thickness: 1)),
+                                                    Text(
+                                                      'Seçilen diren:',
                                                       style: palette.caption(
                                                         weight: FontWeight.w800,
-                                                        color: palette.foreground(Colors.orange.shade700),
+                                                        color: palette.foreground(SeyirTokens.brandDeep),
                                                       ),
                                                     ),
                                                     Padding(
-                                                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                                                      padding: const EdgeInsets.symmetric(horizontal: SeyirTokens.space2),
                                                       child: Transform.rotate(
-                                                        angle: 120 * (3.141592653589793 / 180), // 45 derecenin radyan karşılığı
+                                                        angle: 120 * (3.141592653589793 / 180),
                                                         child: Icon(
                                                           Icons.flashlight_on_outlined,
-                                                          color: Colors.orangeAccent,
-                                                          size: 19,
+                                                          color: SeyirTokens.brandDeep,
+                                                          size: SeyirTokens.typeHeadline,
                                                         ),
                                                       ),
                                                     ),
-                                                    const Expanded(child: Divider(height: 24, thickness: 1)),
+                                                    const Expanded(child: Divider(height: SeyirTokens.space6, thickness: 1)),
                                                   ],
                                                 ),
                                                 Row(
                                                   children: [
-                                                    Icon(
-                                                      Icons.local_fire_department,
-                                                      color: Colors.orangeAccent,
-                                                      size: 40,
-                                                    ),
-                                                    const SizedBox(width: 12),
+                                                    if (_activeDirem == null)
+                                                      Icon(
+                                                        Icons.local_fire_department,
+                                                        color: palette.textMuted,
+                                                        size: 40,
+                                                      )
+                                                    else
+                                                      DirenAnimation(
+                                                        text: _activeDirem!,
+                                                        size: 64,
+                                                        play: true,
+                                                        repeat: true,
+                                                      ),
+                                                    const SizedBox(width: SeyirTokens.space3),
                                                     Expanded(
-                                                      child: Column(
-                                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                                        children: [
-                                                          Text(
-                                                            _selectedDireme ?? (_ozelDiremController.text.trim().isNotEmpty
-                                                                ? _ozelDiremController.text.trim()
-                                                                : 'Henüz direm seçilmedi'),
-                                                            style: palette.body(
-                                                              color: (_selectedDireme != null || _ozelDiremController.text.trim().isNotEmpty)
-                                                                  ? palette.textPrimary
-                                                                  : palette.textMuted,
-                                                            ),
-                                                          ),
-                                                        ],
+                                                      child: Text(
+                                                        _activeDirem ?? 'Henüz diren seçilmedi',
+                                                        style: palette.body(
+                                                          color: _activeDirem == null
+                                                              ? palette.textMuted
+                                                              : palette.textPrimary,
+                                                        ),
                                                       ),
                                                     ),
                                                   ],
@@ -524,15 +572,15 @@ class _HaykirPageState extends State<HaykirPage> {
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(height: 16),
-                                      // DİREN Bölümü
+                                      const SizedBox(height: SeyirTokens.space4),
+                                      // Diren bölümü
                                       Container(
-                                        padding: const EdgeInsets.all(16),
+                                        padding: const EdgeInsets.all(SeyirTokens.space4),
                                         decoration: BoxDecoration(
-                                          color: palette.tint(Colors.green.shade700),
+                                          color: palette.tint(SeyirTokens.brandDeep),
                                           borderRadius: BorderRadius.circular(SeyirTokens.radiusMd),
                                           border: Border.all(
-                                            color: palette.tintBorder(Colors.green.shade700),
+                                            color: palette.tintBorder(SeyirTokens.brandDeep),
                                             style: BorderStyle.solid,
                                             width: 2,
                                           ),
@@ -541,10 +589,10 @@ class _HaykirPageState extends State<HaykirPage> {
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'DİREN',
+                                              'Diren',
                                               style: palette.headline(),
                                             ),
-                                            const SizedBox(height: 12),
+                                            const SizedBox(height: SeyirTokens.space3),
 
                                             // Kategori Sekmeleri
                                             SizedBox(
@@ -596,16 +644,37 @@ class _HaykirPageState extends State<HaykirPage> {
                                               ),
                                             ),
 
-                                            const Divider(height: 24),
+                                            const Divider(height: SeyirTokens.space6),
 
-                                            // Seçili Kategorinin Diremleri
+                                            TextField(
+                                              controller: _diremSearchController,
+                                              decoration: InputDecoration(
+                                                hintText: 'Diren ara',
+                                                isDense: true,
+                                                prefixIcon: const Icon(Icons.search),
+                                                filled: true,
+                                                fillColor: palette.card,
+                                                border: OutlineInputBorder(
+                                                  borderRadius: BorderRadius.circular(SeyirTokens.radiusSm),
+                                                ),
+                                              ),
+                                              style: palette.body(),
+                                              onChanged: (value) => setState(() => _diremQuery = value),
+                                            ),
+                                            const SizedBox(height: SeyirTokens.space2),
+
+                                            // Seçili kategorinin direnleri
                                             Container(
                                               constraints: const BoxConstraints(maxHeight: 200),
                                               child: SingleChildScrollView(
                                                 child: Wrap(
-                                                  spacing: 8,
-                                                  runSpacing: 8,
-                                                  children: allCategories[_selectedCategoryIndex].diremler.map((option) {
+                                                  spacing: SeyirTokens.space2,
+                                                  runSpacing: SeyirTokens.space2,
+                                                  children: allCategories[_selectedCategoryIndex].diremler.where((option) {
+                                                    final query = normalizeDirenMatchText(_diremQuery.trim());
+                                                    if (query.isEmpty) return true;
+                                                    return normalizeDirenMatchText(option).contains(query);
+                                                  }).map((option) {
                                                     final isSelected = _selectedDireme == option;
                                                     final category = allCategories[_selectedCategoryIndex];
                                                     return FilterChip(
@@ -635,16 +704,16 @@ class _HaykirPageState extends State<HaykirPage> {
                                               ),
                                             ),
 
-                                            const Divider(height: 24),
+                                            const Divider(height: SeyirTokens.space6),
 
-                                            // Özel Direm Oluşturma Alanı
+                                            // Yeni diren yazma alanı. 19 sınırı yalnızca bu alana uygulanır.
                                             Container(
-                                              padding: const EdgeInsets.all(12),
+                                              padding: const EdgeInsets.all(SeyirTokens.space3),
                                               decoration: BoxDecoration(
                                                 color: palette.card,
                                                 borderRadius: BorderRadius.circular(SeyirTokens.radiusSm),
                                                 border: Border.all(
-                                                  color: palette.tintBorder(Colors.green.shade700),
+                                                  color: palette.tintBorder(SeyirTokens.brandDeep),
                                                   style: BorderStyle.solid,
                                                   width: 1.5,
                                                 ),
@@ -685,18 +754,19 @@ class _HaykirPageState extends State<HaykirPage> {
                                                         setState(() {
                                                           _selectedDireme = diremText;
                                                           _ozelDiremController.clear();
+                                                          _reloadHaykirData();
                                                         });
                                                         if (stored) {
-                                                          showAppSnackOn(messenger, '✅ "$diremText" Üyelerden kategorisine eklendi!', backgroundColor: Colors.green);
+                                                          showAppSnackOn(messenger, '✅ "$diremText" Üyelerden kategorisine eklendi!', backgroundColor: SeyirTokens.accept);
                                                         }
                                                       } catch (e) {
                                                         if (!mounted) return;
-                                                        showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
+                                                        showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: SeyirTokens.reject);
                                                       }
                                                     },
                                                     style: ElevatedButton.styleFrom(
-                                                      backgroundColor: Colors.green.shade700,
-                                                      foregroundColor: Colors.white,
+                                                      backgroundColor: SeyirTokens.brandDeep,
+                                                      foregroundColor: palette.onSolid(SeyirTokens.brandDeep),
                                                       minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
                                                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                                                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -704,10 +774,21 @@ class _HaykirPageState extends State<HaykirPage> {
                                                         borderRadius: BorderRadius.circular(SeyirTokens.radiusSm),
                                                       ),
                                                     ),
-                                                    child: Text('Ekle', style: palette.body(weight: FontWeight.w800, color: Colors.white)),
+                                                    child: Text(
+                                                      'Ekle',
+                                                      style: palette.body(
+                                                        weight: FontWeight.w800,
+                                                        color: palette.onSolid(SeyirTokens.brandDeep),
+                                                      ),
+                                                    ),
                                                   ),
                                                 ],
                                               ),
+                                            ),
+                                            const SizedBox(height: SeyirTokens.space2),
+                                            Text(
+                                              'Yeni yazılan diren en fazla 19 karakter. Hazır direnler daha uzun olabilir.',
+                                              style: palette.caption(color: palette.textSecondary),
                                             ),
                                           ],
                                         ),
@@ -754,7 +835,7 @@ class _HaykirPageState extends State<HaykirPage> {
                                         },
                                         onChanged: (_) => setState(() {}),
                                       ),
-                                      const SizedBox(height: 20),
+                                      const SizedBox(height: SeyirTokens.space4),
                                       
                                       // Butonlar
                                       Row(
@@ -772,7 +853,7 @@ class _HaykirPageState extends State<HaykirPage> {
                                                   borderRadius: BorderRadius.circular(SeyirTokens.radiusSm),
                                                 ),
                                               ),
-                                              child: const Text('İPTAL'),
+                                              child: const Text('İptal'),
                                             ),
                                           ),
                                           const SizedBox(width: 12),
@@ -800,8 +881,8 @@ class _HaykirPageState extends State<HaykirPage> {
                                                 ),
                                               ),
                                               style: ElevatedButton.styleFrom(
-                                                backgroundColor: Colors.orange.shade600,
-                                                foregroundColor: Colors.white,
+                                                backgroundColor: SeyirTokens.brandDeep,
+                                                foregroundColor: palette.onSolid(SeyirTokens.brandDeep),
                                                 disabledBackgroundColor: palette.surfaceMuted,
                                                 disabledForegroundColor: palette.textSecondary,
                                                 minimumSize: const Size(0, SeyirTokens.tapTarget),
@@ -826,7 +907,7 @@ class _HaykirPageState extends State<HaykirPage> {
                               final haykirData = haykirDetailsMap[index];
                               final haykirId = haykirData?['id']?.toString();
                               return Padding(
-                                padding: const EdgeInsets.only(bottom: 16.0),
+                                padding: const EdgeInsets.only(bottom: SeyirTokens.space4),
                                 child: FiveCardCaseInformation(
                                   key: ValueKey(haykirData?['id']),
                                   haykir: haykir,
@@ -860,11 +941,11 @@ class _HaykirPageState extends State<HaykirPage> {
                                             await davaProvider.refreshAll();
 
                                             if (!mounted) return;
-                                            setState(() {});
-                                            showAppSnackOn(messenger, '✅ Haykırış silindi ve seyir defterinden kaldırıldı.', backgroundColor: Colors.green);
+                                            setState(_reloadHaykirData);
+                                            showAppSnackOn(messenger, '✅ Haykırış silindi ve seyir defterinden kaldırıldı.', backgroundColor: SeyirTokens.accept);
                                           } catch (e) {
                                             if (!mounted) return;
-                                            showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: Colors.red);
+                                            showAppSnackOn(messenger, '❌ Hata: $e', backgroundColor: SeyirTokens.reject);
                                           }
                                         }
                                       : null,
