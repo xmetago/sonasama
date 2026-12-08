@@ -377,7 +377,7 @@ class _EvidenceViewerWidgetState extends State<EvidenceViewerWidget> {
                         style: const TextStyle(
                           fontSize: SeyirTokens.typeCaption,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                         ),
                       ),
                     ),

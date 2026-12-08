@@ -50,7 +50,7 @@ class _CaseTone {
   Color get sectionFill => dark ? palette.surfaceMuted : const Color(0xFFFAFAFA);
   Color get sectionBorder => dark ? palette.border : const Color(0xFFEEEEEE);
   Color get label => dark ? palette.textSecondary : const Color(0xFF9E9E9E);
-  Color get field => dark ? palette.card : const Color(0xFFFFFFFF);
+  Color get field => dark ? palette.card : SeyirTokens.neutral0;
   Color get fieldMuted => dark ? palette.surfaceMuted : const Color(0xFFFAFAFA);
   Color get fieldBorder => dark ? palette.border : const Color(0xFFE0E0E0);
   Color get fieldBorderStrong => dark ? palette.border : const Color(0xFFBDBDBD);
@@ -59,11 +59,11 @@ class _CaseTone {
   Color get hint => dark ? palette.textMuted : const Color(0xFF9E9E9E);
   Color get hintFaint => dark ? palette.textMuted : const Color(0xFFBDBDBD);
   Color get title => dark ? palette.textPrimary : const Color(0xFF424242);
-  Color get body => dark ? palette.textPrimary : const Color(0xFF1A1A1A);
+  Color get body => dark ? palette.textPrimary : SeyirTokens.neutral900;
   Color get focus => dark ? SeyirTokens.brand : const Color(0xFF059669);
-  Color get suggestion => dark ? palette.card : const Color(0xFFFFFFFF);
+  Color get suggestion => dark ? palette.card : SeyirTokens.neutral0;
   Color get disabledFill => dark ? palette.surfaceMuted : const Color(0xFFF5F5F5);
-  Color get counterMuted => dark ? palette.textMuted : const Color(0xFF9CA3AF);
+  Color get counterMuted => dark ? palette.textMuted : SeyirTokens.neutral400;
   Color get davalaOffBg => dark ? palette.surfaceMuted : SeyirTokens.neutral200;
   Color get davalaOffFg => dark ? palette.textPrimary : SeyirTokens.neutral700;
   Color get saveIcon => dark ? palette.textPrimary : const Color(0xFF455A64);
@@ -75,7 +75,7 @@ class _CaseTone {
   Color get iconOffBg => dark ? palette.surfaceMuted : const Color(0xFF9E9E9E).withValues(alpha: 0.16);
 
   static const TextStyle labelStyleBase = TextStyle(
-    fontSize: 13,
+    fontSize: SeyirTokens.typeBody,
     fontWeight: FontWeight.bold,
   );
 
@@ -210,7 +210,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                         child: Text(
                           'Dava Konusu',
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: SeyirTokens.typeTitle,
                             fontWeight: FontWeight.w600,
                             color: tone.title,
                           ),
@@ -246,7 +246,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                               contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                               counterText: '', // 0/6346 göstergesi kaldırıldı, alan daha geniş
                             ),
-                            style: TextStyle(fontSize: 15, height: 1.4, color: tone.body),
+                            style: TextStyle(fontSize: SeyirTokens.typeTitle, height: 1.4, color: tone.body),
                             onChanged: (value) {},
                           ),
                           Positioned(
@@ -256,7 +256,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                               child: Text(
                                 '${davaDetayController.text.length} / 285',
                                 style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: SeyirTokens.typeCaption,
                                   height: 1,
                                   fontWeight: FontWeight.w500,
                                   color: davaDetayController.text.length >= 285
@@ -324,7 +324,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                         label: Text(
                           'DAVALA',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: SeyirTokens.typeCaption,
                             fontWeight: FontWeight.w600,
                             fontFamily: Theme.of(context).textTheme.bodyLarge?.fontFamily,
                           ),
@@ -395,7 +395,7 @@ class FiveCardCaseInformation extends StatelessWidget {
       ),
       textStyle: WidgetStatePropertyAll(
         TextStyle(
-          fontSize: 11,
+          fontSize: SeyirTokens.typeCaption,
           fontWeight: FontWeight.w600,
           fontFamily: fontFamily,
         ),
@@ -436,7 +436,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                 child: Text(
                   snapshot.data ?? 'Bilinmeyen Yargıç',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: SeyirTokens.typeBody,
                     fontWeight: FontWeight.w600,
                     color: tone.ink,
                   ),
@@ -503,7 +503,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[\s\S]')),
                   ],
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: tone.ink),
+                  style: TextStyle(fontSize: SeyirTokens.typeBody, fontWeight: FontWeight.bold, color: tone.ink),
                   decoration: InputDecoration(
                     hintText: isWhoboomUser ? 'Üye ara (en az 4 harf)' : 'Bir isim yaz',
                     hintStyle: TextStyle(
@@ -569,7 +569,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                     child: Text(
                       dava.davali,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: SeyirTokens.typeBody,
                         fontWeight: FontWeight.bold,
                         color: tone.inkMuted,
                       ),
@@ -719,7 +719,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                           child: Text(
                             userName,
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: SeyirTokens.typeBody,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -843,10 +843,10 @@ class FiveCardCaseInformation extends StatelessWidget {
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(RegExp(r'[\s\S]')),
                         ],
-                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: tone.ink),
+                        style: TextStyle(fontSize: SeyirTokens.typeBody, fontWeight: FontWeight.w600, color: tone.ink),
                         decoration: InputDecoration(
                           hintText: value,
-                          hintStyle: TextStyle(color: tone.hintFaint, fontSize: 13),
+                          hintStyle: TextStyle(color: tone.hintFaint, fontSize: SeyirTokens.typeBody),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(10),
                             borderSide: BorderSide(color: tone.dark ? tone.focus : const Color(0xFF81C784)),
@@ -896,7 +896,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                       child: Text(
                         value,
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: SeyirTokens.typeBody,
                           fontWeight: FontWeight.w600,
                           color: !dava.isOpened ? tone.ink : tone.inkMuted,
                         ),

@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../widgets/cached_avatar_widget.dart';
 import '../widgets/cached_avatar_widget.dart' as cached;
 import 'timeago_helper.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Örnek 1: CachedAvatarWidget kullanımı
 /// Avatar görsellerini cache'leyerek performansı artırır
@@ -77,7 +78,7 @@ Widget example8_ProfileImage(String? imageUrl, String userName) {
     radius: 50,
     userName: userName,
     defaultIcon: Icons.person,
-    iconColor: Colors.white,
+    iconColor: SeyirTokens.neutral0,
     backgroundColor: Colors.blue.shade700,
   );
 }

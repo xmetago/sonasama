@@ -56,7 +56,7 @@ class _DatabaseDebugPageState extends State<DatabaseDebugPage> {
     return IconButton.styleFrom(
       minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
       tapTargetSize: MaterialTapTargetSize.padded,
-      foregroundColor: Colors.white,
+      foregroundColor: SeyirTokens.neutral0,
     );
   }
 
@@ -67,9 +67,9 @@ class _DatabaseDebugPageState extends State<DatabaseDebugPage> {
     return Scaffold(
       backgroundColor: palette.surface,
       appBar: AppBar(
-        title: Text('Veritabanı Debug', style: palette.headline(color: Colors.white)),
+        title: Text('Veritabanı Debug', style: palette.headline(color: SeyirTokens.neutral0)),
         backgroundColor: const Color(0xFF059669),
-        foregroundColor: Colors.white,
+        foregroundColor: SeyirTokens.neutral0,
         actions: [
           if (_authorized)
             IconButton(
@@ -283,7 +283,7 @@ class _DatabaseDebugPageState extends State<DatabaseDebugPage> {
               ),
               _buildStatusChip(
                 'E-posta Doğrulandı',
-                user.isEmailVerified ? const Color(0xFF2563EB) : SeyirTokens.warning,
+                user.isEmailVerified ? SeyirTokens.sectionPeople : SeyirTokens.warning,
                 user.isEmailVerified,
                 palette,
               ),

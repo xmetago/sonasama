@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Twitter/X anket mavi tonu (görseldeki çerçeve/metin rengine yakın)
-const Color kTwitterPollBlue = Color(0xFF1D9BF0);
+const Color kTwitterPollBlue = SeyirTokens.engageComment;
 
 /// Anket alanını ayırt etmek için (adalet terazisi)
 Widget pollTypeBadgeIcon({double size = 18}) {

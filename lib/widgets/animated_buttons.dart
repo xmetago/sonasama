@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class AnimatedPrimaryButton extends StatefulWidget {
   final String text;
@@ -102,7 +103,7 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton>
                       if (widget.icon != null) ...[
                         Icon(
                           widget.icon,
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -110,7 +111,7 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton>
                       Text(
                         widget.text,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),
@@ -354,7 +355,7 @@ class _AnimatedDangerButtonState extends State<AnimatedDangerButton>
                       if (widget.icon != null) ...[
                         Icon(
                           widget.icon,
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -362,7 +363,7 @@ class _AnimatedDangerButtonState extends State<AnimatedDangerButton>
                       Text(
                         widget.text,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),

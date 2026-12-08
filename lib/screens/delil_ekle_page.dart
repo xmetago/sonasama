@@ -700,7 +700,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
               ),
               child: Text(
                 '${_evidences.length}',
-                style: const TextStyle(color: Colors.white, fontSize: SeyirTokens.typeBody),
+                style: const TextStyle(color: SeyirTokens.neutral0, fontSize: SeyirTokens.typeBody),
               ),
             ),
           ],
@@ -884,7 +884,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: accentColor,
-                              foregroundColor: Colors.white,
+                              foregroundColor: SeyirTokens.neutral0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -938,7 +938,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
                       child: const Icon(
                         Icons.image_outlined,
                         size: 30,
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                       ),
                     ),
                   ),
@@ -1049,7 +1049,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: accentColor,
-                              foregroundColor: Colors.white,
+                              foregroundColor: SeyirTokens.neutral0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -1103,7 +1103,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
                       child: const Icon(
                         Icons.videocam_outlined,
                         size: 30,
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                       ),
                     ),
                   ),
@@ -1191,7 +1191,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: accentColor,
-                          foregroundColor: Colors.white,
+                          foregroundColor: SeyirTokens.neutral0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -1243,7 +1243,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
                       child: const Icon(
                         Icons.picture_as_pdf_outlined,
                         size: 30,
-                        color: Colors.white,
+                        color: SeyirTokens.neutral0,
                       ),
                     ),
                   ),

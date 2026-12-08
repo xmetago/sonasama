@@ -12,6 +12,7 @@ import 'twitter_poll_helpers.dart';
 export 'twitter_post_card.dart' show TwitterPostCard;
 export 'twitter_feed_poll_section.dart' show TwitterFeedPollSection;
 export 'twitter_poll_helpers.dart' show pollTypeBadgeIcon, pollDaysLeftFromData, pollAsInt, kTwitterPollBlue;
+import 'package:its19/theme/seyir_tokens.dart';
 
 enum ComposerQuickAction {
   text,
@@ -85,7 +86,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         border: Border(
           bottom: BorderSide(color: Colors.grey.shade200, width: 1),
         ),
@@ -250,7 +251,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
                                       backgroundColor: _canPost()
                                           ? Colors.green
                                           : Colors.grey[300],
-                                      foregroundColor: Colors.white,
+                                      foregroundColor: SeyirTokens.neutral0,
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 16, vertical: 8),
                                       minimumSize: const Size(60, 36),
@@ -262,7 +263,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
                                     child: const Text(
                                       'Post',
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: SeyirTokens.typeBody,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
@@ -347,7 +348,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
                     child: const Icon(
                       Icons.close,
                       size: 16,
-                      color: Colors.white,
+                      color: SeyirTokens.neutral0,
                     ),
                   ),
                 ),
@@ -373,7 +374,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFFCFD9DE), width: 1),
         borderRadius: BorderRadius.circular(16),
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -436,13 +437,13 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
                             width: 1,
                           ),
                           borderRadius: BorderRadius.circular(8),
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                         ),
                         child: Text(
                           option,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: SeyirTokens.typeTitle,
                             fontWeight: FontWeight.w500,
                             color: kTwitterPollBlue,
                           ),
@@ -461,7 +462,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
                 Text(
                   '$totalVotes oy',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: SeyirTokens.typeBody,
                     color: Colors.grey.shade600,
                   ),
                 ),
@@ -471,7 +472,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
                 Text(
                   '$daysLeft gün kaldı',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: SeyirTokens.typeBody,
                     color: Colors.grey.shade600,
                   ),
                 ),
@@ -544,6 +545,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
       };
 
       await davaProvider.addHomeFeedPost(postData);
+      if (!mounted) return;
 
       // Başarı mesajı
       ScaffoldMessenger.of(context).showSnackBar(
@@ -567,6 +569,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
         Navigator.of(context).pop();
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ Post paylaşılamadı: $e'),
@@ -600,6 +603,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
         });
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ Resim seçilemedi: $e'),
@@ -618,6 +622,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
       );
 
       if (video != null) {
+        if (!mounted) return;
         setState(() {
           _selectedMedia = [video]; // Video için sadece tek dosya
         });
@@ -630,6 +635,7 @@ class _TwitterPostComposerState extends State<TwitterPostComposer> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('❌ Video seçilemedi: $e'),
@@ -800,7 +806,7 @@ class _PollEditorPanelState extends State<_PollEditorPanel> {
               labelText: 'Anket sorusu',
               hintText: 'Örn: Favori sporunuz hangisi?',
               filled: true,
-              fillColor: Colors.white,
+              fillColor: SeyirTokens.neutral0,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
               ),
@@ -824,7 +830,7 @@ class _PollEditorPanelState extends State<_PollEditorPanel> {
                       decoration: InputDecoration(
                         hintText: 'Seçenek ${index + 1}',
                         filled: true,
-                        fillColor: Colors.white,
+                        fillColor: SeyirTokens.neutral0,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -897,7 +903,7 @@ class _PollEditorPanelState extends State<_PollEditorPanel> {
                   onPressed: _canCreate() ? _createPoll : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: kTwitterPollBlue,
-                    foregroundColor: Colors.white,
+                    foregroundColor: SeyirTokens.neutral0,
                     minimumSize: const Size(0, 48),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     padding: const EdgeInsets.symmetric(

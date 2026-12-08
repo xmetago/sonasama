@@ -562,7 +562,7 @@ class _HomePageState extends State<HomePage> {
                         onPressed: () => Navigator.of(context).pop(true),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
+                          foregroundColor: SeyirTokens.neutral0,
                         ),
                         child: const Text('Kaldır'),
                       ),
@@ -1082,7 +1082,7 @@ class _HomePageState extends State<HomePage> {
                   onPressed: () => Navigator.of(dialogContext).pop(true),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
+                    foregroundColor: SeyirTokens.neutral0,
                   ),
                   child: const Text('Kaldır'),
                 ),
@@ -1303,12 +1303,12 @@ class _HomePageState extends State<HomePage> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
+                          color: SeyirTokens.neutral0.withOpacity(0.2),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: const Icon(
                           Icons.gavel,
-                          color: Colors.white,
+                          color: SeyirTokens.neutral0,
                           size: 28,
                         ),
                       ),
@@ -1323,7 +1323,7 @@ class _HomePageState extends State<HomePage> {
                               style: TextStyle(
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold,
-                                color: Colors.white,
+                                color: SeyirTokens.neutral0,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -1331,7 +1331,7 @@ class _HomePageState extends State<HomePage> {
                               '${allDavalar.length} dava bulundu',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: Colors.white.withOpacity(0.8),
+                                color: SeyirTokens.neutral0.withOpacity(0.8),
                               ),
                             ),
                           ],
@@ -1343,12 +1343,12 @@ class _HomePageState extends State<HomePage> {
                         icon: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.2),
+                            color: SeyirTokens.neutral0.withOpacity(0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: const Icon(
                             Icons.close,
-                            color: Colors.white,
+                            color: SeyirTokens.neutral0,
                             size: 20,
                           ),
                         ),

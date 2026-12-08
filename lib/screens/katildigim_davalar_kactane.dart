@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/shared/dava_count_headline_page.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class KatildigimDavalarKactanePage extends StatelessWidget {
   static const int iconCount = 13;
@@ -32,7 +33,7 @@ class _MyCheckboxWidgetState extends State<MyCheckboxWidget> {
 
         const Text(
           'KATILDIĞIM  DAVALAR KAÇ TANE ',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: SeyirTokens.typeTitle),
 
         ),
         const SizedBox(width: 19),
@@ -59,7 +60,7 @@ class _MyCheckboxWidgetState extends State<MyCheckboxWidget> {
                 child: Text(
                   KatildigimDavalarKactanePage.iconCount.toString(), // Buradaki sayı dinamik (şimdi 13)
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: SeyirTokens.neutral0,
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
                   ),

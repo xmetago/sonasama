@@ -865,7 +865,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
 
         showAppSnack(context, '✅ Haykıra katıldınız! "KATILDIĞIM" sekmesinde görünecek.', backgroundColor: Colors.purple, duration: const Duration(seconds: 3), action: SnackBarAction(
               label: 'Görüntüle',
-              textColor: Colors.white,
+              textColor: SeyirTokens.neutral0,
               onPressed: () {
                 // HaykirislarimPage'e yönlendir (opsiyonel)
                 Navigator.push(
@@ -1011,7 +1011,7 @@ class _HaykirCardWidgetState extends State<HaykirCardWidget>
                               backgroundColor: selectedOption != null
                                   ? Colors.orange
                                   : Colors.grey,
-                              foregroundColor: Colors.white,
+                              foregroundColor: SeyirTokens.neutral0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),

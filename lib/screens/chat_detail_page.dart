@@ -705,7 +705,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
     final messageStyle = palette.title(weight: FontWeight.w500);
     final receivedBubble = palette.isDark
         ? Color.alphaBlend(
-            Colors.white.withValues(alpha: 0.16),
+            SeyirTokens.neutral0.withValues(alpha: 0.16),
             palette.surface,
           )
         : SeyirTokens.neutral100;
@@ -732,10 +732,10 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
       ),
       receivedMessageBodyTextStyle:
           messageStyle.copyWith(color: palette.textPrimary),
-      sentMessageBodyTextStyle: messageStyle.copyWith(color: Colors.white),
+      sentMessageBodyTextStyle: messageStyle.copyWith(color: SeyirTokens.neutral0),
       receivedMessageCaptionTextStyle: palette.caption(),
       sentMessageCaptionTextStyle: palette.caption(
-        color: Colors.white.withValues(alpha: 0.85),
+        color: SeyirTokens.neutral0.withValues(alpha: 0.85),
       ),
       dateDividerTextStyle: palette.caption(),
       emptyChatPlaceholderTextStyle: palette.body(color: palette.textSecondary),
@@ -795,7 +795,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                       widget.receiverName.isNotEmpty
                           ? widget.receiverName[0].toUpperCase()
                           : '?',
-                      style: palette.title(color: Colors.white),
+                      style: palette.title(color: SeyirTokens.neutral0),
                     )
                   : null,
             ),
@@ -919,7 +919,7 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
                       label: const Text('Gönder'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: SeyirTokens.reject,
-                        foregroundColor: Colors.white,
+                        foregroundColor: SeyirTokens.neutral0,
                         minimumSize: const Size(0, SeyirTokens.tapTarget),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         elevation: 0,
@@ -936,10 +936,10 @@ class _ChatDetailPageState extends State<ChatDetailPage> {
           : FloatingActionButton(
               heroTag: 'chat-mic',
               backgroundColor: Colors.blue,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
               onPressed: _startRecording,
               tooltip: 'Sesli mesaj gönder',
-              child: const Icon(Icons.mic, color: Colors.white),
+              child: const Icon(Icons.mic, color: SeyirTokens.neutral0),
             ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );

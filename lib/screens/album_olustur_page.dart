@@ -550,7 +550,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
                                 child: Text(
                                   '$albumNumber',
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: SeyirTokens.neutral0,
                                     fontSize: SeyirTokens.typeBody,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -771,7 +771,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
                               child: Text(
                                 '${_allAlbums.length}',
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: SeyirTokens.neutral0,
                                   fontSize: SeyirTokens.typeCaption,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -863,7 +863,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
                                         borderRadius: SeyirTokens.radiusMdAll,
                                       ),
                                       backgroundColor: Colors.green,
-                                      foregroundColor: Colors.white,
+                                      foregroundColor: SeyirTokens.neutral0,
                                     ),
                                   ),
                                   const SizedBox(height: SeyirTokens.space6),
@@ -999,7 +999,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
                                                     ),
                                                     child: const Icon(
                                                       Icons.close,
-                                                      color: Colors.white,
+                                                      color: SeyirTokens.neutral0,
                                                       size: 16,
                                                     ),
                                                   ),
@@ -1026,7 +1026,7 @@ class _AlbumOlusturPageState extends State<AlbumOlusturPage> {
                                                   child: Text(
                                                     '${index + 1}',
                                                     style: const TextStyle(
-                                                      color: Colors.white,
+                                                      color: SeyirTokens.neutral0,
                                                       fontSize: SeyirTokens
                                                           .typeCaption,
                                                       fontWeight:

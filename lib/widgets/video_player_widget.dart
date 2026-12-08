@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'dart:io';
 import 'package:its19/utils/app_logger.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class CustomVideoPlayer extends StatefulWidget {
   final String videoPath;
@@ -98,11 +99,11 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
       appBar: AppBar(
         title: Text(
           widget.title,
-          style: const TextStyle(color: Colors.white),
+          style: const TextStyle(color: SeyirTokens.neutral0),
         ),
         backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
-        iconTheme: const IconThemeData(color: Colors.white),
+        foregroundColor: SeyirTokens.neutral0,
+        iconTheme: const IconThemeData(color: SeyirTokens.neutral0),
       ),
       body: SafeArea(
         child: _isInitialized
@@ -137,7 +138,7 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
                             onChanged: (value) {
                               _seekTo(Duration(milliseconds: value.toInt()));
                             },
-                            activeColor: Colors.white,
+                            activeColor: SeyirTokens.neutral0,
                             inactiveColor: Colors.grey[600],
                           ),
                           
@@ -149,11 +150,11 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
                               children: [
                                 Text(
                                   _formatDuration(_position),
-                                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                                  style: const TextStyle(color: SeyirTokens.neutral0, fontSize: 12),
                                 ),
                                 Text(
                                   _formatDuration(_duration),
-                                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                                  style: const TextStyle(color: SeyirTokens.neutral0, fontSize: 12),
                                 ),
                               ],
                             ),
@@ -170,7 +171,7 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
                                   final newPosition = _position - const Duration(seconds: 10);
                                   _seekTo(newPosition.isNegative ? Duration.zero : newPosition);
                                 },
-                                icon: const Icon(Icons.replay_10, color: Colors.white, size: 28),
+                                icon: const Icon(Icons.replay_10, color: SeyirTokens.neutral0, size: 28),
                               ),
                               
                               const SizedBox(width: 16),
@@ -179,7 +180,7 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
                                 onPressed: _playPause,
                                 icon: Icon(
                                   _isPlaying ? Icons.pause : Icons.play_arrow,
-                                  color: Colors.white,
+                                  color: SeyirTokens.neutral0,
                                   size: 40,
                                 ),
                               ),
@@ -193,7 +194,7 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
                                     _seekTo(newPosition);
                                   }
                                 },
-                                icon: const Icon(Icons.forward_10, color: Colors.white, size: 28),
+                                icon: const Icon(Icons.forward_10, color: SeyirTokens.neutral0, size: 28),
                               ),
                             ],
                           ),
@@ -207,11 +208,11 @@ class _CustomVideoPlayerState extends State<CustomVideoPlayer> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(color: Colors.white),
+                    CircularProgressIndicator(color: SeyirTokens.neutral0),
                     SizedBox(height: 16),
                     Text(
                       'Video yükleniyor...',
-                      style: TextStyle(color: Colors.white),
+                      style: TextStyle(color: SeyirTokens.neutral0),
                     ),
                   ],
                 ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// WhoBoom Uygulaması için Profesyonel Tema ve Stil Tanımlamaları
 /// Metin okuma odaklı tasarım için optimize edilmiş renk paleti ve stiller
@@ -52,10 +53,10 @@ class AppTheme {
   // Metin Renkleri (Yüksek kontrast - WCAG AA uyumlu)
   static const Color textPrimary = Color(0xFF1F2937);         // Neredeyse siyah (Başlıklar) - 7:1 kontrast
   static const Color textSecondary = Color(0xFF4B5563);       // Koyu gri (Alt metinler) - 5:1 kontrast
-  static const Color textTertiary = Color(0xFF6B7280);        // Orta gri (Açıklamalar) - 4.5:1 kontrast
-  static const Color textMuted = Color(0xFF9CA3AF);           // Açık gri (Yardımcı metinler)
-  static const Color textOnPrimary = Colors.white;            // Beyaz (renkli arka planlar üzerinde)
-  static const Color textOnAccent = Colors.white;             // Beyaz (vurgu renkleri üzerinde)
+  static const Color textTertiary = SeyirTokens.neutral500;        // Orta gri (Açıklamalar) - 4.5:1 kontrast
+  static const Color textMuted = SeyirTokens.neutral400;           // Açık gri (Yardımcı metinler)
+  static const Color textOnPrimary = SeyirTokens.neutral0;            // Beyaz (renkli arka planlar üzerinde)
+  static const Color textOnAccent = SeyirTokens.neutral0;             // Beyaz (vurgu renkleri üzerinde)
 
   // İkon Renkleri (Yeşil tonları ile huzur verici)
   static const Color iconPrimary = Color(0xFF059669);         // Ana ikonlar (huzur verici yeşil)
@@ -113,7 +114,7 @@ class AppTheme {
   );
   
   static const TextStyle headline4 = TextStyle(
-    fontSize: 18,
+    fontSize: SeyirTokens.typeHeadline,
     fontWeight: FontWeight.w600,
     color: textPrimary,
     height: 1.4,
@@ -246,7 +247,7 @@ class AppTheme {
       borderRadius: BorderRadius.circular(10),
     ),
     textStyle: const TextStyle(
-      fontSize: 15,
+      fontSize: SeyirTokens.typeTitle,
       fontWeight: FontWeight.w600,
       letterSpacing: 0.6,
     ),

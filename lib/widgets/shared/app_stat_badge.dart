@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// İkon ve sayaçtan oluşan küçük renkli rozet.
 ///
@@ -33,7 +34,7 @@ class AppStatBadge extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               color: color,
-              fontSize: 13,
+              fontSize: SeyirTokens.typeBody,
             ),
           ),
         ],

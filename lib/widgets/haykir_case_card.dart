@@ -441,7 +441,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                     SnackBar(
                                       content: Row(
                                         children: [
-                                          const Icon(Icons.celebration, color: Colors.white),
+                                          const Icon(Icons.celebration, color: SeyirTokens.neutral0),
                                           const SizedBox(width: 8),
                                           const Text('🎉 Haykırışınız yayınlandı!'),
                                         ],
@@ -990,7 +990,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
     final isKinaButton = label == 'Kına';
     final isDisabledOrNull = isDisabled || onTap == null;
     final iconColor = isKinaButton && isActive 
-        ? Colors.white // ✅ Kına aktifken beyaz icon
+        ? SeyirTokens.neutral0 // ✅ Kına aktifken beyaz icon
         : (isDisabledOrNull ? Colors.grey[400] : (isActive ? color : Colors.grey[600]));
     final backgroundColor = isKinaButton && isActive
         ? Colors.grey[600] // ✅ Kına aktifken gri arka plan
@@ -1064,7 +1064,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                 );
                 showAppSnack(context, '✅ "$label" kaydedilenler arşivine eklendi', backgroundColor: Colors.purple, duration: const Duration(seconds: 2), action: SnackBarAction(
                       label: 'Görüntüle',
-                      textColor: Colors.white,
+                      textColor: SeyirTokens.neutral0,
                       onPressed: () {
                         Navigator.push(
                           context,
@@ -1129,7 +1129,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                   style: TextStyle(
                     fontSize: isActive && isKinaButton ? 11 : 10, // ✅ Kına aktifken büyüt
                     color: isActive && isKinaButton 
-                        ? Colors.white // ✅ Kına aktifken beyaz text
+                        ? SeyirTokens.neutral0 // ✅ Kına aktifken beyaz text
                         : (isActive ? color : Colors.grey[600]),
                     fontWeight: isActive ? FontWeight.bold : FontWeight.w600,
                     letterSpacing: 0.5,
@@ -1149,7 +1149,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                     child: Text(
                       count.toString(),
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: SeyirTokens.typeCaption,
                         color: color,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1285,7 +1285,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                 : null,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: selectedOption != null ? Colors.orange : Colors.grey,
-                              foregroundColor: Colors.white,
+                              foregroundColor: SeyirTokens.neutral0,
                               minimumSize: const Size(0, 48),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -1323,7 +1323,7 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: selectedOption == value ? color.withOpacity(0.1) : Colors.white,
+        color: selectedOption == value ? color.withOpacity(0.1) : SeyirTokens.neutral0,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: selectedOption == value ? color : Colors.grey[300]!,

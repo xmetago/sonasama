@@ -208,7 +208,7 @@ class _PaketChip extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
-                  fontSize: 11,
+                  fontSize: SeyirTokens.typeCaption,
                 ),
               ),
               SizedBox(height: dense ? 2 : 4),

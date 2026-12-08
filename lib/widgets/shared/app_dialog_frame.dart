@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Kayıtlı dava diyaloğundaki 24 köşeli, gradient başlıklı çerçeve.
 ///
@@ -39,7 +40,7 @@ class AppDialogFrame extends StatelessWidget {
         height: size.height * heightFactor,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          color: Colors.white,
+          color: SeyirTokens.neutral0,
           boxShadow: [
             BoxShadow(
               color: headerColor.withValues(alpha: 0.15),
@@ -73,10 +74,10 @@ class AppDialogFrame extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.25),
+                      color: SeyirTokens.neutral0.withValues(alpha: 0.25),
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Icon(icon, color: Colors.white, size: 26),
+                    child: Icon(icon, color: SeyirTokens.neutral0, size: 26),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -86,9 +87,9 @@ class AppDialogFrame extends StatelessWidget {
                         Text(
                           title,
                           style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: SeyirTokens.typeBody,
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: SeyirTokens.neutral0,
                             letterSpacing: 0.3,
                           ),
                         ),
@@ -96,8 +97,8 @@ class AppDialogFrame extends StatelessWidget {
                         Text(
                           subtitle,
                           style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.white.withValues(alpha: 0.85),
+                            fontSize: SeyirTokens.typeBody,
+                            color: SeyirTokens.neutral0.withValues(alpha: 0.85),
                           ),
                         ),
                       ],
@@ -107,7 +108,7 @@ class AppDialogFrame extends StatelessWidget {
                     onPressed: () => Navigator.of(context).pop(),
                     icon: Icon(
                       Icons.close_rounded,
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: SeyirTokens.neutral0.withValues(alpha: 0.9),
                       size: 22,
                     ),
                   ),

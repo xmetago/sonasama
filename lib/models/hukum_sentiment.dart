@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_material_design_icons/flutter_material_design_icons.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Hüküm metninin yönünü belirtir.
 enum HukumSentiment { positive, negative }
@@ -37,7 +38,7 @@ extension HukumSentimentX on HukumSentiment {
 
   /// [HukumSentimentSelector] seçili kartındaki gradient ile aynı tona yakın zemin.
   Color get actionSurfaceColor =>
-      Color.alphaBlend(color.withOpacity(0.28), Colors.white);
+      Color.alphaBlend(color.withOpacity(0.28), SeyirTokens.neutral0);
 
   /// [actionSurfaceColor] üzerinde okunaklı ikon/metin rengi.
   Color get onActionSurfaceColor => switch (this) {

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/dava_provider.dart';
 import '../utils/map_safety.dart';
 import 'twitter_poll_helpers.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Seyir defteri anket alanı: oy sonrası UI güncellemesi, hover, çift tıklama koruması
 class TwitterFeedPollSection extends StatefulWidget {
@@ -104,7 +105,7 @@ class _TwitterFeedPollSectionState extends State<TwitterFeedPollSection> {
       decoration: BoxDecoration(
         border: Border.all(color: const Color(0xFFCFD9DE), width: 1),
         borderRadius: BorderRadius.circular(16),
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -187,13 +188,13 @@ class _TwitterFeedPollSectionState extends State<TwitterFeedPollSection> {
                             borderRadius: BorderRadius.circular(8),
                             color: hovered
                                 ? kTwitterPollBlue.withValues(alpha: 0.16)
-                                : Colors.white,
+                                : SeyirTokens.neutral0,
                           ),
                           child: Text(
                             option,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              fontSize: 15,
+                              fontSize: SeyirTokens.typeTitle,
                               fontWeight: FontWeight.w600,
                               color: hovered
                                   ? kTwitterPollBlue
@@ -219,7 +220,7 @@ class _TwitterFeedPollSectionState extends State<TwitterFeedPollSection> {
                               color: const Color(0xFFCFD9DE),
                               width: 1,
                             ),
-                            color: Colors.white,
+                            color: SeyirTokens.neutral0,
                           ),
                           child: FractionallySizedBox(
                             alignment: Alignment.centerLeft,
@@ -241,7 +242,7 @@ class _TwitterFeedPollSectionState extends State<TwitterFeedPollSection> {
                                   child: Text(
                                     option,
                                     style: TextStyle(
-                                      fontSize: 15,
+                                      fontSize: SeyirTokens.typeTitle,
                                       fontWeight: isUserChoice
                                           ? FontWeight.w700
                                           : FontWeight.w500,
@@ -276,7 +277,7 @@ class _TwitterFeedPollSectionState extends State<TwitterFeedPollSection> {
                 Text(
                   '$totalVotes oy',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: SeyirTokens.typeBody,
                     color: Colors.grey.shade600,
                   ),
                 ),
@@ -286,7 +287,7 @@ class _TwitterFeedPollSectionState extends State<TwitterFeedPollSection> {
                 Text(
                   '$daysLeft gün kaldı',
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: SeyirTokens.typeBody,
                     color: Colors.grey.shade600,
                   ),
                 ),

@@ -418,7 +418,7 @@ class _SurecHandle extends StatelessWidget {
       height: side,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: filled ? Colors.white : Colors.white.withOpacity(0.95),
+        color: filled ? SeyirTokens.neutral0 : SeyirTokens.neutral0.withOpacity(0.95),
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(color: ringColor, width: 2),
         boxShadow: <BoxShadow>[

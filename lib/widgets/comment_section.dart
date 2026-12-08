@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../utils/comment_utils.dart';
 import 'content_report_menu.dart';
 import 'expandable_comment_text.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 typedef CommentSubmitCallback = Future<void> Function(
   String yorumMetni, {
@@ -117,7 +118,7 @@ class CommentSectionState extends State<CommentSection> {
             child: Text(
               'İlk yorumu yazan sen ol!',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: SeyirTokens.typeBody,
                 color: Colors.grey[600],
               ),
             ),
@@ -186,7 +187,7 @@ class CommentSectionState extends State<CommentSection> {
                 widget.type == 'haykir'
                     ? 'Bir Dost olarak yorum yap'
                     : 'Gizli Tanık olarak yorum yap',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: SeyirTokens.typeBody, fontWeight: FontWeight.w500),
               ),
               const Spacer(),
               ElevatedButton.icon(
@@ -285,7 +286,7 @@ class _CommentCardState extends State<CommentCard> {
       ),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: SeyirTokens.neutral0,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Colors.grey[200]!),
       ),
@@ -314,14 +315,14 @@ class _CommentCardState extends State<CommentCard> {
                     Text(
                       comment['userName']?.toString() ?? 'Bilinmeyen',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: SeyirTokens.typeBody,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
                       comment['tarih']?.toString() ?? '',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: SeyirTokens.typeCaption,
                         color: Colors.grey[600],
                       ),
                     ),
@@ -377,7 +378,7 @@ class _CommentCardState extends State<CommentCard> {
                       },
                 child: Text(
                   _showReplyInput ? 'Vazgeç' : 'Yanıtla',
-                  style: const TextStyle(fontSize: 13),
+                  style: const TextStyle(fontSize: SeyirTokens.typeBody),
                 ),
               ),
             ],

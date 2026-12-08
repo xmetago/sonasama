@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Kaydet ve benzeri işlemlerden sonra gösterilen modern başarı diyaloğu.
 class ModernSuccessAlertDialog extends StatelessWidget {
@@ -54,7 +55,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
           Container(
             padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: color.withOpacity(0.4), width: 1.4),
               boxShadow: [
@@ -125,7 +126,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
                           child: const Text(
                             'DÜZENLE',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: SeyirTokens.typeBody,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -137,7 +138,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
                           onPressed: () => Navigator.of(context).pop(),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: color,
-                            foregroundColor: Colors.white,
+                            foregroundColor: SeyirTokens.neutral0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
@@ -147,7 +148,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
                           child: const Text(
                             'TAMAM',
                             style: TextStyle(
-                              fontSize: 13,
+                              fontSize: SeyirTokens.typeBody,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -162,7 +163,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
                       onPressed: () => Navigator.of(context).pop(),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: color,
-                        foregroundColor: Colors.white,
+                        foregroundColor: SeyirTokens.neutral0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -172,7 +173,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
                       child: const Text(
                         'TAMAM',
                         style: TextStyle(
-                          fontSize: 13,
+                          fontSize: SeyirTokens.typeBody,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -191,7 +192,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
                 height: 64,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                   boxShadow: [
                     BoxShadow(
                       color: color.withOpacity(0.35),
@@ -216,7 +217,7 @@ class ModernSuccessAlertDialog extends StatelessWidget {
                   child: Icon(
                     icon,
                     size: 30,
-                    color: Colors.white,
+                    color: SeyirTokens.neutral0,
                   ),
                 ),
               ),

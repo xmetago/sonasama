@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// Kırmızı daire içinde hata ikonu, mesaj ve "Tekrar Dene" butonu.
 ///
@@ -40,7 +41,7 @@ class AppErrorRetryView extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                fontSize: 18,
+                fontSize: SeyirTokens.typeHeadline,
                 color: Colors.grey[900],
               ),
             ),

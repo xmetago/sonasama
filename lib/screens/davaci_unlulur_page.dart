@@ -16,6 +16,7 @@ import '../utils/dava_map_utils.dart';
 import '../widgets/ilgililerin_seyir_defteri_widgeti.dart';
 import 'delilleri_incele_page.dart';
 import 'cezalar_page.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 class DavaciUnlulurPage extends StatefulWidget {
   final String? userEmail;
@@ -200,7 +201,7 @@ class _DavaciUnlulurPageState extends State<DavaciUnlulurPage> {
         Container(
           margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: SeyirTokens.neutral0,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: const Color(0xFFE6E6E6)),
             boxShadow: [
@@ -251,7 +252,7 @@ class _DavaciUnlulurPageState extends State<DavaciUnlulurPage> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
           decoration: BoxDecoration(
-            color: isActive ? Colors.white : Colors.transparent,
+            color: isActive ? SeyirTokens.neutral0 : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             boxShadow: isActive
                 ? [
@@ -281,7 +282,7 @@ class _DavaciUnlulurPageState extends State<DavaciUnlulurPage> {
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: SeyirTokens.typeBody,
                         fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
                         color: isActive ? Colors.blue.shade900 : Colors.grey.shade600,
                       ),
@@ -299,7 +300,7 @@ class _DavaciUnlulurPageState extends State<DavaciUnlulurPage> {
                 child: Text(
                   '$count dava',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: SeyirTokens.typeCaption,
                     fontWeight: FontWeight.w600,
                     color: isActive ? Colors.blue.shade800 : Colors.grey.shade600,
                   ),
@@ -346,7 +347,7 @@ class _DavaciUnlulurPageState extends State<DavaciUnlulurPage> {
                 ? 'Mavi tikli (ünlü) kullanıcıların açtığı davalar burada görünür.'
                 : 'Mavi tikli ünlülere, yalnızca mavi tikli kullanıcıların açtığı davalar burada görünür.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade500, height: 1.4),
+            style: TextStyle(fontSize: SeyirTokens.typeBody, color: Colors.grey.shade500, height: 1.4),
           ),
         ],
       ),

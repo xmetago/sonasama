@@ -345,14 +345,14 @@ class HaykirCardShell extends StatelessWidget {
                     ? Icons.campaign
                     : Icons.group,
                 size: 13,
-                color: Colors.white,
+                color: SeyirTokens.neutral0,
               ),
               const SizedBox(width: 4),
               Text(
                 _typeBadge,
                 style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
+                  color: SeyirTokens.neutral0,
+                  fontSize: SeyirTokens.typeCaption,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -374,7 +374,7 @@ class HaykirCardShell extends StatelessWidget {
           child: Text(
             time.isExpired ? 'Süre doldu' : 'Aktif',
             style: TextStyle(
-              fontSize: 11,
+              fontSize: SeyirTokens.typeCaption,
               fontWeight: FontWeight.w600,
               color: time.isExpired
                   ? SeyirPalette.of(context).textSecondary

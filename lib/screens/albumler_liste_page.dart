@@ -533,7 +533,7 @@ class _AlbumlerListePageState extends State<AlbumlerListePage> {
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.blue,
-              foregroundColor: Colors.white,
+              foregroundColor: SeyirTokens.neutral0,
               minimumSize:
                   const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
             ),
@@ -583,22 +583,24 @@ class _AlbumlerListePageState extends State<AlbumlerListePage> {
               leading: const Icon(Icons.delete, color: Colors.red),
               title: const Text('Sil', style: TextStyle(color: Colors.red)),
               onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
                 Navigator.pop(context);
+                if (!mounted) return;
 
                 final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
+                  context: this.context,
+                  builder: (dialogContext) => AlertDialog(
                     title: const Text('Albümü Sil'),
                     content: Text(
                       '${album.name} albümünü silmek istediğinizden emin misiniz? Tüm resimler de silinecektir.',
                     ),
                     actions: [
                       TextButton(
-                        onPressed: () => Navigator.pop(context, false),
+                        onPressed: () => Navigator.pop(dialogContext, false),
                         child: const Text('İptal'),
                       ),
                       TextButton(
-                        onPressed: () => Navigator.pop(context, true),
+                        onPressed: () => Navigator.pop(dialogContext, true),
                         child: const Text(
                           'Sil',
                           style: TextStyle(color: Colors.red),
@@ -614,26 +616,22 @@ class _AlbumlerListePageState extends State<AlbumlerListePage> {
                       albumId: album.id,
                       userEmail: widget.userEmail!,
                     );
-                    // ✅ Veritabanına kaydediliyor
-                    // ✅ Kalıcı olarak saklanıyor
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('✅ Albüm silindi'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                      _loadAlbums();
-                    }
+                    if (!mounted) return;
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('✅ Albüm silindi'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    _loadAlbums();
                   } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Albüm silinirken hata: $e'),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                    }
+                    if (!mounted) return;
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('Albüm silinirken hata: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
                   }
                 }
               },
@@ -711,7 +709,7 @@ class _AlbumlerListePageState extends State<AlbumlerListePage> {
         border: Border.all(color: Colors.blue, width: 2),
       ),
       child:
-          selected ? Icon(Icons.check, color: Colors.white, size: size) : null,
+          selected ? Icon(Icons.check, color: SeyirTokens.neutral0, size: size) : null,
     );
   }
 
@@ -941,7 +939,7 @@ class _AlbumlerListePageState extends State<AlbumlerListePage> {
                                                 'Yeni Albüm Oluştur'),
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: Colors.green,
-                                              foregroundColor: Colors.white,
+                                              foregroundColor: SeyirTokens.neutral0,
                                               minimumSize: const Size(
                                                 SeyirTokens.tapTarget,
                                                 SeyirTokens.tapTarget,
@@ -966,7 +964,7 @@ class _AlbumlerListePageState extends State<AlbumlerListePage> {
         icon: const Icon(Icons.add),
         label: const Text('Yeni Albüm'),
         backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
+        foregroundColor: SeyirTokens.neutral0,
       ),
     );
   }

@@ -380,7 +380,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               shape: BoxShape.rectangle,
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
@@ -412,7 +412,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
                 Text(
                   'İşaretlerseniz,kayıtlı bir üyeye  dava açabilirsiniz!',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: SeyirTokens.typeTitle,
                     color: Colors.blue[600],
                     height: 1.4,
                     fontStyle: FontStyle.italic,
@@ -528,7 +528,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               shape: BoxShape.rectangle,
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -589,7 +589,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange,
-                      foregroundColor: Colors.white,
+                      foregroundColor: SeyirTokens.neutral0,
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(15),
@@ -646,6 +646,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
 
     // Davacı bilgisini al
     final davaciBilgisi = await _getDisplayName(widget.userEmail);
+    if (!mounted) return;
 
     // Aynı ID'li dava zaten var mı kontrol et
     final existingIndex = _savedDavalar.indexWhere((dava) => dava.id == davaList[0].id);
@@ -930,7 +931,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
           child: Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               borderRadius: BorderRadius.circular(20),
               boxShadow: [
                 BoxShadow(
@@ -1029,7 +1030,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue.shade600,
-                      foregroundColor: Colors.white,
+                      foregroundColor: SeyirTokens.neutral0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -1412,6 +1413,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
       }
     } catch (e) {
       // Hata durumunda kullanıcıya bilgi ver
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Dava kaydedilirken hata oluştu: $e'),
@@ -1506,7 +1508,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue.shade700,
-                    foregroundColor: Colors.white,
+                    foregroundColor: SeyirTokens.neutral0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -1537,7 +1539,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
           child: Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: SeyirTokens.neutral0,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -1559,7 +1561,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
                 Text(
                   'Dava Adı Çok Kısa! ⚠️',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: SeyirTokens.typeHeadline,
                     fontWeight: FontWeight.bold,
                     color: Colors.orange[700],
                   ),
@@ -1581,7 +1583,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
                     onPressed: () => Navigator.of(context).pop(),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange[700],
-                      foregroundColor: Colors.white,
+                      foregroundColor: SeyirTokens.neutral0,
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -1662,7 +1664,7 @@ class _DavaAcPageState extends State<DavaAcPage> {
                   onPressed: () => Navigator.of(context).pop(),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
-                    foregroundColor: Colors.white,
+                    foregroundColor: SeyirTokens.neutral0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -1699,14 +1701,14 @@ class _DavaAcPageState extends State<DavaAcPage> {
                 'DAVA AÇ',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                  color: SeyirTokens.neutral0,
                   fontSize: 20,
                 ),
               ),
               backgroundColor: const Color(0xFF169371), // 2 numaralı renk (#169371)
               elevation: 0,
               centerTitle: true,
-              iconTheme: const IconThemeData(color: Colors.white),
+              iconTheme: const IconThemeData(color: SeyirTokens.neutral0),
               leading: IconButton(
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => Navigator.of(context).pop(),

@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:its19/theme/seyir_tokens.dart';
 
 /// 109 adet konfeti parçası ile görsel şölen sunan animasyon widget'ı
 class ConfettiAnimationWidget extends StatefulWidget {
@@ -56,8 +57,8 @@ class _ConfettiAnimationWidgetState extends State<ConfettiAnimationWidget>
       colorScheme.tertiaryContainer,
       colorScheme.errorContainer,
       // Daha parlak tonlar için
-      Color.lerp(colorScheme.primary, Colors.white, 0.3) ?? colorScheme.primary,
-      Color.lerp(colorScheme.secondary, Colors.white, 0.3) ?? colorScheme.secondary,
+      Color.lerp(colorScheme.primary, SeyirTokens.neutral0, 0.3) ?? colorScheme.primary,
+      Color.lerp(colorScheme.secondary, SeyirTokens.neutral0, 0.3) ?? colorScheme.secondary,
     ];
 
     return ConfettiParticle(

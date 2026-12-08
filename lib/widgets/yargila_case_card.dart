@@ -114,7 +114,7 @@ class FiveCardCaseInformation extends StatelessWidget {
                     label: const Text('8-HÜKÜM', style: TextStyle(fontSize: SeyirTokens.typeCaption, fontWeight: FontWeight.bold)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blue,
-                      foregroundColor: Colors.white,
+                      foregroundColor: SeyirTokens.neutral0,
                       minimumSize: const Size(SeyirTokens.tapTarget, SeyirTokens.tapTarget),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                       shape: RoundedRectangleBorder(

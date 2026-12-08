@@ -206,11 +206,10 @@ List<AppExpandableIconMenuItem> buildSeyirDefteriMenuItems(
           },
         );
 
-        if (shouldLogout != true) return;
+        if (shouldLogout != true || !context.mounted) return;
 
         Provider.of<AuthProvider>(context, listen: false).logout();
 
-        if (!context.mounted) return;
         Navigator.of(context)
             .pushNamedAndRemoveUntil('/login', (route) => false);
       },
