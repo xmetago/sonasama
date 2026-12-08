@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../screens/delil_listesi_ekrani.dart';
 import '../services/hive_database_service.dart';
 import 'comment_section.dart';
+import 'content_report_menu.dart';
 import 'shared/app_snack.dart';
 
 class ModernDavaCard extends StatefulWidget {
@@ -156,12 +157,13 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
 
   // ignore: unused_element
   void _showCommentDialog() {
-    final TextEditingController commentController = TextEditingController();
     bool isGizliTanik = false;
 
     showDialog(
       context: context,
       builder: (BuildContext context) {
+        return _OwnedTextController(
+          builder: (context, commentController) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
@@ -371,8 +373,10 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
             );
           },
         );
+          },
+        );
       },
-    ).whenComplete(commentController.dispose);
+    );
   }
 
   Widget _buildActionButton({
@@ -445,6 +449,13 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                ),
+                ContentReportMenuButton(
+                  contentType: 'dava',
+                  contentId: widget.davaId ?? widget.davaAdi,
+                  authorEmail: widget.davaci,
+                  reporterEmail: widget.userEmail,
+                  summary: widget.davaAdi,
                 ),
                 IconButton(
                   icon: Icon(
@@ -606,5 +617,29 @@ class _ModernDavaCardState extends State<ModernDavaCard> {
       ),
     );
   }
+}
+
+/// Diyalog kapanış animasyonu bitene kadar metin alanını canlı tutar.
+class _OwnedTextController extends StatefulWidget {
+  const _OwnedTextController({required this.builder});
+
+  final Widget Function(BuildContext context, TextEditingController controller)
+      builder;
+
+  @override
+  State<_OwnedTextController> createState() => _OwnedTextControllerState();
+}
+
+class _OwnedTextControllerState extends State<_OwnedTextController> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _controller);
 }
 

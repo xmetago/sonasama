@@ -363,7 +363,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
             ),
             children: [
               TextSpan(
-                text: widget.davaAdi ?? 'Bilinmeyen Dava',
+                text: widget.davaAdi,
                 style: const TextStyle(
                   color: Colors.blue, // Vurgulanacak mavi tonu
                   fontWeight: FontWeight.bold,
@@ -1257,171 +1257,6 @@ class _DelilEklePageState extends State<DelilEklePage> {
   }
 
   // Link ekleme dialog'u
-  void _showLinkDialog() {
-    showDialog(
-      context: context,
-      builder: (context) {
-        const Color accentColor = Color(0xFF2E7D32);
-        return Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
-                decoration: BoxDecoration(
-                  color: SeyirPalette.of(context).card,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: accentColor.withOpacity(0.35), width: 1.4),
-                  boxShadow: [
-                    BoxShadow(
-                      color: SeyirPalette.of(context).shadow,
-                      blurRadius: 18,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'LINK EKLE',
-                          style: TextStyle(
-                            fontSize: SeyirTokens.typeTitle,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.2,
-                            color: SeyirPalette.of(context).textPrimary,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Kapat',
-                          style: delilIconButtonStyle(
-                            foreground: SeyirPalette.of(context).textSecondary,
-                          ),
-                          onPressed: () => Navigator.of(context).pop(),
-                          icon: Icon(
-                            Icons.close,
-                            size: 18,
-                            color: SeyirPalette.of(context).textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _linkController,
-                      decoration: InputDecoration(
-                        labelText: 'URL',
-                        hintText: 'https://example.com',
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(color: accentColor, width: 1.6),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(context),
-                            style: OutlinedButton.styleFrom(
-                              side: BorderSide(color: accentColor.withOpacity(0.85)),
-                              foregroundColor: accentColor.withOpacity(0.95),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              minimumSize: const Size(0, SeyirTokens.tapTarget),
-                            ),
-                            child: const Text(
-                              'IPTAL',
-                              style: TextStyle(fontSize: SeyirTokens.typeBody, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                              _addLink();
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: accentColor,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              minimumSize: const Size(0, SeyirTokens.tapTarget),
-                              elevation: 0,
-                            ),
-                            child: const Text(
-                              'EKLE',
-                              style: TextStyle(fontSize: SeyirTokens.typeBody, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                top: -32,
-                left: 0,
-                right: 0,
-                child: Center(
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: SeyirPalette.of(context).card,
-                      boxShadow: [
-                        BoxShadow(
-                          color: accentColor.withOpacity(0.35),
-                          blurRadius: 12,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: Container(
-                      margin: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            accentColor,
-                            accentColor.withOpacity(0.85),
-                          ],
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.link_outlined,
-                        size: 30,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 
   // Resim seçme (gerçek implementasyon)
   void _pickImage(ImageSource source) async {
@@ -1444,6 +1279,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
         // Dosyanın var olup olmadığını kontrol et
         if (!await file.exists()) {
           appLog('❌ Dosya bulunamadı: ${image.path}');
+          if (!mounted) return;
           showAppSnack(context, '❌ Seçilen dosya bulunamadı');
           return;
         }
@@ -1454,6 +1290,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
         // Dosya boyutu kontrolü
         if (fileSize > EvidenceLimits.maxImageSize) {
           appLog('❌ Dosya boyutu çok büyük: $fileSize > ${EvidenceLimits.maxImageSize}');
+          if (!mounted) return;
           showAppSnack(context, '❌ Resim dosyası ${EvidenceLimits.maxImageSize ~/ (1024 * 1024)}MB\'dan büyük olamaz');
           return;
         }
@@ -1462,6 +1299,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
         final extension = image.path.split('.').last.toLowerCase();
         if (!EvidenceLimits.allowedImageExtensions.contains(extension)) {
           appLog('❌ Geçersiz dosya uzantısı: $extension');
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('❌ Geçersiz dosya formatı. İzin verilen formatlar: ${EvidenceLimits.allowedImageExtensions.join(', ')}')),
           );
@@ -1475,6 +1313,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
       }
     } catch (e) {
       appLog('❌ Resim seçilirken hata: $e');
+      if (!mounted) return;
       showAppSnack(context, '❌ Resim seçilirken hata: $e');
     }
   }
@@ -1494,6 +1333,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
 
         // Dosya boyutu kontrolü
         if (fileSize > EvidenceLimits.maxVideoSize) {
+          if (!mounted) return;
           showAppSnack(context, '❌ Video dosyası ${EvidenceLimits.maxVideoSize ~/ (1024 * 1024)}MB\'dan büyük olamaz');
           return;
         }
@@ -1501,6 +1341,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
         await _addEvidence('video', video.path, fileSize);
       }
     } catch (e) {
+      if (!mounted) return;
       showAppSnack(context, '❌ Video seçilirken hata: $e');
     }
   }
@@ -1519,6 +1360,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
 
         // Dosya boyutu kontrolü
         if (fileSize > EvidenceLimits.maxPdfSize) {
+          if (!mounted) return;
           showAppSnack(context, '❌ PDF dosyası ${EvidenceLimits.maxPdfSize ~/ (1024 * 1024)}MB\'dan büyük olamaz');
           return;
         }
@@ -1526,6 +1368,7 @@ class _DelilEklePageState extends State<DelilEklePage> {
         await _addEvidence('text', result.files.single.path!, fileSize);
       }
     } catch (e) {
+      if (!mounted) return;
       showAppSnack(context, '❌ PDF seçilirken hata: $e');
     }
   }
@@ -1590,13 +1433,16 @@ class _DelilEklePageState extends State<DelilEklePage> {
         // Verileri yenileme
         _loadEvidenceData();
 
+        if (!mounted) return;
         showAppSnack(context, '✅ ${result['evidence'].title} başarıyla eklendi', backgroundColor: Colors.green, duration: const Duration(seconds: 3));
       } else {
         appLog('❌ Delil eklenemedi: ${result['error']}');
+        if (!mounted) return;
         showAppSnack(context, '❌ ${result['error']}', backgroundColor: Colors.red, duration: const Duration(seconds: 5));
       }
     } catch (e) {
       appLog('❌ Delil eklenirken hata: $e');
+      if (!mounted) return;
       showAppSnack(context, '❌ Delil eklenirken hata: $e', backgroundColor: Colors.red, duration: const Duration(seconds: 5));
     }
   }

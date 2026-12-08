@@ -235,10 +235,11 @@ class _UserGamifiedScorePageState extends State<UserGamifiedScorePage> {
         _errorMessage = 'Puan kartı yüklenirken bir sorun oluştu.';
       });
     } finally {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
     }
   }
 
@@ -357,8 +358,6 @@ class _UserGamifiedScorePageState extends State<UserGamifiedScorePage> {
     final initials = widget.targetUser.judgeName.isNotEmpty
         ? widget.targetUser.judgeName.characters.first.toUpperCase()
         : '?';
-    final motto = _resolveMotto(currentLevel.concept);
-
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -527,41 +526,6 @@ class _UserGamifiedScorePageState extends State<UserGamifiedScorePage> {
     _ScoreLevelDefinition? nextLevel,
   ) {
     return Container();
-  }
-
-  /// Özet satırlarını üretir.
-  Widget _buildSummaryItem({
-    required String label,
-    required String value,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppTheme.textOnPrimary.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: AppTheme.textOnPrimary.withOpacity(0.75),
-              fontSize: SeyirTokens.typeCaption,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              color: AppTheme.textOnPrimary,
-              fontWeight: FontWeight.bold,
-              fontSize: SeyirTokens.typeBody,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   /// İlerleme çubuğu kartını oluşturur.

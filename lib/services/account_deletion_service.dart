@@ -25,12 +25,15 @@ class AccountDeletionResult {
 
 /// Kullanıcının yerel ve ulaşılabilen uzak verisini siler.
 ///
-/// Firebase Authentication kullanıcı silme bu sınıfa sonra eklenecek.
-/// Şimdilik [deleteAuthUserIfPresent] boş bırakıldı.
+/// Kimlik kaydı [deleteAuthUserIfPresent] içinde silinir.
+/// Web silme adresi yayınlanınca [webAccountDeletionUrl] doldurulur.
 class AccountDeletionService {
   AccountDeletionService._();
 
   static const int _firestoreBatchLimit = 450;
+
+  /// TODO: Play Console hesap silme sayfası yayınlanınca bu adresi doldurun.
+  static const String webAccountDeletionUrl = '';
 
   static Future<AccountDeletionResult> deleteAccount({
     required String userId,
@@ -47,7 +50,7 @@ class AccountDeletionService {
       conversationIds: conversationIds,
       errors: remoteErrors,
     );
-    await deleteAuthUserIfPresent();
+    await deleteAuthUserIfPresent(userId: userId, email: email);
     UserSessionService.clearCurrentUser();
     return AccountDeletionResult(hiveDeleted: true, remoteErrors: remoteErrors);
   }
@@ -61,8 +64,25 @@ class AccountDeletionService {
     await FriendCategoryService.deleteInvolvingUser(userId);
   }
 
-  /// Kimlik sağlayıcı bağlandığında Firebase Auth kullanıcısı burada silinir.
-  static Future<void> deleteAuthUserIfPresent() async {}
+  /// Kayıt ve oturum kaydını kaldırır. Hive taraması kaçırsa da kimlik silinir.
+  ///
+  /// TODO: Firebase Auth bağlanınca `user.delete()` bu metoda eklenecek.
+  static Future<void> deleteAuthUserIfPresent({
+    String? userId,
+    String? email,
+  }) async {
+    final normalized = (email ?? '').trim();
+    if (normalized.isNotEmpty) {
+      final byEmail = HiveDatabaseService.getRegistrationByEmail(normalized);
+      if (byEmail != null) {
+        await HiveDatabaseService.deleteRegistration(byEmail.id);
+      }
+    }
+    if (userId != null && userId.trim().isNotEmpty) {
+      await HiveDatabaseService.deleteRegistration(userId.trim());
+    }
+    UserSessionService.clearCurrentUser();
+  }
 
   static Future<void> _clearLocalPreferences(String email) async {
     try {

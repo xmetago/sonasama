@@ -503,41 +503,6 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
   }
 
   // Arkadaşlık isteği gönderme
-  Future<void> _sendFriendshipRequest(RegistrationModel targetUser, String category) async {
-    final currentUser = UserSessionService.getCurrentUser();
-    if (currentUser == null) return;
-
-    if (!_canAddToCategory(category)) {
-      showAppSnack(context, '$category kategorisi dolu! Limit: ${_getCategoryLimit(category)}', backgroundColor: const Color(0xFFF44336), behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ));
-      return;
-    }
-
-    try {
-      setState(() {
-        _categorizedUsers.forEach((cat, users) {
-          users.removeWhere((u) => u.id == targetUser.id);
-        });
-        if (_categorizedUsers[category] != null) {
-          _categorizedUsers[category]!.add(targetUser);
-        }
-      });
-
-      await _saveFriendCategoryToDatabase(currentUser, targetUser, category);
-
-      // Performans bilgisi mesajını göster
-      _showPerformanceInfo(
-        '✅ ${targetUser.judgeName} $category kategorisine eklendi!',
-        backgroundColor: AppTheme.infoUltraLight,
-        icon: Icons.person_add,
-      );
-    } catch (e) {
-      showAppSnack(context, 'Arkadaşlık isteği gönderilirken hata oluştu: $e', backgroundColor: AppTheme.errorColor, behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ));
-    }
-  }
 
   // Gelen arkadaşlık isteği dialog'u
   void _showIncomingRequestDialog(Map<String, dynamic> request) {
@@ -658,14 +623,15 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
       
       // Test: Kullanıcı tutarlılığını kontrol et
       _testUserCategoryConsistency();
-      
-      // Performans bilgisi mesajını göster
+
+      if (!mounted) return;
       _showPerformanceInfo(
         '✅ ${request['requesterName']} arkadaşlığı kabul edildi! Kategori: $category',
         backgroundColor: AppTheme.successUltraLight, // Yeşil arka plan
         icon: Icons.check_circle_outline,
       );
     } catch (e) {
+      if (!mounted) return;
       showAppSnack(context, 'Arkadaşlık kabul edilirken hata oluştu: $e', backgroundColor: AppTheme.errorColor, behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ));
@@ -688,11 +654,13 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
         currentUser.id, 
         FriendshipStatus.rejected
       );
-      
+
+      if (!mounted) return;
       showAppSnack(context, 'Arkadaşlık reddedildi', backgroundColor: AppTheme.warningColor, behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ));
     } catch (e) {
+      if (!mounted) return;
       showAppSnack(context, 'Arkadaşlık reddedilirken hata oluştu: $e', backgroundColor: AppTheme.errorColor, behavior: SnackBarBehavior.floating, shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ));
@@ -1673,6 +1641,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
       }
 
       // Loading'i kapat
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -1681,6 +1650,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
             borderRadius: BorderRadius.circular(10),
           ));
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -1803,6 +1773,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
         await _removeFriendCategoryFromDatabase(currentUser, user);
       }
 
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -1815,6 +1786,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
             onPressed: () => _unblockUser(user),
           ));
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -1842,6 +1814,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
         await HiveDatabaseService.unblockUser(currentUser.id, user.id);
       }
 
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -1850,6 +1823,7 @@ class _FriendshipManagementPageState extends State<FriendshipManagementPage> {
             borderRadius: BorderRadius.circular(10),
           ));
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });

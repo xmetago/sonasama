@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/comment_utils.dart';
+import 'content_report_menu.dart';
 import 'expandable_comment_text.dart';
 
 typedef CommentSubmitCallback = Future<void> Function(
@@ -129,6 +130,7 @@ class CommentSectionState extends State<CommentSection> {
                     comment: comment,
                     depth: 0,
                     type: widget.type,
+                    reporterName: widget.currentUserName,
                     onReply: widget.onSubmit == null
                         ? null
                         : ({
@@ -216,6 +218,7 @@ class CommentCard extends StatefulWidget {
   final Map<String, dynamic> comment;
   final int depth;
   final String? type; // 'haykir' veya null (dava)
+  final String? reporterName;
   final Future<void> Function({
     required String text,
     required bool isGizliTanik,
@@ -226,6 +229,7 @@ class CommentCard extends StatefulWidget {
     required this.comment,
     required this.depth,
     this.type,
+    this.reporterName,
     this.onReply,
   });
 
@@ -323,6 +327,16 @@ class _CommentCardState extends State<CommentCard> {
                     ),
                   ],
                 ),
+              ),
+              ContentReportMenuButton(
+                contentType: widget.type == 'haykir' ? 'haykir-yorum' : 'dava-yorum',
+                contentId: comment['id']?.toString().isNotEmpty == true
+                    ? comment['id'].toString()
+                    : '${comment['userName'] ?? ''}-${comment['yorum'] ?? ''}',
+                authorEmail: comment['userEmail']?.toString() ??
+                    comment['userName']?.toString(),
+                reporterEmail: widget.reporterName,
+                summary: comment['yorum']?.toString(),
               ),
               if (comment['isGizliTanik'] == true)
                 Container(
@@ -430,6 +444,7 @@ class _CommentCardState extends State<CommentCard> {
                       comment: reply,
                       depth: widget.depth + 1,
                       type: widget.type,
+                      reporterName: widget.reporterName,
                       onReply: widget.onReply,
                     ),
                   )

@@ -76,7 +76,7 @@ class DavaCountHeadlinePage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('YARGIÇ ADI', style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text('Yargıç adı', style: TextStyle(fontWeight: FontWeight.bold)),
                         SizedBox(height: 4),
                         ProfileIconsRow(),
                         SizedBox(height: 4),

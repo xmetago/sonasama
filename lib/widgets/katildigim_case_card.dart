@@ -15,7 +15,6 @@ import '../services/dava_hukum_service.dart';
 import '../services/hediye_consensus_service.dart';
 import '../services/hive_database_service.dart';
 import '../services/masraf_onay_service.dart';
-import '../services/verified_users_service.dart';
 import 'countdown_timer_widget.dart';
 import 'expandable_comment_text.dart';
 import 'masraf_onay_panel.dart';
@@ -103,7 +102,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   String? _yargicCezaText;
   String? _effectiveCezaKaynak;
   List<String>? _hediyeOnayList;
-  String? _effectiveHediyeKaynak;
   List<String>? _yargicMasraflar;
   bool _cezaOnaylandi = false;
   bool _masrafOnaylandi = false;
@@ -1207,73 +1205,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
     return Colors.orange.shade700;
   }
 
-  Widget _buildInfoCard({
-    required IconData icon,
-    required String label,
-    required String value,
-    required Color color,
-  }) {
-    final Color displayColor = color is MaterialColor ? color.shade700 : color;
-    
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: color.withOpacity(0.3),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 16, color: displayColor),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: displayColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  value,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                    color: displayColor,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (value.isNotEmpty && VerifiedUsersService.isVerified(value))
-                const Padding(
-                  padding: EdgeInsets.only(left: 4.0),
-                  child: Icon(
-                    Icons.verified,
-                    size: 16,
-                    color: Colors.blue,
-                  ),
-                ),
-            ],
-          ),
-
-        ],
-      ),
-    );
-
-  }
 
   Widget _buildVoteInfo(String label, int count, Color color) {
     final Color displayColor = color is MaterialColor ? color.shade700 : color;
@@ -2038,14 +1969,12 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
       }
       final String? cezaText = cezaLoad.effective.cezaText;
       final String cezaKaynak = cezaLoad.effective.sourceLabel();
-      final String hediyeKaynak = hediyeLoad.effective.sourceLabel();
       setState(() {
         _yargicCezaText =
             (cezaText != null && cezaText.trim().isNotEmpty) ? cezaText.trim() : null;
         _effectiveCezaKaynak = cezaKaynak.isNotEmpty ? cezaKaynak : null;
         _yargicMasraflar = masraflar;
         _hediyeOnayList = hediyeler;
-        _effectiveHediyeKaynak = hediyeKaynak.isNotEmpty ? hediyeKaynak : null;
       });
     } catch (e) {
       appLog('❌ [FiveCardCaseInformation] Ceza/masraf/hediye yüklenirken hata: $e');
@@ -2055,7 +1984,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
           _effectiveCezaKaynak = null;
           _yargicMasraflar = null;
           _hediyeOnayList = null;
-          _effectiveHediyeKaynak = null;
         });
       }
     }
@@ -2771,91 +2699,6 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation>
   }
 
   /// Kullanıcının görev kartını oluşturur (vurgulu)
-  Widget _buildUserRoleCard() {
-    final userRole = _getUserRole();
-    IconData roleIcon = _getRoleIcon(userRole);
-    Color badgeIconColor = Colors.white;
-    if (_isPersonalHukumSentimentRole()) {
-      final HukumSentiment? s = _getHukumSentimentForLoggedInUser();
-      if (s == HukumSentiment.positive) {
-        roleIcon = Icons.sentiment_satisfied_alt;
-      } else if (s == HukumSentiment.negative) {
-        roleIcon = Icons.sentiment_very_dissatisfied;
-      } else {
-        roleIcon = Icons.sentiment_neutral;
-        badgeIconColor = Colors.white.withOpacity(0.55);
-      }
-    }
-    
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.purple.shade50,
-            Colors.deepPurple.shade100,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: Colors.purple.shade300,
-          width: 2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.purple.withOpacity(0.2),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.purple.shade700,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  roleIcon,
-                  size: 18,
-                  color: badgeIconColor,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Benim Görevim',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.purple.shade700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            userRole,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Colors.purple.shade900,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
 
   /// Künye — Benim Görevim satırı ikonu (jüri / yargıç / temyiz: hüküm yönü; diğerleri: görev tipi).
   IconData _getBenimGorevimKunyeIcon() {

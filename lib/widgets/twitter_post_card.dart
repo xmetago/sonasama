@@ -5,6 +5,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import '../services/hive_database_service.dart';
 import '../utils/map_safety.dart';
+import 'content_report_menu.dart';
 import 'twitter_feed_poll_section.dart';
 
 /// Twitter/X benzeri post kartı widget'ı
@@ -123,12 +124,12 @@ class TwitterPostCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  onPressed: () {},
-                  icon: Icon(
-                    Icons.more_horiz,
-                    color: Colors.grey[600],
-                  ),
+                ContentReportMenuButton(
+                  contentType: 'paylasim',
+                  contentId: postId,
+                  authorEmail: userEmail,
+                  reporterEmail: viewerEmail,
+                  summary: content,
                 ),
               ],
             ),

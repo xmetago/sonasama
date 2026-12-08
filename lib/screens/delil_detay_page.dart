@@ -730,20 +730,6 @@ class _DelilDetayPageState extends State<DelilDetayPage> {
     }
   }
 
-  String _getEvidenceTypeText(String type) {
-    switch (type) {
-      case 'image':
-        return 'Resim';
-      case 'video':
-        return 'Video';
-      case 'text':
-        return 'PDF';
-      case 'link':
-        return 'Link';
-      default:
-        return 'Bilinmeyen';
-    }
-  }
 
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year} ${date.hour}:${date.minute}';

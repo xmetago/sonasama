@@ -376,11 +376,6 @@ class _DavetlerPageState extends State<DavetlerPage> {
   }) async {
     final mevcutYorumlar =
         List<Map<String, dynamic>>.from(davet['yorumlar'] ?? []);
-    final gizliTanikSayisi = CommentUtils.countAllComments(
-      mevcutYorumlar
-          .where((comment) => comment['isGizliTanik'] == true)
-          .toList(),
-    );
 
     final yeniYorum = {
       'id': DateTime.now().millisecondsSinceEpoch.toString(),
@@ -1005,11 +1000,6 @@ class _DavetEtListesiSayfasiState extends State<DavetEtListesiSayfasi> {
   }) async {
     final mevcutYorumlar =
         List<Map<String, dynamic>>.from(davalar[index]['yorumlar'] ?? []);
-    final gizliTanikSayisi = CommentUtils.countAllComments(
-      mevcutYorumlar
-          .where((comment) => comment['isGizliTanik'] == true)
-          .toList(),
-    );
 
     final currentUserEmail =
         _currentUserEmail ?? widget.userEmail ?? 'demo@whoboom.com';

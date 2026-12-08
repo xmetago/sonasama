@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../theme/seyir_tokens.dart';
+
 import '../models/friend_category_model.dart';
 import '../models/friendship_model.dart';
 import '../models/registration_model.dart';
 import '../models/user_gamified_score_model.dart';
 import '../services/friend_category_service.dart';
+import '../services/haykir_points_store.dart';
 import '../services/hive_database_service.dart';
 import '../services/itibar_endeksi_service.dart';
 import '../utils/proximity_category_rules.dart';
@@ -81,8 +84,8 @@ class UserGamifiedScoreService {
     appLog('   - Legacy kategoriler: ${legacyCategories.length}');
     appLog('   - Gelen davalar: ${incomingCases.length}');
 
-    final totalScore = (itibar.itibarEndeksi * 541)
-        .round()
+    final haykirPoints = HaykirPointsStore.totalFor(targetUser.email);
+    final totalScore = ((itibar.itibarEndeksi * 541).round() + haykirPoints)
         .clamp(0, 10279);
 
     appLog(
@@ -150,6 +153,15 @@ class UserGamifiedScoreService {
         metricId: 'levh',
         icon: Icons.menu_book_outlined,
         color: Colors.pinkAccent,
+      ),
+      ScoreBreakdownItem(
+        title: 'Haykır puanı',
+        description:
+            '19 gün sonunda destek eşiğini geçen haykır +19, eşiği geçip kınaması yüksek olan −19.',
+        points: haykirPoints,
+        metricId: 'haykir',
+        icon: Icons.campaign_outlined,
+        color: SeyirTokens.sectionAppeal,
       ),
       ScoreBreakdownItem(
         title: 'Diren Endeksi',

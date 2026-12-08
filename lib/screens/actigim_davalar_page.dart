@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -161,6 +162,7 @@ class _ActigimDavalarPageState extends State<ActigimDavalarPage> {
 
   /// Test: HAKLI + HAKSIZ davacı onay senaryolarını veritabanına yazar.
   Future<void> _seedOnayTestDavalar() async {
+    if (!kDebugMode) return;
     final String? email = widget.userEmail;
     if (email == null || email.isEmpty) {
       if (!mounted) return;
@@ -534,7 +536,7 @@ class _ActigimDavalarPageState extends State<ActigimDavalarPage> {
         listPane: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildOnayTestSeedBanner(),
+            if (kDebugMode) _buildOnayTestSeedBanner(),
             Padding(
               padding: const EdgeInsets.only(bottom: 12.0),
               child: ActigimDavaSayilariSection(
@@ -571,12 +573,14 @@ class _ActigimDavalarPageState extends State<ActigimDavalarPage> {
                         color: palette.textMuted,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    OutlinedButton.icon(
-                      onPressed: _seedOnayTestDavalar,
-                      icon: const Icon(Icons.science_outlined),
-                      label: const Text('Test: HAKLI + HAKSIZ dava yükle'),
-                    ),
+                    if (kDebugMode) ...[
+                      const SizedBox(height: 20),
+                      OutlinedButton.icon(
+                        onPressed: _seedOnayTestDavalar,
+                        icon: const Icon(Icons.science_outlined),
+                        label: const Text('Test: HAKLI + HAKSIZ dava yükle'),
+                      ),
+                    ],
                   ],
                 ),
               )

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../widgets/common_header_widgets.dart';
 import '../widgets/shared/app_expandable_icon_menu.dart';
 import '../services/hive_database_service.dart';
+import '../services/local_notification_service.dart';
 import '../services/itibar_endeksi_service.dart';
 import '../utils/dialog_utils.dart';
 import '../data/direm_data.dart';
@@ -174,6 +175,8 @@ class _HaykirPageState extends State<HaykirPage> {
       cleanHaykirData['id'] = haykirId;
 
       await HiveDatabaseService.addHaykir(cleanHaykirData);
+      if (!mounted) return;
+      await LocalNotificationService.explainAndRequestAfterFirstContent(context);
       if (!mounted) return;
 
       _adiController.clear();

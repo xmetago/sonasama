@@ -3,6 +3,7 @@ import 'package:flutter_material_design_icons/flutter_material_design_icons.dart
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
 import '../utils/haykir_duration.dart';
+import 'content_report_menu.dart';
 import 'haykir_card_shell.dart';
 
 /// Katıldığım haykırışlar için kompakt/genişleyen estetik kart.
@@ -109,6 +110,13 @@ class _KatildigimHaykirCardState extends State<KatildigimHaykirCard> {
         authorSubtitle: _formatParticipatedAgo(),
         showSuccessBadge: _showSuccessBadge,
         isSuccess: _isSuccess,
+        trailingAction: ContentReportMenuButton(
+          contentType: 'haykir',
+          contentId: _haykirId,
+          authorEmail: _authorEmail,
+          reporterEmail: widget.katildigimData['userEmail']?.toString(),
+          summary: source['adi']?.toString(),
+        ),
         onHeaderTap: _toggleExpanded,
         expandedChildren: _isExpanded
             ? [

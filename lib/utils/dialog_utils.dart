@@ -245,23 +245,6 @@ Widget _buildDavaCard(BuildContext context, dava_model.Dava dava, String userEma
   );
 }
 
-Widget _buildCardIconButton({
-  required IconData icon,
-  required Color color,
-  required VoidCallback onPressed,
-}) {
-  return Material(
-    color: Colors.transparent,
-    child: InkWell(
-      onTap: onPressed,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Icon(icon, color: color, size: 20),
-      ),
-    ),
-  );
-}
 
 Widget _buildDetailRow(IconData icon, String label, String value) {
   return Padding(

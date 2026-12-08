@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:uuid/uuid.dart';
 import 'dart:async';
 import '../models/dava_model.dart';
 import '../models/user_model.dart';
@@ -18,6 +19,7 @@ import 'verified_users_service.dart';
 import '../utils/comment_utils.dart';
 import 'ceza_muhur.dart';
 import 'package:its19/utils/app_logger.dart';
+import 'password_hasher.dart';
 
 class HiveDatabaseService {
   static const String _davaBoxName = 'dava_box';
@@ -157,6 +159,9 @@ class HiveDatabaseService {
     _albumBox = await Hive.openBox(_albumBoxName); // ✅ Step-3: Albümler box'ı
     _albumImageBox = await Hive.openBox(_albumImageBoxName); // ✅ Step-3: Albüm resimleri box'ı
     _dailyQuotaBox = await Hive.openBox(_dailyQuotaBoxName); // ✅ Günlük kota sayacı box'ı
+    if (!Hive.isBoxOpen('content_reports_v1')) {
+      await Hive.openBox<dynamic>('content_reports_v1');
+    }
 
     // Varsayılan kategorileri yükle (sadece ilk kez)
     await initializeDefaultCategories();
@@ -1378,7 +1383,7 @@ class HiveDatabaseService {
   static bool validateLogin(String email, String password) {
     final user = getRegistrationByEmail(email);
     if (user == null) return false;
-    if (user.password != password) return false;
+    if (!PasswordHasher.verify(user.password, password)) return false;
     return user.canLogin;
   }
 
@@ -1559,11 +1564,6 @@ class HiveDatabaseService {
     return todayCount < _dailyDavaLimit;
   }
 
-  static bool canUserHaykir(String email) {
-    // Haykır bekleme süresi devre dışı (çalışan proje ile uyumlu)
-    return true;
-  }
-
   /// Kullanıcının admin olup olmadığını kontrol et
   static bool isAdmin(String? email) {
     if (email == null) return false;
@@ -1577,10 +1577,6 @@ class HiveDatabaseService {
     final todayCount = _getTodayQuotaCount(action: 'dava', email: email);
     final remaining = _dailyDavaLimit - todayCount;
     return remaining > 0 ? remaining : 0;
-  }
-
-  static int getRemainingHaykirHours(String email) {
-    return 0;
   }
 
   static Future<void> updateUserDavaAcTime(String email) async {
@@ -6479,7 +6475,7 @@ class HiveDatabaseService {
     int fileSize = 0,
   }) async {
     try {
-      final imageId = 'img_${DateTime.now().millisecondsSinceEpoch}';
+      final imageId = 'img_${const Uuid().v4()}';
       final image = AlbumImageModel(
         id: imageId,
         albumId: albumId,
@@ -6606,6 +6602,8 @@ class HiveDatabaseService {
           albumId: newAlbumId,
           imageUrl: image.imageUrl,
           imagePath: image.imagePath,
+          title: image.title,
+          description: image.description,
           fileSize: image.fileSize,
         );
       }

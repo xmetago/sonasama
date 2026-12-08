@@ -509,7 +509,7 @@ class _DecisionArea extends StatelessWidget {
                     letterSpacing: 0.6,
                   ),
                 ),
-                child: const Text('GİRİŞ YAP VE HÜKMÜNÜ VER'),
+                child: const Text('Giriş yap ve hükmünü ver'),
               ),
             ),
           ),

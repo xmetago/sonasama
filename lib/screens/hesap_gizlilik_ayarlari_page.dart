@@ -373,7 +373,7 @@ class _HesapGizlilikAyarlariPageState extends State<HesapGizlilikAyarlariPage> {
               ayarSatiri('Herkes', 'mesaj_herkes'),
             ]),
             const SizedBox(height: SeyirTokens.space4),
-            Text('PROFİL RESMİNİZ', style: palette.title()),
+            Text('Profil resminiz', style: palette.title()),
             const SizedBox(height: SeyirTokens.space2),
             Row(
               children: [
@@ -592,6 +592,13 @@ class _HesapGizlilikAyarlariPageState extends State<HesapGizlilikAyarlariPage> {
             'Kaydınız, davalarınız, delilleriniz, mesajlarınız, arkadaşlıklarınız ve tercihleriniz silinir. Bu işlem geri alınamaz.',
             style: palette.body(color: palette.textSecondary),
           ),
+          if (AccountDeletionService.webAccountDeletionUrl.isNotEmpty) ...[
+            const SizedBox(height: SeyirTokens.space2),
+            Text(
+              'Web üzerinden silme talebi: ${AccountDeletionService.webAccountDeletionUrl}',
+              style: palette.body(color: palette.textSecondary),
+            ),
+          ],
           const SizedBox(height: SeyirTokens.space3),
           OutlinedButton(
             key: const Key('delete-account'),
@@ -626,69 +633,10 @@ class _HesapGizlilikAyarlariPageState extends State<HesapGizlilikAyarlariPage> {
       return;
     }
 
-    final emailController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        var errorText = '';
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final palette = SeyirPalette.of(context);
-            return AlertDialog(
-              title: Text(
-                'Hesabı sil',
-                style: palette.title(color: SeyirTokens.reject),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Onaylamak için e-posta adresinizi yazın. Bu işlem geri alınamaz.',
-                    style: palette.body(),
-                  ),
-                  const SizedBox(height: SeyirTokens.space3),
-                  TextField(
-                    key: const Key('delete-account-email'),
-                    controller: emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    autocorrect: false,
-                    decoration: InputDecoration(
-                      hintText: 'E-posta adresiniz',
-                      errorText: errorText.isEmpty ? null : errorText,
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Vazgeç'),
-                ),
-                TextButton(
-                  key: const Key('delete-account-confirm'),
-                  onPressed: () {
-                    final typed = emailController.text.trim().toLowerCase();
-                    if (typed != email.toLowerCase()) {
-                      setDialogState(() {
-                        errorText = 'E-posta adresi eşleşmiyor.';
-                      });
-                      return;
-                    }
-                    Navigator.of(dialogContext).pop(true);
-                  },
-                  child: const Text(
-                    'Hesabımı sil',
-                    style: TextStyle(color: SeyirTokens.reject),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (dialogContext) => _DeleteAccountEmailDialog(expectedEmail: email),
     );
-    emailController.dispose();
     if (confirmed != true || !mounted) return;
 
     final user = HiveDatabaseService.getRegistrationByEmail(email);
@@ -799,7 +747,7 @@ class _HesapGizlilikAyarlariPageState extends State<HesapGizlilikAyarlariPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('ŞİFRE DEĞİŞTİR', style: palette.title()),
+          Text('Şifre değiştir', style: palette.title()),
           const SizedBox(height: SeyirTokens.space2),
           Text('Mevcut şifre', style: palette.body()),
           TextField(
@@ -1126,4 +1074,80 @@ ImageProvider<Object>? profileImageFromStored(String? raw) {
     return NetworkImage(raw);
   }
   return null;
+}
+
+class _DeleteAccountEmailDialog extends StatefulWidget {
+  const _DeleteAccountEmailDialog({required this.expectedEmail});
+
+  final String expectedEmail;
+
+  @override
+  State<_DeleteAccountEmailDialog> createState() =>
+      _DeleteAccountEmailDialogState();
+}
+
+class _DeleteAccountEmailDialogState extends State<_DeleteAccountEmailDialog> {
+  final TextEditingController _emailController = TextEditingController();
+  String _errorText = '';
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = SeyirPalette.of(context);
+    return AlertDialog(
+      title: Text(
+        'Hesabı sil',
+        style: palette.title(color: SeyirTokens.reject),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Onaylamak için e-posta adresinizi yazın. Bu işlem geri alınamaz.',
+            style: palette.body(),
+          ),
+          const SizedBox(height: SeyirTokens.space3),
+          TextField(
+            key: const Key('delete-account-email'),
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            decoration: InputDecoration(
+              hintText: 'E-posta adresiniz',
+              errorText: _errorText.isEmpty ? null : _errorText,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('Vazgeç'),
+        ),
+        TextButton(
+          key: const Key('delete-account-confirm'),
+          onPressed: () {
+            final typed = _emailController.text.trim().toLowerCase();
+            if (typed != widget.expectedEmail.toLowerCase()) {
+              setState(() {
+                _errorText = 'E-posta adresi eşleşmiyor.';
+              });
+              return;
+            }
+            Navigator.of(context).pop(true);
+          },
+          child: const Text(
+            'Hesabımı sil',
+            style: TextStyle(color: SeyirTokens.reject),
+          ),
+        ),
+      ],
+    );
+  }
 }

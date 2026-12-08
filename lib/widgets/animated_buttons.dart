@@ -25,8 +25,6 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton>
   late AnimationController _controller;
   late Animation<double> _scaleAnimation;
   late Animation<double> _shadowAnimation;
-  bool _isHovered = false;
-
   @override
   void initState() {
     super.initState();
@@ -57,9 +55,6 @@ class _AnimatedPrimaryButtonState extends State<AnimatedPrimaryButton>
   }
 
   void _onHover(bool isHovered) {
-    setState(() {
-      _isHovered = isHovered;
-    });
     if (isHovered) {
       _controller.forward();
     } else {

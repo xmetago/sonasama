@@ -6,6 +6,7 @@ import '../providers/dava_provider.dart';
 import '../screens/saved_widgets_page.dart';
 import '../services/hive_database_service.dart';
 import '../theme/seyir_tokens.dart';
+import 'content_report_menu.dart';
 import 'expandable_comment_text.dart';
 import 'shared/app_snack.dart';
 import 'package:its19/utils/app_logger.dart';
@@ -900,6 +901,16 @@ class _FiveCardCaseInformationState extends State<FiveCardCaseInformation> with 
                                                   ),
                                                 ),
                                                 const SizedBox(width: 8),
+                                                ContentReportMenuButton(
+                                                  contentType: 'haykir-yorum',
+                                                  contentId: comment['id']?.toString().isNotEmpty == true
+                                                      ? comment['id'].toString()
+                                                      : '${comment['userName'] ?? ''}-${comment['commentText'] ?? ''}',
+                                                  authorEmail: comment['userEmail']?.toString() ??
+                                                      comment['userName']?.toString(),
+                                                  reporterEmail: widget.userEmail,
+                                                  summary: comment['commentText']?.toString(),
+                                                ),
                                                 Expanded(
                                                   child: Text(
                                                     comment['userName']?.toString() ?? 'Bilinmeyen',

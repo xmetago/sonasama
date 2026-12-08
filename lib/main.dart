@@ -19,12 +19,13 @@ import 'package:its19/services/local_notification_service.dart';
 import 'package:its19/utils/timeago_helper.dart';
 import 'package:its19/theme/app_theme.dart';
 import 'package:its19/theme/seyir_tokens.dart';
-import 'package:its19/utils/app_theme.dart';
 import 'package:its19/utils/country_display_utils.dart';
 import 'package:its19/utils/country_picker_extension.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:its19/screens/tutorial_case_page.dart';
 import 'package:its19/screens/gunun_haykirisi_page.dart';
+import 'package:flutter/foundation.dart';
+import 'package:its19/services/password_hasher.dart';
 import 'package:its19/utils/debug_seed_gate.dart';
 import 'package:its19/utils/app_logger.dart';
 
@@ -50,11 +51,8 @@ void main() async {
   // ChatService'i başlat
   await ChatService.initialize();
   
-  // Yerel bildirim servisini başlat
+  // Yerel bildirim servisini başlat. İzin, ilk dava veya haykırdan sonra istenir.
   await LocalNotificationService.initialize();
-  
-  // Bildirim izinlerini iste
-  await LocalNotificationService.requestPermissions();
   
   // Timeago'yu Türkçe olarak başlat
   TimeAgoHelper.initialize();
@@ -71,7 +69,7 @@ void main() async {
   );
   
   // Test kullanıcılarını arka planda ekle (yalnızca debug derlemesi)
-  if (shouldSeedDebugData()) {
+  if (kDebugMode) {
     _initializeTestDataInBackground();
   }
 }
@@ -80,7 +78,7 @@ void main() async {
 /// UI thread'i bloklamadan test kullanıcıları ve ayarları oluşturur
 /// İşlemleri küçük parçalara bölerek UI thread'ine nefes alma fırsatı verir
 Future<void> _initializeTestDataInBackground() async {
-  if (!shouldSeedDebugData()) return;
+  if (!kDebugMode || !shouldSeedDebugData()) return;
   try {
     appLog('📦 Arka planda test verileri yükleniyor...');
     
@@ -120,14 +118,14 @@ Future<void> _initializeTestDataInBackground() async {
 /// Test kullanıcılarını veritabanına ekler
 /// Admin ve normal kullanıcı örnekleri oluşturur
 Future<void> _addTestUsers() async {
-  if (!shouldSeedDebugData()) return;
+  if (!kDebugMode || !shouldSeedDebugData()) return;
   try {
     // Admin kullanıcısı
     final adminUser = RegistrationModel(
       id: 'admin_user',
       judgeName: 'Admin Yargıç',
       email: 'whoboom@whoboom.com',
-      password: 'Nk05354904105-*/',
+      password: PasswordHasher.hashPassword('debug-only'),
       country: 'Türkiye',
       oath: true,
       createdAt: DateTime.now(),
@@ -142,7 +140,7 @@ Future<void> _addTestUsers() async {
       id: 'test_user_2',
       judgeName: 'Test Yargıç 2',
       email: 'whosdoom@gmail.com',
-      password: 'Nk05354904105-*/',
+      password: PasswordHasher.hashPassword('debug-only'),
       country: 'Türkiye',
       oath: true,
       createdAt: DateTime.now(),
@@ -157,7 +155,7 @@ Future<void> _addTestUsers() async {
       id: 'canan_user',
       judgeName: 'Canan Yargıç',
       email: 'canan@whoboom.com',
-      password: 'Nk05354904105-*/',
+      password: PasswordHasher.hashPassword('debug-only'),
       country: 'Türkiye',
       oath: true,
       createdAt: DateTime.now(),
@@ -172,7 +170,7 @@ Future<void> _addTestUsers() async {
       id: 'fatih_user',
       judgeName: 'Fatih Yargıç',
       email: 'fatih@whoboom.com',
-      password: 'Nk05354904105-*/',
+      password: PasswordHasher.hashPassword('debug-only'),
       country: 'Türkiye',
       oath: true,
       createdAt: DateTime.now(),
@@ -187,7 +185,7 @@ Future<void> _addTestUsers() async {
       id: 'yargic1_user',
       judgeName: 'Yargıç 1',
       email: 'email1@gmail.com',
-      password: '1',
+      password: PasswordHasher.hashPassword('debug-only'),
       country: 'Türkiye',
       oath: true,
       createdAt: DateTime.now(),
@@ -202,7 +200,7 @@ Future<void> _addTestUsers() async {
       id: 'yargic2_user',
       judgeName: 'Yargıç 2',
       email: 'email2@gmail.com',
-      password: '1',
+      password: PasswordHasher.hashPassword('debug-only'),
       country: 'Türkiye',
       oath: true,
       createdAt: DateTime.now(),
@@ -229,7 +227,7 @@ Future<void> _addTestUsers() async {
         id: 'test_yargic_$i',
         judgeName: 'Test Yargıç $i',
         email: 'testyargic$i@gmail.com',
-        password: '1',
+        password: PasswordHasher.hashPassword('debug-only'),
         country: country,
         oath: true,
         createdAt: DateTime.now(),
@@ -1695,101 +1693,4 @@ class _WhoBoomLoginPageState extends State<WhoBoomLoginPage> {
     );
   }
 
-  Widget _buildPasswordStrengthIndicator(String password) {
-    if (password.isEmpty) return const SizedBox.shrink();
-    
-    int strength = 0;
-    String message = '';
-    Color color = Colors.grey;
-    
-    if (password.length >= 8) strength++;
-    if (RegExp(r'[a-z]').hasMatch(password)) strength++;
-    if (RegExp(r'[A-Z]').hasMatch(password)) strength++;
-    if (RegExp(r'\d').hasMatch(password)) strength++;
-    if (RegExp(r'[@$!%*?&]').hasMatch(password)) strength++;
-    
-    switch (strength) {
-      case 0:
-      case 1:
-        message = 'Çok Zayıf';
-        color = AppTheme.errorColor;
-        break;
-      case 2:
-        message = 'Zayıf';
-        color = AppTheme.warningColor;
-        break;
-      case 3:
-        message = 'Orta';
-        color = AppTheme.primaryColor;
-        break;
-      case 4:
-        message = 'Güçlü';
-        color = AppTheme.successColor;
-        break;
-      case 5:
-        message = 'Çok Güçlü';
-        color = AppTheme.successColor;
-        break;
-    }
-    
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 60,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryUltraLight,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: strength / 5,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                message,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: color,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCharacterCounter(String text, int maxLength) {
-    if (maxLength == 0) return const SizedBox.shrink();
-    
-    return Container(
-      margin: const EdgeInsets.only(top: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          Text(
-            '${text.length}/$maxLength',
-            style: TextStyle(
-              fontSize: 12,
-              color: text.length > maxLength ? AppTheme.errorColor : AppTheme.textSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
