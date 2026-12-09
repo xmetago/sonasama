@@ -30,3 +30,5 @@ Bu dosya ve `*.jks` / `*.keystore` uzantıları `.gitignore` içindedir. Parolal
 `key.properties` varsa release derlemesi bu anahtarla imzalanır. Dosya yoksa Gradle uyarı basar ve yerel `flutter run --release` debug imzasıyla çalışmaya devam eder. Play Console'a ancak upload anahtarıyla imzalanmış AAB yüklenir.
 
 Play App Signing'i Console'da açık tutun. Google, indirme anahtarını ayrıca yönetir; sizin sakladığınız upload anahtarıdır.
+
+Anahtar oluştuktan sonra upload sertifikasının ve Play App Signing indirme sertifikasının SHA-1 / SHA-256 parmak izlerini Firebase projesine (`whoboom-b2c29`) ekleyin. Ayrıntı: `docs/FIREBASE.md`.

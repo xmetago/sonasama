@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import 'package:its19/models/registration_model.dart';
 import 'package:its19/providers/auth_provider.dart';
 import 'package:its19/providers/dava_provider.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:its19/firebase_options.dart';
 import 'package:its19/services/local_notification_service.dart';
 import 'package:its19/utils/timeago_helper.dart';
 import 'package:its19/theme/app_theme.dart';
@@ -84,13 +86,28 @@ Widget _releaseErrorWidget(FlutterErrorDetails details) {
 }
 
 Future<void> _startApp() async {
-  // Firebase'i başlat (opsiyonel - Firebase yapılandırması yoksa hata vermez)
-  try {
-    await Firebase.initializeApp();
-    appLog('✅ Firebase başlatıldı');
-  } catch (e) {
-    appLog('⚠️ Firebase başlatılamadı (opsiyonel): $e');
-    appLog('💡 Firebase kullanmak için firebase_options.dart dosyası gerekli');
+  // Yalnızca Android yapılandırıldı. Diğer platformlar atlanır.
+  // Widget testlerinde defaultTargetPlatform Android görünür; FLUTTER_TEST
+  // varken gerçek Firebase çağrılmaz. Başlatma hatası uygulamayı durdurmaz.
+  final underTest =
+      !kIsWeb && Platform.environment['FLUTTER_TEST'] == 'true';
+  final android =
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  if (android && !underTest) {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      appLog('✅ Firebase başlatıldı');
+    } catch (e) {
+      appLog('⚠️ Firebase başlatılamadı (opsiyonel): $e');
+    }
+  } else if (underTest) {
+    appLog('Firebase test ortamında başlatılmadı.');
+  } else {
+    appLog(
+      'Firebase bu platform için henüz yapılandırılmadı; başlatma atlandı.',
+    );
   }
   
   // Hive veritabanını başlat
